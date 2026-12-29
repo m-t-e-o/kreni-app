@@ -166,7 +166,7 @@ export function releaseAnchor(map: L.Map): void {
  * @param anticipatePanel When nothing is measured yet, assume the panel a
  *   narrow map is about to get. Wide maps get side cards, which cover nothing.
  */
-export function topInset(map: L.Map, anticipatePanel = false): number {
+function topInset(map: L.Map, anticipatePanel = false): number {
   const size = map.getSize();
   const overlayBottom = selectTopOverlayBottom(useMapOverlayStore.getState());
   if (overlayBottom > 0) {
