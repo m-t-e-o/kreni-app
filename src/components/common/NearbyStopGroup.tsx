@@ -21,6 +21,7 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { formatRoughDistance } from '../../utils/format';
 import { compassLabelForBearing } from '../../utils/localizedCompass';
 import { badgesOnOneLine, mergeRoutes, walkMinutes } from '../../utils/nearbyStops';
+import { MARK_AMBER } from '../../utils/routeStyle';
 import { DepartureCard } from './DepartureCard';
 import { RouteBadge } from './RouteBadge';
 
@@ -103,8 +104,8 @@ export function NearbyStopGroup({
             <Star
               aria-label={t('nearbyStops.favourite')}
               className="w-3.5 h-3.5 shrink-0"
-              color="#f59e0b"
-              fill="#f59e0b"
+              color={MARK_AMBER}
+              fill={MARK_AMBER}
               role="img"
             />
           )}

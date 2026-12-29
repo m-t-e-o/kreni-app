@@ -5,6 +5,7 @@ import type { Route } from '../../../utils/gtfs';
 
 import { trackEvent } from '../../../utils/analytics';
 import { getRouteSuspension, parseFeedDate } from '../../../utils/routeService';
+import { MARK_AMBER } from '../../../utils/routeStyle';
 import { RouteBadge } from '../RouteBadge';
 
 const DATE_FMT = new Intl.DateTimeFormat('hr-HR', { day: 'numeric', month: 'short' });
@@ -94,8 +95,8 @@ export function RouteList({
             >
               <Star
                 className="w-4 h-4"
-                color={isFav ? '#f59e0b' : 'currentColor'}
-                fill={isFav ? '#f59e0b' : 'none'}
+                color={isFav ? MARK_AMBER : 'currentColor'}
+                fill={isFav ? MARK_AMBER : 'none'}
               />
             </button>
           </div>

@@ -19,7 +19,7 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { bearingToCompassKey } from '../../utils/gtfs';
 import { compassLabelForBearing } from '../../utils/localizedCompass';
 import { isNightRoute } from '../../utils/nightLines';
-import { routeBadgeColor } from '../../utils/routeStyle';
+import { MARK_AMBER, routeBadgeColor } from '../../utils/routeStyle';
 import { DepartureCard } from './DepartureCard';
 import { NightMoon } from './NightMoon';
 import { ServiceAlertBanner } from './ServiceAlertBanner';
@@ -197,7 +197,7 @@ export function StopInfoBar({
                     (route) =>
                       onRouteClick ? (
                         <button
-                          className="badge badge-sm font-bold text-white cursor-pointer hover:opacity-75 transition-opacity"
+                          className="badge badge-sm font-bold text-mode-ink cursor-pointer hover:opacity-75 transition-opacity"
                           key={route.id}
                           onClick={() => onRouteClick(route.id, route.type)}
                           style={{ backgroundColor: routeBadgeColor(route) }}
@@ -208,7 +208,7 @@ export function StopInfoBar({
                         </button>
                       ) : (
                         <span
-                          className="badge badge-sm font-bold text-white"
+                          className="badge badge-sm font-bold text-mode-ink"
                           key={route.id}
                           style={{ backgroundColor: routeBadgeColor(route) }}
                         >
@@ -237,8 +237,8 @@ export function StopInfoBar({
               >
                 <Star
                   className="w-4 h-4"
-                  color={isFav ? '#f59e0b' : 'currentColor'}
-                  fill={isFav ? '#f59e0b' : 'none'}
+                  color={isFav ? MARK_AMBER : 'currentColor'}
+                  fill={isFav ? MARK_AMBER : 'none'}
                 />
               </button>
               <button

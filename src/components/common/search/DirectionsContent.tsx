@@ -13,6 +13,7 @@ import { useRouteTripDirections } from '../../../hooks/useRouteTripDirections';
 import { useTransitJourneyTimes } from '../../../hooks/useTransitJourneyTimes';
 import { fetchRouteStops } from '../../../utils/gtfs';
 import { isNightRoute, isNightTime } from '../../../utils/nightLines';
+import { routeBadgeColor } from '../../../utils/routeStyle';
 import { RouteBadge } from '../RouteBadge';
 import { RouteMiniTrack } from '../RouteMiniTrack';
 
@@ -346,6 +347,7 @@ function DirectionResultRow({
       {item.parentStopIds.length >= 2 && (
         <div className="px-3 pb-3">
           <RouteMiniTrack
+            color={routeBadgeColor(item.route)}
             expanded={false}
             journeySegment={journeySegment}
             onVehicleClick={goToBoardingStop}

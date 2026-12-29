@@ -5,6 +5,7 @@ import type { Route, Stop } from '../../../utils/gtfs';
 import type { ParentStopGroup } from '../../../utils/searchUtils';
 
 import { trackEvent } from '../../../utils/analytics';
+import { MARK_AMBER } from '../../../utils/routeStyle';
 import { TerminalStopRow } from './TerminalStopRow';
 
 interface StopGroupListProps {
@@ -99,8 +100,8 @@ export function StopGroupList({
                 >
                   <Star
                     className="w-4 h-4"
-                    color={isFav ? '#f59e0b' : 'currentColor'}
-                    fill={isFav ? '#f59e0b' : 'none'}
+                    color={isFav ? MARK_AMBER : 'currentColor'}
+                    fill={isFav ? MARK_AMBER : 'none'}
                   />
                 </button>
               </div>

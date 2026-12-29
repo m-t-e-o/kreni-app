@@ -6,18 +6,19 @@ import L from 'leaflet';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Marker, Polyline, useMap } from 'react-leaflet';
 
-import { useSettingsStore } from '../../stores/settingsStore';
 import { fetchStopTimetable, type Route, type Stop } from '../../utils/gtfs';
 import { isNightRoute } from '../../utils/nightLines';
+import { MARK_AMBER, MODE_OUTLINE, routeTypeColor } from '../../utils/routeStyle';
 import {
-  buildDirectionalStopPinPathData,
+  buildDirectionalPinPath,
   buildParentLabelGroups,
   estimateSpiderRouteBadgeRowWidth,
+  MOON_PATH,
+  SOLID_MARK_OUTLINE,
   SPIDER_TICKER_VISIBLE_PX,
-  TERMINUS_INNER_RADIUS_RATIO,
+  TERMINUS_DOT_RADIUS_RATIO,
   TERMINUS_RADIUS_SCALE,
 } from '../../utils/stopMarkersMath';
-import { getDirectionColor } from './directionColors';
 import {
   MARKER_Z_STOP_DEFAULT,
   MARKER_Z_STOP_HIGHLIGHTED,
@@ -26,21 +27,16 @@ import {
 } from './mapMarkerZIndex';
 import { useSpiderfierContext } from './SpiderfierContext';
 
-/**
- * Filled crescent, matching lucide's `moon` outline. Inlined because spider
- * labels are built as HTML strings for a Leaflet DivIcon and never pass through
- * React — see RouteBadge for the component the rest of the app uses.
- */
+/** The moon on night-line badges here, which are HTML strings and not React. */
 const NIGHT_MOON_SVG =
   `<svg class="spider-route-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">` +
-  `<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+  `<path d="${MOON_PATH}"/></svg>`;
 
 interface PlatformStopMarkerProps {
   color: string;
   effectiveFactor: number;
   /** When true, overlays a small warning badge (stop has an active service alert). */
   hasAlert: boolean;
-  isDark: boolean;
   isHighlighted: boolean;
   isSelected: boolean;
   onStopClick: (id: string) => void;
@@ -51,6 +47,8 @@ interface PlatformStopMarkerProps {
 interface StopMarkersProps {
   /** Stop ids (platform + parent) with an active ZET service alert — badged on the map. */
   alertStopIds: Set<string>;
+  /** Colour of the selected route, so that its stops match its line. */
+  highlightColor?: string;
   highlightStopIds: string[];
   isParentStationView: boolean;
   onStopClick: (stopId: string) => void;
@@ -63,8 +61,6 @@ interface StopMarkersProps {
   selectedStopId: null | string;
   /** When true, platform stop labels are rendered inside the DivIcon (used at max zoom) */
   showLabels?: boolean;
-  /** Optional mapping stopId -> direction index (0,1,...) for highlighted stops */
-  stopDirectionMap?: Record<string, number>;
   stops: Stop[];
 }
 
@@ -72,6 +68,7 @@ interface StopMarkersProps {
 
 export function StopMarkers({
   alertStopIds,
+  highlightColor,
   highlightStopIds,
   isParentStationView,
   onStopClick,
@@ -81,10 +78,8 @@ export function StopMarkers({
   routesById,
   selectedStopId,
   showLabels = false,
-  stopDirectionMap,
   stops,
 }: StopMarkersProps) {
-  const isDark = useSettingsStore((s) => s.theme) === 'dark';
   const highlightSet = new Set(highlightStopIds as string[]);
 
   // Build a lookup of parent stations by id for quick access
@@ -148,18 +143,11 @@ export function StopMarkers({
         // Skip rendering when fully transparent (perf optimisation)
         if (effectiveFactor === 0) return null;
 
-        // If highlighted and a direction map is available, use the direction color
-        let color = stopFillColor(stop, isSelected, isHighlighted, isDark);
-        if (isHighlighted && stopDirectionMap && stopDirectionMap[id] !== undefined) {
-          const dirIdx = stopDirectionMap[id];
-          color = getDirectionColor(stop.routeType ?? null, dirIdx, isDark);
-        }
         return (
           <PlatformStopMarker
-            color={color}
+            color={(isHighlighted && highlightColor) || routeTypeColor(stop.routeType)}
             effectiveFactor={effectiveFactor}
             hasAlert={hasAlert}
-            isDark={isDark}
             isHighlighted={isHighlighted}
             isSelected={isSelected}
             key={stop.id}
@@ -200,97 +188,82 @@ export function StopMarkers({
   );
 }
 
-/** Amber "!" disc placed at the top-right corner of a marker with an active alert. */
-const STOP_ALERT_BADGE_COLOR = '#f59e0b'; // Tailwind amber-500 (warning)
+/** Amber "!" disc at the top-right corner of a marker with an active alert. */
+const STOP_ALERT_BADGE_STYLE =
+  `border-radius:50%;background:${MARK_AMBER};border:1.5px solid ${MODE_OUTLINE};color:var(--mark-amber-ink);` +
+  `display:flex;align-items:center;justify-content:center;font:800 9px/1 system-ui,sans-serif;`;
 
 /** Corner badge for the fixed-size parent-station marker (CSS-positioned). */
-const STOP_ALERT_BADGE_CORNER =
-  `<span style="position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;` +
-  `background:${STOP_ALERT_BADGE_COLOR};border:1.5px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,0.4);` +
-  `display:flex;align-items:center;justify-content:center;">` +
-  `<span style="color:#fff;font-weight:800;font-size:9px;line-height:1;font-family:system-ui,sans-serif;">!</span></span>`;
+const STOP_ALERT_BADGE_CORNER = `<span style="position:absolute;top:-3px;right:-3px;width:12px;height:12px;${STOP_ALERT_BADGE_STYLE}">!</span>`;
 
-/** Alert badge overlay for an SVG stop marker, positioned near the coloured disc. */
-function alertBadgeHtml(cx: number, radius: number, stroke: string): string {
-  const bs = Math.max(11, radius * 1.5);
-  const centerX = cx + radius * 0.85;
-  const centerY = cx - radius * 0.85;
+/** Alert badge overlay for an SVG stop marker, on the shoulder of its body. */
+function alertBadgeHtml(cx: number, radius: number): string {
+  const size = 13;
+  const left = cx + radius * 0.85 - size / 2;
+  const top = cx - radius * 0.85 - size / 2;
   return (
-    `<span style="position:absolute;left:${(centerX - bs / 2).toFixed(1)}px;top:${(centerY - bs / 2).toFixed(1)}px;` +
-    `width:${bs.toFixed(1)}px;height:${bs.toFixed(1)}px;border-radius:50%;background:${STOP_ALERT_BADGE_COLOR};` +
-    `border:1.5px solid ${stroke};box-shadow:0 1px 2px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;">` +
-    `<span style="color:#fff;font-weight:800;font-size:${(bs * 0.72).toFixed(1)}px;line-height:1;font-family:system-ui,sans-serif;">!</span></span>`
+    `<span style="position:absolute;left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;` +
+    `width:${size}px;height:${size}px;${STOP_ALERT_BADGE_STYLE}">!</span>`
   );
 }
 
 /**
  * Build a DivIcon for a platform stop marker.
- * When `bearing` is supplied a small directional triangle is rendered
- * just outside the circle, pointing in the direction of travel.
- * `terminus` stops draw a ring instead — nothing continues past them, so a
- * direction of travel would be misleading.
+ *
+ * Stops are hollow — a ring in the mode colour around a panel-coloured core — so
+ * they never compete with the vehicles, which are solid. The selected stop is
+ * the one exception: it is filled in, with a hollow centre and no number.
+ *
+ * With a `bearing` the ring is drawn out into a pin pointing in the direction of
+ * travel. `terminus` stops are a ring with a centre dot instead — nothing
+ * continues past them, so a direction of travel would be misleading.
  */
-function makeStopIcon(
-  color: string,
-  bearing: number | undefined,
-  size: number,
-  r: number,
-  opacityFactor: number,
-  isDark: boolean,
-  label?: string,
-  terminus?: boolean,
-  hasAlert?: boolean
-): L.DivIcon {
+function makeStopIcon({
+  bearing,
+  color,
+  hasAlert,
+  isSelected,
+  opacity,
+  r,
+  size,
+  terminus,
+}: {
+  bearing: number | undefined;
+  color: string;
+  hasAlert: boolean;
+  isSelected: boolean;
+  opacity: number;
+  r: number;
+  size: number;
+  terminus: boolean;
+}): L.DivIcon {
   const cx = size / 2;
-  const safeLabel = label
-    ? String(label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    : '';
-  // A pale outline keeps stops distinct from both streets and building fills.
-  const stroke = isDark ? '#cbd5e1' : 'white';
+  const radius = terminus && !isSelected ? r * TERMINUS_RADIUS_SCALE : r;
+  const dot = (dotRadius: number, fill: string) =>
+    `<circle cx="${cx}" cy="${cx}" r="${dotRadius.toFixed(2)}" fill="${fill}"/>`;
 
-  if (terminus) {
-    // Ring: the outer disc in the stop colour with a punched-out centre, the
-    // conventional end-of-line mark on transit maps. Drawn larger than a through
-    // stop so it reads as a landmark, not just a differently shaped dot.
-    const ringR = r * TERMINUS_RADIUS_SCALE;
-    const html =
-      `<div data-testid="stop-marker" class="stop-marker-pin" style="position:relative;width:${size}px;height:${size}px;">` +
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"` +
-      ` style="opacity:${opacityFactor};filter:drop-shadow(0 2px 3px rgba(0,0,0,0.35));overflow:visible;">` +
-      `<circle cx="${cx}" cy="${cx}" r="${ringR.toFixed(2)}" fill="${color}" fill-opacity="0.95" stroke="${stroke}" stroke-width="2.5"/>` +
-      `<circle cx="${cx}" cy="${cx}" r="${(ringR * TERMINUS_INNER_RADIUS_RATIO).toFixed(2)}" fill="${stroke}"/>` +
-      `</svg>` +
-      `${safeLabel ? `<span class="stop-label">${safeLabel}</span>` : ''}` +
-      `${hasAlert ? alertBadgeHtml(cx, ringR, stroke) : ''}` +
-      `</div>`;
-    return L.divIcon({ className: '', html, iconAnchor: [cx, cx], iconSize: [size, size] });
-  }
+  const shape = (attributes: string) =>
+    terminus || bearing === undefined
+      ? `<circle cx="${cx}" cy="${cx}" r="${radius.toFixed(2)}" ${attributes}/>`
+      : `<path d="${buildDirectionalPinPath(cx, radius)}" transform="rotate(${bearing} ${cx} ${cx})" ${attributes}/>`;
+  const body = isSelected
+    ? shape(`fill="${color}" ${SOLID_MARK_OUTLINE}`)
+    : shape(
+        `fill="${MODE_OUTLINE}" stroke="${MODE_OUTLINE}" stroke-width="6" stroke-linejoin="round"`
+      ) + shape(`fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"`);
+  const centre =
+    (isSelected ? dot(radius * (terminus ? 0.62 : 0.4), MODE_OUTLINE) : '') +
+    (terminus ? dot(radius * (isSelected ? 0.3 : TERMINUS_DOT_RADIUS_RATIO), color) : '');
 
-  if (bearing !== undefined) {
-    const pathData = buildDirectionalStopPinPathData(cx);
-
-    const html =
-      `<div data-testid="stop-marker" class="stop-marker-pin" style="position:relative;width:${size}px;height:${size}px;opacity:${opacityFactor};">` +
-      `<svg style="position:absolute;top:0;left:0;transform:rotate(${bearing}deg);transform-origin:${cx}px ${cx}px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));overflow:visible;"` +
-      ` width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-      // The Unified Silhouette
-      `<path d="${pathData}" fill="${color}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>` +
-      `</svg>` +
-      `${safeLabel ? `<span class="stop-label">${safeLabel}</span>` : ''}` +
-      `${hasAlert ? alertBadgeHtml(cx, r, stroke) : ''}` +
-      `</div>`;
-    return L.divIcon({ className: '', html, iconAnchor: [cx, cx], iconSize: [size, size] });
-  }
-
-  const html =
-    `<div data-testid="stop-marker" class="stop-marker-pin" style="position:relative;width:${size}px;height:${size}px;">` +
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"` +
-    ` style="opacity:${opacityFactor};filter:drop-shadow(0 2px 3px rgba(0,0,0,0.35));overflow:visible;">` +
-    `<circle cx="${cx}" cy="${cx}" r="${r}" fill="${color}" fill-opacity="0.95" stroke="${stroke}" stroke-width="2.5"/>` +
-    `</svg>` +
-    `${safeLabel ? `<span class="stop-label">${safeLabel}</span>` : ''}` +
-    `${hasAlert ? alertBadgeHtml(cx, r, stroke) : ''}` +
-    `</div>`;
+  // Only a stop with a badge needs a wrapper to place it in.
+  const root = 'data-testid="stop-marker" class="stop-marker-pin"';
+  const svg = (attributes: string, style: string) =>
+    `<svg ${attributes} xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="display:block;overflow:visible;${style}">` +
+    `${body}${centre}</svg>`;
+  const html = hasAlert
+    ? `<div ${root} style="position:relative;width:${size}px;height:${size}px;opacity:${opacity};">` +
+      `${svg('', '')}${alertBadgeHtml(cx, radius)}</div>`
+    : svg(root, `opacity:${opacity};`);
   return L.divIcon({ className: '', html, iconAnchor: [cx, cx], iconSize: [size, size] });
 }
 
@@ -298,7 +271,6 @@ const PlatformStopMarker = memo(function PlatformStopMarker({
   color,
   effectiveFactor,
   hasAlert,
-  isDark,
   isHighlighted,
   isSelected,
   onStopClick,
@@ -309,17 +281,26 @@ const PlatformStopMarker = memo(function PlatformStopMarker({
   const ctx = useSpiderfierContext();
 
   // Compute icon before hooks/effects so iconRef always holds the latest value
-  // Standard is 32/6, so selected is doubled to 64/12.
+  // `size` is the tap area, `r` the radius of the drawn body.
   const size = isSelected ? 64 : isHighlighted ? 38 : 32;
-  const r = isSelected ? 12 : isHighlighted ? 7.5 : 6;
+  const r = isSelected ? 14 : isHighlighted ? 7.5 : 7;
   // Rail stations render as plain dots — the directional bearing pin looks off
   // for the sparse, non-platform HŽ network, so drop the bearing for rail.
   const bearing = stop.routeType === 2 ? undefined : stop.bearing;
   const terminus = stop.terminus === true;
   const icon = useMemo(
     () =>
-      makeStopIcon(color, bearing, size, r, effectiveFactor, isDark, undefined, terminus, hasAlert),
-    [color, bearing, size, r, effectiveFactor, isDark, terminus, hasAlert]
+      makeStopIcon({
+        bearing,
+        color,
+        hasAlert,
+        isSelected,
+        opacity: effectiveFactor,
+        r,
+        size,
+        terminus,
+      }),
+    [bearing, color, hasAlert, isSelected, effectiveFactor, r, size, terminus]
   );
   const iconRef = useRef(icon);
   useLayoutEffect(() => {
@@ -413,23 +394,3 @@ const PlatformStopMarker = memo(function PlatformStopMarker({
     />
   );
 });
-
-// ── Stop colour by service type ──────────────────────────────────────────────
-function stopFillColor(
-  stop: Stop,
-  isSelected: boolean,
-  isHighlighted: boolean,
-  isDark: boolean
-): string {
-  if (isHighlighted && !isSelected) return '#2337ff';
-  switch (stop.routeType) {
-    case 0:
-      return isDark ? '#60a5fa' : '#2563eb'; // tram-only  → blue
-    case 2:
-      return isDark ? '#f87171' : '#dc2626'; // rail       → red
-    case 3:
-      return isDark ? '#fbbf24' : '#d97706'; // bus-only   → amber
-    default:
-      return isDark ? '#94a3b8' : '#475569'; // fallback    → slate
-  }
-}

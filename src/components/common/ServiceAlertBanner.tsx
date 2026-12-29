@@ -83,7 +83,7 @@ export function ServiceAlertBanner({
                 if (!route) return null;
                 return (
                   <span
-                    className="badge badge-xs font-bold text-white border-0"
+                    className="badge badge-xs font-bold text-mode-ink border-0"
                     key={rid}
                     style={{ backgroundColor: routeBadgeColor(route) }}
                   >

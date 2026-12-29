@@ -21,6 +21,8 @@ import {
 } from './RouteLineDiagram';
 
 interface RouteStopListProps {
+  /** Colour of the line. */
+  color: string;
   /** Trip id of the currently focused vehicle, drawn with a heavier ring. */
   focusedTripId?: null | string;
   /** Journey segment to highlight — stops outside it are dimmed. */
@@ -31,8 +33,6 @@ interface RouteStopListProps {
   /** Ordered stop IDs for the active direction. */
   orderedStopIds: string[];
   routeType: number;
-  /** Accent colour for the journey endpoint markers. */
-  segmentColor: string;
   stopsById: Map<string, Stop>;
   /** Calling times (stopId → minutes from midnight) of the selected run, if any. */
   stopTimes?: Map<string, number> | null;
@@ -41,13 +41,13 @@ interface RouteStopListProps {
 }
 
 export function RouteStopList({
+  color,
   focusedTripId,
   journeySegment,
   onStopClick,
   onVehicleClick,
   orderedStopIds,
   routeType,
-  segmentColor,
   stopsById,
   stopTimes,
   vehicles,
@@ -71,6 +71,7 @@ export function RouteStopList({
     >
       {/* Metro line diagram column */}
       <RouteLineDiagram
+        color={color}
         focusedTripId={focusedTripId}
         journeySegment={journeySegment}
         onVehicleClick={onVehicleClick}
@@ -107,7 +108,7 @@ export function RouteStopList({
               {isJourneyEndpoint && (
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: segmentColor }}
+                  style={{ backgroundColor: color }}
                 />
               )}
               <span className="text-sm leading-tight line-clamp-1 flex-1 min-w-0">{name}</span>

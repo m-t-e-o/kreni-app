@@ -119,7 +119,7 @@ export function ServiceAlertsList({
                     if (!route) return null;
                     return (
                       <button
-                        className="badge badge-sm font-bold gap-1 hover:opacity-80 transition-opacity cursor-pointer text-white"
+                        className="badge badge-sm font-bold gap-1 hover:opacity-80 transition-opacity cursor-pointer text-mode-ink"
                         key={rid}
                         onClick={() => {
                           onRouteClick?.(rid, route.type);

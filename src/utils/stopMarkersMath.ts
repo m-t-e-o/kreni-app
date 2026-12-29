@@ -7,41 +7,48 @@ import type { Stop } from './gtfs';
 
 import { calculateDistance } from './gtfs';
 import { NIGHT_LINE_SHORT_NAMES } from './nightLines';
+import { MODE_OUTLINE } from './routeStyle';
+
+/**
+ * Crescent of night lines on a 24 × 24 grid: lucide's `moon`, for icons that are
+ * built as strings and never pass through React (NightMoon is the component).
+ */
+export const MOON_PATH = 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z';
+
+/**
+ * SVG attributes for the outline of a solid mark: 2px, all of it outside the
+ * shape (the inner half of the 4px stroke is painted under the fill).
+ */
+export const SOLID_MARK_OUTLINE = `stroke="${MODE_OUTLINE}" stroke-width="4" stroke-linejoin="round" paint-order="stroke"`;
 
 /** Half-angle (degrees) from vertical to tangent on the directional pin arc. */
 export const DIRECTIONAL_PIN_HALF_ANGLE_DEG = 48;
 
 /**
- * Inner hole of the terminus ring, as a fraction of the ring's radius.
- * Large enough to read as a ring rather than a dot with a speck in it, small
- * enough that the coloured band still carries the route colour at 32px.
+ * How much larger a terminus ring is than an ordinary stop. End of the line is
+ * the landmark you scan a map for, so it outweighs the through stops around it
+ * rather than merely differing in shape.
  */
-export const TERMINUS_INNER_RADIUS_RATIO = 0.45;
+export const TERMINUS_RADIUS_SCALE = 1.3;
+
+/** Radius of the terminus ring's centre dot, as a fraction of the ring's radius. */
+export const TERMINUS_DOT_RADIUS_RATIO = 0.42;
 
 /**
- * How much larger a terminus ring is than an ordinary stop circle. End of the
- * line is the landmark you scan a map for, so it outweighs the through stops
- * around it rather than merely differing in shape. Stays well inside the icon
- * box at every size: 9px radius in a 32px box, 18px in the 64px selected box.
+ * SVG path for the pin shared by stops and vehicles (tip up, circular cap below).
+ * @param cx - Horizontal and vertical centre of the body (= size / 2 in callers)
+ * @param radius - Radius of the round body
  */
-export const TERMINUS_RADIUS_SCALE = 1.5;
-
-/**
- * SVG path for the unified directional stop pin (tip up, circular cap below).
- * @param cx - Horizontal center and circle vertical center (= size / 2 in callers)
- */
-export function buildDirectionalStopPinPathData(cx: number): string {
-  const tipY = 0;
+export function buildDirectionalPinPath(cx: number, radius: number): string {
   const halfAngleRad = (DIRECTIONAL_PIN_HALF_ANGLE_DEG * Math.PI) / 180;
-  const circleCy = cx;
-  const arcR = circleCy * Math.cos(halfAngleRad);
-  const xOff = arcR * Math.sin(halfAngleRad);
-  const yOff = arcR * Math.cos(halfAngleRad);
-  const x1 = cx - xOff;
-  const y1 = circleCy - yOff;
-  const x2 = cx + xOff;
-  const y2 = circleCy - yOff;
-  return `M ${cx},${tipY} L ${x1},${y1} A ${arcR},${arcR} 0 1 0 ${x2},${y2} Z`;
+  const tipY = cx - radius / Math.cos(halfAngleRad);
+  const xOff = radius * Math.sin(halfAngleRad);
+  const yOff = radius * Math.cos(halfAngleRad);
+  const n = (value: number) => value.toFixed(2);
+  return (
+    `M ${n(cx)},${n(tipY)} L ${n(cx - xOff)},${n(cx - yOff)} ` +
+    `A ${radius},${radius} 0 1 0 ${n(cx + xOff)},${n(cx - yOff)} Z`
+  );
 }
 
 /** ~6.5px per character for 10px bold route short names */

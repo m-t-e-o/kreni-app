@@ -18,7 +18,7 @@ import { useMemo } from 'react';
 import type { Stop } from '../../utils/gtfs';
 import type { VehiclePosition } from '../../utils/vehicles';
 
-import { routeTypeColor } from '../../utils/routeStyle';
+import { MODE_INK, MODE_OUTLINE } from '../../utils/routeStyle';
 import { computeVehicleStopProgress } from '../../utils/vehicles';
 
 // ── Layout constants ────────────────────────────────────────────────────────
@@ -39,6 +39,8 @@ const VEHICLE_MARKER_SIZE = 28;
 const VEHICLE_ICON_SIZE = 16;
 
 interface RouteLineDiagramProps {
+  /** Colour of the line. */
+  color: string;
   /** Trip id of the currently focused vehicle, drawn with a heavier ring. */
   focusedTripId?: null | string;
   /** Journey segment to highlight — stops outside are dimmed. */
@@ -61,6 +63,7 @@ interface VehicleMarker {
 }
 
 export function RouteLineDiagram({
+  color,
   focusedTripId,
   journeySegment,
   onVehicleClick,
@@ -69,9 +72,8 @@ export function RouteLineDiagram({
   stopsById,
   vehicles,
 }: RouteLineDiagramProps) {
-  const color = routeTypeColor(routeType);
   const stopCount = orderedStopIds.length;
-  // route_type: 0 = tram, 2 = rail, 3 = bus (see routeTypeColor).
+  // route_type: 0 = tram, 2 = rail, 3 = bus.
   const VehicleIcon = routeType === 3 ? Bus : routeType === 2 ? TrainFront : TramFront;
 
   // Build a resolved (lat, lon) array aligned with orderedStopIds
@@ -197,10 +199,12 @@ export function RouteLineDiagram({
               className="absolute"
               key={idx}
               style={{
-                backgroundColor: isEndpoint ? color : 'white',
+                // An end of the line: a ring with a centre dot, as on the map.
+                background: isEndpoint
+                  ? `radial-gradient(circle, ${color} 1.75px, ${MODE_OUTLINE} 2.25px)`
+                  : MODE_OUTLINE,
                 border: `2.5px solid ${color}`,
                 borderRadius: '50%',
-                boxShadow: isEndpoint ? `0 0 0 2px ${color}33` : undefined,
                 height: dotSize,
                 left: '50%',
                 opacity: isOutsideSegment ? 0.2 : 1,
@@ -275,16 +279,14 @@ export function RouteLineDiagram({
               className="relative flex items-center justify-center transition-transform active:scale-95"
               style={{
                 backgroundColor: color,
-                border: '2.5px solid white',
+                border: `2px solid ${MODE_OUTLINE}`,
                 borderRadius: '50%',
-                boxShadow: isFocused
-                  ? `0 0 0 3px ${color}, 0 1px 5px rgba(0,0,0,0.45)`
-                  : '0 1px 5px rgba(0,0,0,0.45)',
+                boxShadow: isFocused ? `0 0 0 3px ${color}` : undefined,
                 height: VEHICLE_MARKER_SIZE,
                 width: VEHICLE_MARKER_SIZE,
               }}
             >
-              <VehicleIcon color="white" size={VEHICLE_ICON_SIZE} strokeWidth={2.25} />
+              <VehicleIcon color={MODE_INK} size={VEHICLE_ICON_SIZE} strokeWidth={2.25} />
             </div>
           </button>
         );

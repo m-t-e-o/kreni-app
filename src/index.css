@@ -35,6 +35,59 @@
   --text-8xl: clamp(72px, 4.75rem, 80px);
 }
 
+/* Labels and glyphs on a mode colour: `text-mode-ink`. */
+@theme inline {
+  --color-mode-ink: var(--mode-ink);
+}
+
+/*
+ * Transit colours: the only place tram, bus, train and night colours are defined.
+ * Read through src/utils/routeStyle.ts; see docs/ux-ui/design-system.md.
+ *
+ * Solid marks (a vehicle, a badge) are the mode colour with `--mode-ink` on top
+ * and a `--mode-outline` outline. Hollow marks (a stop, a group) are a ring in
+ * the mode colour around a `--mode-outline` core, with the same outline. `-soft`
+ * is for a line's other direction.
+ *
+ * The outline is not decoration: the dark basemap's main roads (#606880 on
+ * screen) are too close to every mode colour, and hold 3:1 only against it.
+ */
+:root {
+  --mode-tram: #2337ff;
+  --mode-tram-soft: #a3adff;
+  --mode-bus: #c94700;
+  --mode-bus-soft: #e9b08f;
+  --mode-rail: #b3123f;
+  --mode-rail-soft: #e09ab0;
+  --mode-night: #1b2150;
+  --mode-night-soft: #a2a6c4;
+  --mode-mixed: #475569;
+  --mode-mixed-soft: #b3bac4;
+
+  --mode-ink: #ffffff;
+  --mode-outline: #ffffff;
+
+  /* Alerts and favourites. */
+  --mark-amber: #f59e0b;
+  --mark-amber-ink: #14181d;
+}
+
+[data-theme='dark'] {
+  --mode-tram: #8ab0ff;
+  --mode-tram-soft: #5578c8;
+  --mode-bus: #ff9a52;
+  --mode-bus-soft: #b0683c;
+  --mode-rail: #ff9bad;
+  --mode-rail-soft: #b0606f;
+  --mode-night: #d3dcff;
+  --mode-night-soft: #8087a8;
+  --mode-mixed: #b4bfcd;
+  --mode-mixed-soft: #7a838e;
+
+  --mode-ink: #14181d;
+  --mode-outline: #14181d;
+}
+
 /* Onboarding: staggered entrance rise (paired with `motion-safe:` so
    reduced-motion users simply see the final state). */
 @keyframes onboardRise {
@@ -119,14 +172,15 @@
  * motion the way ahead is a still, faint core inside the route line instead.
  */
 .route-ahead {
-  --ahead-dash: 26px;
-  --ahead-gap: 134px;
-  --ahead-width: 2.5px;
-  --ahead-opacity: 0.4;
+  --ahead-dash: 40px;
+  --ahead-gap: 120px;
+  --ahead-width: 3px;
+  --ahead-opacity: 0.6;
 
   display: none;
   opacity: 0;
-  stroke: color-mix(in srgb, var(--flow-color), white 75%);
+  /* White on the light theme's deep lines, dark on the dark theme's pale ones. */
+  stroke: var(--mode-outline);
   stroke-width: var(--ahead-width);
   transition:
     opacity 200ms ease-out,
@@ -145,7 +199,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .route-ahead {
-    --ahead-opacity: 0.85;
+    --ahead-opacity: 1;
 
     animation: routeAheadDrift var(--flow-ms, 2600ms) linear infinite;
     stroke-dasharray: var(--ahead-dash) var(--ahead-gap);
@@ -655,23 +709,19 @@ body {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background-color: #475569;
-  /* slate (was purple) */
-  border: 2px solid white;
+  outline: 2px solid var(--mode-outline);
+  background-color: var(--mode-outline);
+  border: 2.5px solid var(--mode-mixed);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transform-origin: center center;
-  transition:
-    transform 0.1s ease-out,
-    box-shadow 0.2s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.1s ease-out;
 }
 
 .parent-station-marker:hover {
   transform: scale(1.1);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
 }
 
 .parent-station-marker:active {
@@ -680,19 +730,18 @@ body {
 }
 
 .parent-station-marker.selected {
-  background-color: #ff6b6b;
+  background-color: var(--mode-mixed);
   border-width: 3px;
   width: 32px;
   height: 32px;
 }
 
 .parent-station-marker.highlighted {
-  background-color: #2337ff;
-  border-width: 2px;
+  border-color: var(--mode-tram);
 }
 
 .parent-station-marker .count {
-  color: white;
+  color: var(--color-base-content);
   font-weight: bold;
   font-size: 11px;
   line-height: 1;
@@ -701,6 +750,7 @@ body {
 }
 
 .parent-station-marker.selected .count {
+  color: var(--mode-ink);
   font-size: 12px;
 }
 
@@ -835,23 +885,7 @@ body {
   border-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Platform stop label shown at max zoom */
-.stop-label {
-  position: absolute;
-  left: 50%;
-  top: -6px;
-  transform: translate(-50%, -100%);
-  background: rgba(255, 255, 255, 0.92);
-  color: #111827;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 12px;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-}
-
-/* Parent station label (same visual style but slightly bolder) */
+/* Parent station label, shown at max zoom */
 .parent-station-label {
   position: absolute;
   left: 50%;
@@ -859,15 +893,14 @@ body {
      exactly where connector lines converge */
   top: 0;
   transform: translate(-50%, calc(-50% + 5px));
-  background: rgba(255, 255, 255, 0.95);
-  color: #111827;
+  background: var(--mode-outline);
+  color: var(--color-base-content);
   padding: 3px 8px;
   border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
 }
 
 /* ── Spiderfier ──────────────────────────────────────────────────────────── */
@@ -983,28 +1016,23 @@ body {
   border-radius: 4px;
   font-size: 10px;
   font-weight: 800;
-  color: white;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+  color: var(--mode-ink);
 }
 
 .spider-route-badge.is-tram {
-  background-color: #2563eb;
-  /* blue-600 */
+  background-color: var(--mode-tram);
 }
 
 .spider-route-badge.is-bus {
-  background-color: #d97706;
-  /* amber-600 */
+  background-color: var(--mode-bus);
 }
 
 .spider-route-badge.is-mixed {
-  background-color: #475569;
-  /* slate-600 */
+  background-color: var(--mode-mixed);
 }
 
 .spider-route-badge.is-night {
-  background-color: #312e81;
-  /* indigo-900 — night lines; keep in step with NIGHT_ROUTE_COLOR in routeStyle.ts */
+  background-color: var(--mode-night);
   gap: 2px;
 }
 

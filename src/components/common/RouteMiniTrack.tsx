@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { Stop } from '../../utils/gtfs';
 import type { VehiclePosition } from '../../utils/vehicles';
 
-import { routeTypeColor } from '../../utils/routeStyle';
+import { MODE_INK, MODE_OUTLINE } from '../../utils/routeStyle';
 import { computeVehicleStopProgress } from '../../utils/vehicles';
 
 const STOP_PITCH = 56;
@@ -15,6 +15,8 @@ const TOTAL_H = TRACK_ROW_H + NAME_ROW_H;
 
 interface RouteMiniTrackProps {
   activeTripId?: null | string;
+  /** Colour of the line. */
+  color: string;
   expanded?: boolean;
   journeySegment?: null | { fromIdx: number; toIdx: number };
   onVehicleClick?: (tripId: string) => void;
@@ -26,6 +28,7 @@ interface RouteMiniTrackProps {
 
 export function RouteMiniTrack({
   activeTripId,
+  color,
   expanded = false,
   journeySegment,
   onVehicleClick,
@@ -34,7 +37,6 @@ export function RouteMiniTrack({
   stopsById,
   vehicles,
 }: RouteMiniTrackProps) {
-  const color = routeTypeColor(routeType);
   const stopCount = orderedStopIds.length;
 
   const resolvedStops = useMemo(
@@ -119,12 +121,9 @@ export function RouteMiniTrack({
           className="flex items-center justify-center rounded-full"
           onClick={() => onVehicleClick?.(vehicle.tripId)}
           style={{
-            backgroundColor: vehicle.tripId === activeTripId ? '#fff' : color,
-            border: `1.5px solid ${vehicle.tripId === activeTripId ? color : 'white'}`,
-            boxShadow:
-              vehicle.tripId === activeTripId
-                ? `0 0 0 3px ${color}40, 0 4px 12px rgba(0,0,0,0.5)`
-                : '0 2px 6px rgba(0,0,0,0.35)',
+            backgroundColor: color,
+            border: `2px solid ${MODE_OUTLINE}`,
+            boxShadow: vehicle.tripId === activeTripId ? `0 0 0 3px ${color}` : undefined,
             cursor: onVehicleClick ? 'pointer' : 'default',
             height: 24,
             width: 24,
@@ -132,11 +131,7 @@ export function RouteMiniTrack({
           title={label}
           type="button"
         >
-          <VehicleIcon
-            color={vehicle.tripId === activeTripId ? color : 'white'}
-            size={14}
-            strokeWidth={2.5}
-          />
+          <VehicleIcon color={MODE_INK} size={14} strokeWidth={2.5} />
         </button>
       </div>
     );

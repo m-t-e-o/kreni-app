@@ -20,7 +20,7 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { bearingToCompassKey, minutesToTime } from '../../utils/gtfs';
 import { compassLabelForBearing } from '../../utils/localizedCompass';
 import { isNightRoute } from '../../utils/nightLines';
-import { routeBadgeColor } from '../../utils/routeStyle';
+import { MARK_AMBER, routeBadgeColor } from '../../utils/routeStyle';
 import { DepartureCard } from './DepartureCard';
 import { NightMoon } from './NightMoon';
 import { ServiceAlertBanner } from './ServiceAlertBanner';
@@ -239,8 +239,8 @@ export const StopModal = memo(function StopModal({
             >
               <Star
                 className="w-5 h-5"
-                color={isFav ? '#f59e0b' : 'currentColor'}
-                fill={isFav ? 'currentColor' : 'none'}
+                color={isFav ? MARK_AMBER : 'currentColor'}
+                fill={isFav ? MARK_AMBER : 'none'}
               />
             </button>
             <button className="btn btn-ghost btn-circle btn-sm" onClick={onClose}>
@@ -274,7 +274,7 @@ export const StopModal = memo(function StopModal({
               {(routesExpanded ? stopRoutes : stopRoutes.slice(0, ROUTES_COLLAPSED_MAX)).map(
                 (route) => (
                   <button
-                    className="badge badge-sm font-bold text-white cursor-pointer hover:opacity-75 transition-opacity"
+                    className="badge badge-sm font-bold text-mode-ink cursor-pointer hover:opacity-75 transition-opacity"
                     key={route.id}
                     onClick={() => {
                       onRouteClick(route.id, route.type);
@@ -351,7 +351,7 @@ export const StopModal = memo(function StopModal({
                         <span className="flex gap-0.5 ml-0.5">
                           {routes.slice(0, 3).map((r) => (
                             <span
-                              className="badge badge-xs font-bold text-white"
+                              className="badge badge-xs font-bold text-mode-ink"
                               key={r.id}
                               style={{ backgroundColor: routeBadgeColor(r) }}
                             >

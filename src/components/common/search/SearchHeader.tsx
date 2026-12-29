@@ -6,7 +6,7 @@ import type { Route, Stop } from '../../../utils/gtfs';
 import type { FilterType } from '../../../utils/searchUtils';
 
 import { isNightRoute } from '../../../utils/nightLines';
-import { NIGHT_ROUTE_COLOR } from '../../../utils/routeStyle';
+import { routeBadgeColor } from '../../../utils/routeStyle';
 import { NightMoon } from '../NightMoon';
 
 interface GTFSModeConfig {
@@ -168,11 +168,11 @@ export function SearchHeader({
               <div className="flex flex-wrap gap-2">
                 {favRoutes.map((route) => (
                   <button
-                    className="badge badge-lg font-bold hover:opacity-80 transition-opacity cursor-pointer text-white"
+                    className="badge badge-lg font-bold hover:opacity-80 transition-opacity cursor-pointer text-mode-ink"
                     key={route.id}
                     onClick={() => onSelectRoute(route)}
                     style={{
-                      backgroundColor: isNightRoute(route) ? NIGHT_ROUTE_COLOR : badgeColor,
+                      backgroundColor: isNightRoute(route) ? routeBadgeColor(route) : badgeColor,
                     }}
                   >
                     {route.shortName}

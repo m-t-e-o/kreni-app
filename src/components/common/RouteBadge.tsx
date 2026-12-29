@@ -34,7 +34,7 @@ interface RouteBadgeProps {
  * their own bespoke classes instead drop a bare <NightMoon /> inside themselves —
  * same glyph, no restyling. The map is a third case: it builds badges as an HTML
  * string for a Leaflet DivIcon, so it repeats the glyph as NIGHT_MOON_SVG in
- * StopMarkers.tsx and the colour in index.css under `.spider-route-badge.is-night`.
+ * StopMarkers.tsx and the badge in index.css under `.spider-route-badge`.
  */
 export function RouteBadge({
   className = '',
@@ -48,7 +48,7 @@ export function RouteBadge({
 
   return (
     <span
-      className={`badge font-bold text-white ${dimmed ? 'opacity-50' : ''} ${className}`}
+      className={`badge font-bold text-mode-ink ${dimmed ? 'opacity-50' : ''} ${className}`}
       style={{
         backgroundColor: night ? routeBadgeColor(route) : (color ?? routeBadgeColor(route)),
       }}

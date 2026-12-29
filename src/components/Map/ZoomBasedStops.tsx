@@ -14,11 +14,11 @@ import { StopMarkers } from './StopMarkers';
 
 interface ZoomBasedStopsProps {
   alertStopIds: Set<string>;
+  /** Colour of the selected route. */
+  highlightColor?: string;
   highlightStopIds: string[];
 
   onStopClick: (stopId: string) => void;
-  /** Optional ordered stops mapping from useRouteData (direction -> stop ids) */
-  orderedStops?: Record<string, string[]>;
   parentChildCounts: Map<string, number>;
   parentStations: Stop[];
   platformStops: Stop[];
@@ -29,10 +29,10 @@ interface ZoomBasedStopsProps {
 
 export const ZoomBasedStops = memo(function ZoomBasedStops({
   alertStopIds,
+  highlightColor,
   highlightStopIds,
 
   onStopClick,
-  orderedStops,
   parentChildCounts,
   parentStations,
   platformStops,
@@ -62,19 +62,6 @@ export const ZoomBasedStops = memo(function ZoomBasedStops({
   // Show labels when the map is at (or above) its max zoom.
   const showLabels = Math.round(zoom) >= map.getMaxZoom();
 
-  // Build a mapping stopId -> direction index (0,1,...) if orderedStops provided
-  const stopDirectionMap = useMemo<Record<string, number>>(() => {
-    const map: Record<string, number> = {};
-    if (!orderedStops) return map;
-    Object.entries(orderedStops).forEach(([dirKey, ids]) => {
-      const idx = Number.parseInt(dirKey, 10) || 0;
-      ids.forEach((sid) => {
-        map[sid] = idx;
-      });
-    });
-    return map;
-  }, [orderedStops]);
-
   // When a route is selected (highlightStopIds is populated) derive the parent
   // station IDs that belong to that route so grouped-mode can filter correctly.
   const routeParentIds = useMemo<null | Set<string>>(() => {
@@ -103,6 +90,7 @@ export const ZoomBasedStops = memo(function ZoomBasedStops({
   return (
     <StopMarkers
       alertStopIds={alertStopIds}
+      highlightColor={highlightColor}
       highlightStopIds={highlightStopIds}
       isParentStationView={false}
       onStopClick={onStopClick}
@@ -112,7 +100,6 @@ export const ZoomBasedStops = memo(function ZoomBasedStops({
       routesById={routesById}
       selectedStopId={selectedStopId}
       showLabels={showLabels}
-      stopDirectionMap={stopDirectionMap}
       stops={visiblePlatforms}
     />
   );

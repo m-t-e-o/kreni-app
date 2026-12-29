@@ -47,7 +47,7 @@ const TINTS: Record<string, string> = {
   city: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
   cycling: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   driving: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  transit: 'bg-[#2337ff]/10 text-[#2337ff] dark:text-[#8ea0ff]',
+  transit: 'bg-[var(--accent)]/10 text-[var(--accent)] dark:text-[#8ea0ff]',
 };
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
@@ -203,7 +203,7 @@ function ModesSection({ onEnter }: { onEnter: () => void }) {
         </Reveal>
         <Reveal delay={280}>
           <button
-            className="mt-12 h-12 rounded-full bg-[#2337ff] px-10 text-base font-semibold text-white shadow-[0_10px_30px_-10px_rgba(35,55,255,0.6)] transition-all duration-200 hover:brightness-110 active:scale-[0.98] motion-reduce:transition-none"
+            className="mt-12 h-12 rounded-full bg-[var(--accent)] px-10 text-base font-semibold text-white shadow-[0_10px_30px_-10px_rgba(35,55,255,0.6)] transition-all duration-200 hover:brightness-110 active:scale-[0.98] motion-reduce:transition-none"
             onClick={onEnter}
             type="button"
           >
@@ -235,7 +235,7 @@ function ModeSwitcherVisual() {
           className={[
             'flex h-16 w-16 items-center justify-center rounded-2xl transition-colors',
             active
-              ? 'bg-[#2337ff] text-white shadow-[0_10px_24px_-8px_rgba(35,55,255,0.6)]'
+              ? 'bg-[var(--accent)] text-white shadow-[0_10px_24px_-8px_rgba(35,55,255,0.6)]'
               : 'bg-base-200 text-base-content/40',
           ].join(' ')}
           key={i}

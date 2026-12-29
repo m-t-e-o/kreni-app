@@ -11,10 +11,10 @@ import type { VehiclePosition } from '../../utils/vehicles';
 import type { SpiderfierEntry } from './SpiderfierContext';
 
 import { useAnimatedVehiclePosition } from '../../hooks/useAnimatedVehiclePosition';
-import { useSettingsStore } from '../../stores/settingsStore';
+import { isNightRoute } from '../../utils/nightLines';
+import { routeBadgeColor } from '../../utils/routeStyle';
 import { makeVehicleIcon } from '../../utils/vehicleIcon';
-import { getDirectionColor } from './directionColors';
-import { MARKER_Z_VEHICLE } from './mapMarkerZIndex';
+import { MARKER_Z_VEHICLE, MARKER_Z_VEHICLE_TRACKED } from './mapMarkerZIndex';
 import { useSpiderfierContext } from './SpiderfierContext';
 
 // ── Spiderfied vehicle sub-component ──────────────────────────────────
@@ -24,7 +24,8 @@ interface SpiderfiedVehicleMarkerProps {
   onVehicleSelect?: (tripId: string) => void;
   opacity: number;
   routeShortName: string;
-  theme: string;
+  /** The vehicle the route panel is showing. */
+  tracked: boolean;
   vehicle: VehiclePosition;
 }
 
@@ -33,7 +34,7 @@ function SpiderfiedVehicleMarker({
   onVehicleSelect,
   opacity,
   routeShortName,
-  theme,
+  tracked,
   vehicle,
 }: SpiderfiedVehicleMarkerProps) {
   const map = useMap();
@@ -45,12 +46,20 @@ function SpiderfiedVehicleMarker({
   // 7 s position polls — react-leaflet only calls marker.setIcon() (a full DOM
   // rebuild) when one of these actually changes. Bearing is quantized so sub-2°
   // GPS jitter doesn't trigger a needless icon rebuild.
-  const isDark = theme === 'dark';
+  const night = isNightRoute({ shortName: routeShortName });
   const bearingKey =
     vehicle.bearing === undefined ? undefined : Math.round(vehicle.bearing / 2) * 2;
   const icon = useMemo(
-    () => makeVehicleIcon(color, bearingKey, vehicle.isRealtime, routeShortName, isDark, opacity),
-    [color, bearingKey, vehicle.isRealtime, routeShortName, isDark, opacity]
+    () =>
+      makeVehicleIcon({
+        bearing: bearingKey,
+        color,
+        label: routeShortName,
+        night,
+        opacity,
+        tracked,
+      }),
+    [bearingKey, color, routeShortName, night, opacity, tracked]
   );
   const iconRef = useRef(icon);
   useLayoutEffect(() => {
@@ -115,7 +124,7 @@ function SpiderfiedVehicleMarker({
       icon={icon}
       position={initPos}
       ref={markerRef}
-      zIndexOffset={MARKER_Z_VEHICLE}
+      zIndexOffset={tracked ? MARKER_Z_VEHICLE_TRACKED : MARKER_Z_VEHICLE}
     />
   );
 }
@@ -128,7 +137,7 @@ const MemoSpiderfiedVehicleMarker = memo(
   (prev, next) =>
     prev.color === next.color &&
     prev.opacity === next.opacity &&
-    prev.theme === next.theme &&
+    prev.tracked === next.tracked &&
     prev.routeShortName === next.routeShortName &&
     prev.onVehicleSelect === next.onVehicleSelect &&
     prev.vehicle.tripId === next.vehicle.tripId &&
@@ -144,6 +153,7 @@ interface VehicleMarkersProps {
   onVehicleSelect?: (tripId: string) => void;
   routeShortName?: string;
   routeType: null | number;
+  trackedTripId?: null | string;
   vehicles: VehiclePosition[];
 }
 
@@ -151,12 +161,11 @@ export function VehicleMarkers({
   onVehicleSelect,
   routeShortName = '',
   routeType,
+  trackedTripId,
   vehicles,
 }: VehicleMarkersProps) {
   const map = useMap();
   const [zoom, setZoom] = useState(map.getZoom());
-  const theme = useSettingsStore((s) => s.theme);
-  const isDark = theme === 'dark';
 
   useEffect(() => {
     const handleZoomEnd = () => setZoom(map.getZoom());
@@ -173,22 +182,21 @@ export function VehicleMarkers({
 
   if (opacityFactor === 0) return null;
 
+  const color = routeBadgeColor({ shortName: routeShortName, type: routeType });
+
   return (
     <>
-      {vehicles.map((vehicle) => {
-        const color = getDirectionColor(routeType, vehicle.direction ?? 0, isDark);
-        return (
-          <MemoSpiderfiedVehicleMarker
-            color={color}
-            key={vehicle.tripId}
-            onVehicleSelect={onVehicleSelect}
-            opacity={opacityFactor}
-            routeShortName={routeShortName}
-            theme={theme}
-            vehicle={vehicle}
-          />
-        );
-      })}
+      {vehicles.map((vehicle) => (
+        <MemoSpiderfiedVehicleMarker
+          color={color}
+          key={vehicle.tripId}
+          onVehicleSelect={onVehicleSelect}
+          opacity={opacityFactor}
+          routeShortName={routeShortName}
+          tracked={vehicle.tripId === trackedTripId}
+          vehicle={vehicle}
+        />
+      ))}
     </>
   );
 }

@@ -3,51 +3,40 @@
  */
 
 import { memo } from 'react';
-import { Polyline } from 'react-leaflet';
 
-import { getDirectionColor } from './directionColors';
+import { routeBadgeColor, routeSoftColor } from '../../utils/routeStyle';
+import { RouteLine } from './RouteLine';
 
 interface RouteShapeProps {
-  /** Optional ordered stops mapping (direction -> stop ids) — unused here but accepted for future use */
-  orderedStops?: Record<string, string[]>;
+  /** Shape of the direction being shown; the others are drawn softer, below it. */
+  mainShapeId?: string;
+  routeShortName?: string;
   routeType: null | number;
   shapes: Record<string, [number, number][]>;
 }
 
-export const RouteShape = memo(function RouteShape({ routeType, shapes }: RouteShapeProps) {
-  // Determine unique suffixes (e.g. shape ids like "1_1", "1_2") and map to palette indexes
-  const suffixes: string[] = [];
-  const suffixMap: Record<string, number> = {};
-  Object.keys(shapes).forEach((shapeId) => {
-    const m = shapeId.match(/_([^_]+)$/);
-    const suf = m ? m[1] : shapeId;
-    if (!Object.hasOwn(suffixMap, suf)) {
-      suffixMap[suf] = suffixes.length;
-      suffixes.push(suf);
-    }
-  });
+export const RouteShape = memo(function RouteShape({
+  mainShapeId,
+  routeShortName = '',
+  routeType,
+  shapes,
+}: RouteShapeProps) {
+  const route = { shortName: routeShortName, type: routeType };
+  const hasMain = mainShapeId !== undefined && mainShapeId in shapes;
+  const isMain = (shapeId: string) => !hasMain || shapeId === mainShapeId;
+  const shapeIds = Object.keys(shapes).sort((a, b) => Number(isMain(a)) - Number(isMain(b)));
 
   return (
     <>
-      {Object.entries(shapes).map(([shapeId, coordinates]) => {
-        const m = shapeId.match(/_([^_]+)$/);
-        const suf = m ? m[1] : shapeId;
-        const idx = suffixMap[suf] ?? 0;
-        const color = getDirectionColor(routeType, idx);
-
-        return (
-          <Polyline
-            key={shapeId}
-            pathOptions={{
-              className: 'route-polyline',
-              color,
-              opacity: 0.8,
-              weight: 4,
-            }}
-            positions={coordinates}
-          />
-        );
-      })}
+      {shapeIds.map((shapeId) => (
+        <RouteLine
+          color={isMain(shapeId) ? routeBadgeColor(route) : routeSoftColor(route)}
+          // Canvas paints in the order lines were added: a line that changes
+          // places is added again.
+          key={`${shapeId}-${isMain(shapeId) ? 'main' : 'soft'}`}
+          positions={shapes[shapeId]}
+        />
+      ))}
     </>
   );
 });

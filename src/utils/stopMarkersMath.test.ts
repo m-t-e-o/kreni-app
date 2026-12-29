@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Stop } from './gtfs';
 
 import {
-  buildDirectionalStopPinPathData,
+  buildDirectionalPinPath,
   buildParentLabelGroups,
   DIRECTIONAL_PIN_HALF_ANGLE_DEG,
   estimateSpiderRouteBadgeRowWidth,
@@ -14,20 +14,18 @@ import {
   SPIDER_BADGE_MOON_PX,
 } from './stopMarkersMath';
 
-describe('buildDirectionalStopPinPathData', () => {
+describe('buildDirectionalPinPath', () => {
   it('returns closed SVG path with move, line, and arc', () => {
-    const cx = 16;
-    const d = buildDirectionalStopPinPathData(cx);
-    expect(d.startsWith(`M ${cx},0`)).toBe(true);
+    const d = buildDirectionalPinPath(16, 7);
+    expect(d.startsWith('M 16.00,5.54 ')).toBe(true);
     expect(d).toMatch(/ A [\d.]+,[\d.]+ 0 1 0 /);
     expect(d.endsWith(' Z')).toBe(true);
   });
 
-  it('uses configured half-angle (sanity: path length scales with cx)', () => {
+  it('keeps the body the given size, whatever the icon box', () => {
     expect(DIRECTIONAL_PIN_HALF_ANGLE_DEG).toBe(48);
-    const small = buildDirectionalStopPinPathData(10);
-    const large = buildDirectionalStopPinPathData(20);
-    expect(large.length).toBeGreaterThan(small.length);
+    expect(buildDirectionalPinPath(16, 7)).toContain(' A 7,7 ');
+    expect(buildDirectionalPinPath(32, 7)).toContain(' A 7,7 ');
   });
 });
 
