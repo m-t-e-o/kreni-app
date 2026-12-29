@@ -129,7 +129,6 @@ const en = {
       continue: 'Continue',
       done: 'Done',
       enterApp: 'Enter app',
-      followVehicle: 'Follow this vehicle',
       hide: 'Hide',
       kilometres: '{{km}} km',
       learnMore: 'Learn more',
@@ -139,7 +138,6 @@ const en = {
       showAllCount: 'Show all ({{count}})',
       showDetails: 'Show details',
       showRouteDetails: 'Show route details',
-      stopFollowingVehicle: 'Stop following vehicle',
     },
     cyclingLayers: {
       badge: 'Filters',
@@ -491,6 +489,7 @@ const en = {
       onTime: 'on time',
       oppositeTerminusNote: 'Still at terminus',
       positionUnknown: 'Position unknown',
+      recentreVehicle: 'Back to vehicle',
       stationsLabel: 'Stations',
       suspendedBanner: 'This line is not running until {{date}}',
       switchDirection: 'Switch direction',

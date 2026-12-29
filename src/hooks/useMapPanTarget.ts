@@ -6,7 +6,6 @@ import type { Stop } from '../utils/gtfs';
 interface MapPanTarget {
   lat: number;
   lon: number;
-  panOffsetY?: number;
   zoom?: number;
 }
 
@@ -22,8 +21,9 @@ interface UseMapPanTargetDeps {
 
 /**
  * Manages the map fly-to target and all stop-click routing logic. When the user
- * selects a stop (from map, search, nearby, etc.), computes the pan target with
- * mobile offset and triggers MapView to fly to it.
+ * selects a stop (from map, search, nearby, etc.), sets the target MapView flies
+ * to. Where the stop lands on screen — clear of the bar that opens over the top
+ * of the map — is the camera's job (`Map/mapCamera.ts`), not decided here.
  */
 export function useMapPanTarget(deps: UseMapPanTargetDeps) {
   const {
@@ -49,7 +49,6 @@ export function useMapPanTarget(deps: UseMapPanTargetDeps) {
         setParentStationZoomTarget({
           lat: stop.lat,
           lon: stop.lon,
-          panOffsetY: stopSelectPanOffsetY(),
           zoom: config.stopZoom,
         });
         const childPlatform = stops.find((s) => s.parentStation === stopId && s.locationType === 0);
@@ -81,7 +80,6 @@ export function useMapPanTarget(deps: UseMapPanTargetDeps) {
         setParentStationZoomTarget({
           lat: stop.lat,
           lon: stop.lon,
-          panOffsetY: stopSelectPanOffsetY(),
           zoom: config.stopZoom,
         });
       }
@@ -89,9 +87,7 @@ export function useMapPanTarget(deps: UseMapPanTargetDeps) {
     [selectStop, stopsById, addRecentStop, config.stopZoom, closeLegendAndDetails, setNearbyOpen]
   );
 
-  /** Same as handleSelectStop but offsets the map so the stop lands in the
-   *  bottom-half centre on mobile (where the top-half is occupied by the
-   *  nearby-stops list). */
+  /** Same as handleSelectStop, for a stop picked from the nearby-stops list. */
   const handleSelectStopFromNearby = useCallback(
     (stopId: string) => {
       setNearbyOpen(false);
@@ -100,14 +96,7 @@ export function useMapPanTarget(deps: UseMapPanTargetDeps) {
       selectStop(stopId);
       addRecentStop(stopId);
       if (stop) {
-        const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-        const panOffsetY = isMobile ? -Math.round(window.innerHeight / 4) : 0;
-        setParentStationZoomTarget({
-          lat: stop.lat,
-          lon: stop.lon,
-          panOffsetY,
-          zoom: config.stopZoom,
-        });
+        setParentStationZoomTarget({ lat: stop.lat, lon: stop.lon, zoom: config.stopZoom });
       }
     },
     [selectStop, stopsById, addRecentStop, config.stopZoom, closeLegendAndDetails, setNearbyOpen]
@@ -121,10 +110,4 @@ export function useMapPanTarget(deps: UseMapPanTargetDeps) {
     parentStationZoomTarget,
     setParentStationZoomTarget,
   };
-}
-
-/** Vertical pixel offset to shift a stop marker below the top StopInfoBar overlay on mobile. */
-function stopSelectPanOffsetY(): number {
-  if (typeof window === 'undefined' || window.innerWidth >= 640) return 0;
-  return -Math.round(window.innerHeight / 4);
 }

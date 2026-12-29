@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ParsedTripUpdate, ParsedVehiclePosition } from '../utils/realtime';
 
@@ -11,9 +11,14 @@ type VehicleFocusState = null | {
 /**
  * Manages vehicle focus/follow state for the route panel.
  *
- * The panel's appearance is a pure function of two facts held here:
+ * Two facts are held here:
  *  - a vehicle is focused when `vehicleFocus.tripId` is set (`activeTripId`)
  *  - the map is locked to it when `vehicleFocus.isFollowing` is true
+ *
+ * Following is not a separate action: picking a vehicle — on the map, from a
+ * stop's departures, off the line diagram — is asking to watch it, so focus
+ * always starts locked. Dragging the map pauses the lock without losing the
+ * vehicle, and the re-centre control resumes it.
  */
 export function useVehicleFollow(
   selectedRouteId: null | string,
@@ -38,35 +43,37 @@ export function useVehicleFollow(
   const activeTripId = vehicleFocus?.tripId ?? null;
 
   const followedRawPos = activeTripId ? (vehiclePositions.get(activeTripId) ?? null) : null;
-  const followedVehiclePos = followedRawPos
-    ? { lat: followedRawPos.latitude, lon: followedRawPos.longitude }
-    : null;
+  // Keyed on the coordinates so the object only changes when the vehicle moves:
+  // it is a prop of the memoized MapView.
+  const followedLat = followedRawPos?.latitude;
+  const followedLon = followedRawPos?.longitude;
+  const followedVehiclePos = useMemo(
+    () =>
+      followedLat === undefined || followedLon === undefined
+        ? null
+        : { lat: followedLat, lon: followedLon },
+    [followedLat, followedLon]
+  );
   const followedTripUpdate = activeTripId ? (tripUpdates.get(activeTripId) ?? null) : null;
 
-  /**
-   * Focus a vehicle. `follow` controls whether the map locks to it; when omitted
-   * the current follow state is preserved (so switching vehicles keeps the lock).
-   */
+  /** Focus a vehicle and lock the map to it. */
   const focusVehicle = useCallback(
-    (tripId: string, opts?: { follow?: boolean; routeId?: string }) => {
+    (tripId: string, opts?: { routeId?: string }) => {
       setVehicleFocus((prev) => {
         const routeId = opts?.routeId ?? selectedRouteId;
         if (!routeId) return prev;
-        return { isFollowing: opts?.follow ?? prev?.isFollowing ?? false, routeId, tripId };
+        return { isFollowing: true, routeId, tripId };
       });
     },
     [selectedRouteId]
   );
 
-  /** Engage follow (map locks) for a focused vehicle. */
-  const handleFollowStart = useCallback(
-    (tripId: string) => {
-      focusVehicle(tripId, { follow: true });
-    },
-    [focusVehicle]
-  );
+  /** Resume following the focused vehicle after a drag paused it. */
+  const handleResumeFollowing = useCallback(() => {
+    setVehicleFocus((prev) => (prev ? { ...prev, isFollowing: true } : null));
+  }, []);
 
-  /** Stop following but keep the vehicle focused (map drag or explicit stop button). */
+  /** Pause following but keep the vehicle focused (the user dragged the map). */
   const handleStopFollowing = useCallback(() => {
     setVehicleFocus((prev) => (prev ? { ...prev, isFollowing: false } : null));
   }, []);
@@ -84,9 +91,8 @@ export function useVehicleFollow(
     followedVehicleParsedPos: followedRawPos,
     followedVehiclePos,
     handleClearVehicleFocus,
-    handleFollowStart,
+    handleResumeFollowing,
     handleStopFollowing,
-    setVehicleFocus,
     vehicleFocus,
     zoomToRouteTrigger,
   };

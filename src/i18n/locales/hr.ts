@@ -129,7 +129,6 @@ const hr = {
       continue: 'Nastavi',
       done: 'Završi',
       enterApp: 'Uđi u aplikaciju',
-      followVehicle: 'Prati ovo vozilo',
       hide: 'Sakrij',
       kilometres: '{{km}} km',
       learnMore: 'Saznaj više',
@@ -139,7 +138,6 @@ const hr = {
       showAllCount: 'Prikaži sve ({{count}})',
       showDetails: 'Prikaži detalje',
       showRouteDetails: 'Prikaži detalje rute',
-      stopFollowingVehicle: 'Prestani pratiti vozilo',
     },
     cyclingLayers: {
       badge: 'Filteri',
@@ -502,6 +500,7 @@ const hr = {
       onTime: 'na vrijeme',
       oppositeTerminusNote: 'Još je na krajnoj postaji',
       positionUnknown: 'Položaj nepoznat',
+      recentreVehicle: 'Natrag na vozilo',
       stationsLabel: 'Stanice',
       suspendedBanner: 'Ova linija ne prometuje do {{date}}',
       switchDirection: 'Promijeni smjer',

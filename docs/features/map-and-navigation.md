@@ -11,6 +11,8 @@ updated: 2026-07-04
 - `BaseMap.tsx` / `MapView.tsx` — the Leaflet map shell.
 - `StopMarkers.tsx`, `ZoomBasedStops.tsx`, `ParentStationZoomController.tsx` — stop rendering, zoom-dependent visibility (train mode uses `alwaysShowStops: true`, see [[navigation-and-modes]]).
 - `VehicleMarkers.tsx`, `AllVehicleMarkers.tsx`, `VehicleFollower.tsx` — live vehicle rendering and camera-follow, built on the GPS trust rules in [[gps-realtime-trust-model]].
+- `mapCamera.ts`, `MapOverlayAnchor.tsx` — every camera move goes through `mapCamera.ts`, which aims at the part of the map left visible below the stop bar / route panel. The panels report their measured height with `useMapTopOverlay` (→ `mapOverlayStore`); nothing computes its own pan offset.
+- **Following is implicit**: focusing a vehicle (map tap, stop board, line diagram) follows it, gliding in step with the marker's own easing. Dragging the map pauses following and shows a "Back to vehicle" pill; an open spiderfier fan or a selected stop holds the camera.
 - `RouteShape.tsx` — route polyline rendering from `shapes/{id}.json`.
 - `CongestionHeatmap.tsx` — traffic congestion overlay.
 - `RailwayStationsMap.tsx` — train-mode station markers (plain red dots, no bearing pin — see [[train-mode]]).

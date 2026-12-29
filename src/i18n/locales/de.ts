@@ -129,7 +129,6 @@ const de = {
       continue: 'Weiter',
       done: 'Fertig',
       enterApp: 'App öffnen',
-      followVehicle: 'Diesem Fahrzeug folgen',
       hide: 'Ausblenden',
       kilometres: '{{km}} km',
       learnMore: 'Mehr erfahren',
@@ -139,7 +138,6 @@ const de = {
       showAllCount: 'Alle anzeigen ({{count}})',
       showDetails: 'Details anzeigen',
       showRouteDetails: 'Routendetails anzeigen',
-      stopFollowingVehicle: 'Fahrzeugverfolgung beenden',
     },
     cyclingLayers: {
       badge: 'Filter',
@@ -493,6 +491,7 @@ const de = {
       onTime: 'pünktlich',
       oppositeTerminusNote: 'Noch am Endpunkt',
       positionUnknown: 'Position unbekannt',
+      recentreVehicle: 'Zurück zum Fahrzeug',
       stationsLabel: 'Haltestellen',
       suspendedBanner: 'Diese Linie fährt nicht bis {{date}}',
       switchDirection: 'Richtung wechseln',

@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Stop } from '../../utils/gtfs';
 
+import { useMapTopOverlay } from '../../hooks/useMapTopOverlay';
 import { findNearestStops } from '../../utils/gtfs';
 import { compassLabelForBearing } from '../../utils/localizedCompass';
 
@@ -35,6 +36,8 @@ export function NearbyStopsModal({
   userLon,
 }: NearbyStopsModalProps) {
   const { t } = useTranslation();
+  // The map aims below this card, so it needs to know how tall it currently is.
+  const cardRef = useMapTopOverlay();
 
   if (!isOpen) return null;
 
@@ -53,11 +56,14 @@ export function NearbyStopsModal({
   const stopCount = listSlice.length;
 
   return (
-    <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-2 right-2 sm:top-[calc(5rem+env(safe-area-inset-top))] sm:left-4 sm:right-auto sm:w-auto sm:max-w-sm z-[1050]">
+    <div
+      className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-2 right-2 sm:top-[calc(5rem+env(safe-area-inset-top))] sm:left-4 sm:right-auto sm:w-auto sm:max-w-sm z-[1050]"
+      ref={cardRef}
+    >
       {/* Compact card — top overlay on mobile, top-left card on desktop */}
       <div
         className={`relative w-full bg-base-100 rounded-xl shadow-2xl flex flex-col overflow-hidden ${
-          listExpanded ? 'max-h-[35vh] sm:max-h-[50vh]' : ''
+          listExpanded ? 'max-h-[35svh] sm:max-h-[50svh]' : ''
         }`}
         style={{ animation: 'modal-fade-in 0.18s ease-out' }}
       >
