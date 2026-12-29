@@ -29,6 +29,7 @@ import { useVehicleDiagnostic } from '../../hooks/useVehicleDiagnostic';
 import { useRealtimeStore } from '../../stores/realtimeStore';
 import { formatSignedSeconds, formatTimestampAge } from '../../utils/debugFormat';
 import { minutesToTime } from '../../utils/gtfs';
+import { routeTypeColor } from '../../utils/routeStyle';
 import { DebugVehicleTab } from './DebugVehicleTab';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -536,8 +537,8 @@ function TripDiagnosticRow({ d, nowMs }: TripDiagnosticRowProps) {
         type="button"
       >
         <span
-          className="badge badge-xs text-white"
-          style={{ backgroundColor: d.routeType === 0 ? '#2563eb' : '#d97706' }}
+          className="badge badge-xs text-mode-ink"
+          style={{ backgroundColor: routeTypeColor(d.routeType) }}
         >
           {d.routeShortName}
         </span>

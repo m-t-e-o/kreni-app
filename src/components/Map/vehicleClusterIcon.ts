@@ -1,5 +1,7 @@
 import L from 'leaflet';
 
+import { MODE_OUTLINE, routeTypeColor } from '../../utils/routeStyle';
+
 /**
  * Bubble icon for the low-zoom vehicle cluster layer.
  *
@@ -13,21 +15,15 @@ import L from 'leaflet';
  * the same area are two separate discs. That keeps the count on each disc a
  * count of one thing, which is the whole point.
  *
- * A dark core carries the count, with the mode colour as a ring around it, so the
- * numerals sit on one constant background instead of shifting legibility between
- * a mid blue and a bright orange. Hues match the individual vehicle icons in
- * {@link makeVehicleIcon}, so the mapping is already learnable from the zoomed-in
- * map.
+ * Hollow, where a single vehicle is solid ({@link makeVehicleIcon}): a "6" in a
+ * ring is six vehicles, a "6" on a filled disc is line 6.
  */
 export type VehicleClusterMode = 'bus' | 'tram';
 
 const MODE_COLOR: Record<VehicleClusterMode, string> = {
-  bus: '#ff6b35',
-  tram: '#2337ff',
+  bus: routeTypeColor(3),
+  tram: routeTypeColor(0),
 };
-
-/** Ring thickness in px — the mode-coloured band left showing around the dark core. */
-const RING = 3;
 
 const iconCache = new Map<string, L.DivIcon>();
 
@@ -40,36 +36,17 @@ export function createVehicleClusterIcon(mode: VehicleClusterMode, count: number
   const color = MODE_COLOR[mode];
   const label = count >= 1000 ? `${Math.round(count / 100) / 10}k` : String(count);
 
-  // Dark core inside a mode-coloured ring: the outer disc is the colour, the
-  // inset child paints over all but `RING` px of it. Cheaper and crisper than a
-  // real border, which would fight the box-shadow halo for the same edge.
   const icon = L.divIcon({
     className: 'vehicle-cluster-bubble',
-    html: `
-      <div
-        class="relative flex items-center justify-center rounded-full"
-        style="width:${size}px;height:${size}px;background:${color};box-shadow:0 0 0 4px ${hexToRgba(color, 0.22)}, 0 2px 8px rgba(0,0,0,0.35)"
-      >
-        <div class="absolute rounded-full" style="inset:${RING}px;background:rgba(23,23,23,0.94)"></div>
-        <span
-          class="relative font-extrabold tabular-nums leading-none text-white"
-          style="font-size:${font}px"
-        >${label}</span>
-      </div>
-    `,
+    html:
+      `<div class="flex items-center justify-center rounded-full font-extrabold tabular-nums leading-none text-base-content"` +
+      ` style="width:${size}px;height:${size}px;background:${MODE_OUTLINE};border:3px solid ${color};outline:2px solid ${MODE_OUTLINE};font-size:${font}px">${label}</div>`,
     iconAnchor: [size / 2, size / 2],
     iconSize: [size, size],
   });
 
   iconCache.set(cacheKey, icon);
   return icon;
-}
-
-function hexToRgba(hex: string, alpha: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 /**

@@ -13,7 +13,7 @@ const path = buildTripPath(undefined, [
   { lat: LAT, lon: 15.96 },
   { lat: LAT, lon: 15.97 },
 ]);
-const state = { color: '#2563eb', nextStopIndex: 1, path, underWay: true };
+const state = { nextStopIndex: 1, path, underWay: true };
 
 let now = 0;
 let frame: FrameRequestCallback | null = null;

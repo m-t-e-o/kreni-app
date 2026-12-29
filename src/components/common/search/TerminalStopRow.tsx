@@ -69,7 +69,7 @@ export const TerminalStopRow = memo(function TerminalStopRow({
             <div className="flex flex-wrap gap-1 mt-1">
               {routes.slice(0, 8).map((route) => (
                 <span
-                  className="badge badge-xs font-bold text-white"
+                  className="badge badge-xs font-bold text-mode-ink"
                   key={route.id}
                   style={{
                     backgroundColor: routeBadgeColor(route),

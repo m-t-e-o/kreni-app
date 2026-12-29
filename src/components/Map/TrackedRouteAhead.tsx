@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useMemo, useRef } from 'react';
-import { Polyline, useMap } from 'react-leaflet';
+import { useMap } from 'react-leaflet';
 
 import type { RouteTimetable, Stop } from '../../utils/gtfs';
 
@@ -15,12 +15,14 @@ import { useVehicleStopPreview } from '../../hooks/useVehicleStopPreview';
 import { useVehicleUnderWay } from '../../hooks/useVehicleUnderWay';
 import { useRealtimeStore } from '../../stores/realtimeStore';
 import { buildTripPath } from '../../utils/routeAhead';
+import { routeBadgeColor } from '../../utils/routeStyle';
 import { getRouteVehicleStopPreview } from '../../utils/vehicles';
-import { getDirectionColor } from './directionColors';
 import { createRouteAheadLine } from './routeAheadLine';
+import { RouteLine } from './RouteLine';
 
 interface TrackedRouteAheadProps {
   routeId: string;
+  routeShortName?: string;
   routeTimetable: null | RouteTimetable;
   routeType: null | number;
   stopsById: Map<string, Stop>;
@@ -30,6 +32,7 @@ interface TrackedRouteAheadProps {
 /** Give it a `key` of the trip: another vehicle is a new line, not this one moving. */
 export function TrackedRouteAhead({
   routeId,
+  routeShortName = '',
   routeTimetable,
   routeType,
   stopsById,
@@ -82,8 +85,6 @@ export function TrackedRouteAhead({
     }).primaryIdx;
   }, [finishing, resolver, routeTimetable, stopsById, tripId, tripStops, tripUpdate, vehiclePos]);
 
-  const color = getDirectionColor(routeType, 0);
-
   const lineRef = useRef<null | ReturnType<typeof createRouteAheadLine>>(null);
   useEffect(() => {
     const line = createRouteAheadLine(map, tripId);
@@ -94,16 +95,15 @@ export function TrackedRouteAhead({
     };
   }, [map, tripId]);
   useEffect(() => {
-    lineRef.current?.update({ color, nextStopIndex, path, underWay });
-  }, [color, map, nextStopIndex, path, tripId, underWay]);
+    lineRef.current?.update({ nextStopIndex, path, underWay });
+  }, [map, nextStopIndex, path, tripId, underWay]);
 
   // The map draws each direction's usual shape. A trip that runs differently
   // (to the depot, a short turn) needs its own, or the lights drift over streets.
   if (!shape || shapeId === undefined || shapeId in shapes) return null;
   return (
-    <Polyline
-      interactive={false}
-      pathOptions={{ className: 'route-polyline', color, opacity: 0.8, weight: 4 }}
+    <RouteLine
+      color={routeBadgeColor({ shortName: routeShortName, type: routeType })}
       positions={shape}
     />
   );

@@ -13,6 +13,7 @@ import type { Route, Stop } from '../../utils/gtfs';
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { trackEvent } from '../../utils/analytics';
+import { MARK_AMBER } from '../../utils/routeStyle';
 import { RouteList } from './search/RouteList';
 import { TerminalStopRow } from './search/TerminalStopRow';
 
@@ -85,7 +86,7 @@ export function FavouritesModal({
         style={{ animation: 'modal-fade-in 0.2s ease-out' }}
       >
         <div className="flex items-center gap-2 py-2 pl-4 pr-2 border-b border-base-300 shrink-0">
-          <Star className="w-5 h-5 shrink-0" color="#f59e0b" fill="#f59e0b" />
+          <Star className="w-5 h-5 shrink-0" color={MARK_AMBER} fill={MARK_AMBER} />
           <h2 className="text-lg font-bold flex-1 min-w-0" id={titleId}>
             {t('favouritesModal.title')}
           </h2>
@@ -134,7 +135,7 @@ export function FavouritesModal({
                       title={t('search.favouriteRemove')}
                       type="button"
                     >
-                      <Star className="w-4 h-4" color="#f59e0b" fill="#f59e0b" />
+                      <Star className="w-4 h-4" color={MARK_AMBER} fill={MARK_AMBER} />
                     </button>
                   </div>
                 ))}

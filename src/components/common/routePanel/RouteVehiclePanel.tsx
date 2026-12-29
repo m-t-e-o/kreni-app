@@ -47,8 +47,7 @@ import { useSettingsStore } from '../../../stores/settingsStore';
 import { exceptionalJourneyEnd } from '../../../utils/journeyDestination';
 import { isNightRoute } from '../../../utils/nightLines';
 import { getRouteSuspension, parseFeedDate } from '../../../utils/routeService';
-import { routeBadgeColor } from '../../../utils/routeStyle';
-import { getDirectionColor } from '../../Map/directionColors';
+import { MARK_AMBER, routeBadgeColor } from '../../../utils/routeStyle';
 import { DepartureCard } from '../DepartureCard';
 import { NightMoon } from '../NightMoon';
 import { RouteDirectionHeader } from '../RouteDirectionHeader';
@@ -185,19 +184,18 @@ export function RouteVehiclePanel({
   const directionStopIds = orderedStops?.[activeKey] ?? [];
   const hasDirections = !!orderedStops && !!stopsById && directionKeysSorted.length > 0;
 
-  /** Terminus name + colour per direction — drives the compact direction toggle. */
+  /** Terminus name per direction — drives the compact direction toggle. */
   const directionLabels = useMemo(
     () =>
-      directionKeysSorted.map((key, idx) => {
+      directionKeysSorted.map((key) => {
         const ids = orderedStops?.[key] ?? [];
         const endId = ids[ids.length - 1] ?? ids[0] ?? null;
         return {
-          color: getDirectionColor(route.type ?? null, idx),
           key,
           label: (endId ? stopsById?.get(endId)?.name : null) ?? key,
         };
       }),
-    [directionKeysSorted, orderedStops, route.type, stopsById]
+    [directionKeysSorted, orderedStops, stopsById]
   );
   const activeDirection = directionLabels[directionKeysSorted.indexOf(activeKey)];
 
@@ -237,7 +235,7 @@ export function RouteVehiclePanel({
               </button>
             )}
             <span
-              className="badge font-bold text-white shrink-0 min-w-[2.5rem] justify-center"
+              className="badge font-bold text-mode-ink shrink-0 min-w-[2.5rem] justify-center"
               style={{ backgroundColor: color, borderColor: color }}
             >
               {route.shortName}
@@ -267,8 +265,8 @@ export function RouteVehiclePanel({
             >
               <Star
                 className="w-4 h-4"
-                color={isFav ? '#f59e0b' : 'currentColor'}
-                fill={isFav ? '#f59e0b' : 'none'}
+                color={isFav ? MARK_AMBER : 'currentColor'}
+                fill={isFav ? MARK_AMBER : 'none'}
               />
             </button>
             <button
@@ -377,7 +375,7 @@ export function RouteVehiclePanel({
                 {!journeySegment && activeDirection && (
                   <RouteDirectionHeader
                     caption={t('routeBar.directionTowards')}
-                    color={activeDirection.color}
+                    color={color}
                     label={activeDirection.label}
                     onSwitch={directionLabels.length > 1 ? switchDirection : undefined}
                   />
@@ -389,12 +387,12 @@ export function RouteVehiclePanel({
                     without the panel itself having to scroll. */}
                 <div className="max-h-[32svh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-lg border border-base-300">
                   <RouteStopList
+                    color={color}
                     journeySegment={journeySegment}
                     onStopClick={onStopClick}
                     onVehicleClick={onVehicleClick}
                     orderedStopIds={directionStopIds}
                     routeType={route.type}
-                    segmentColor={activeDirection?.color ?? color}
                     stopsById={stopsById}
                     vehicles={vehiclesInDirection}
                   />

@@ -11,9 +11,8 @@ import type { AllVehiclePosition } from '../../utils/vehicles';
 import type { SpiderfierEntry } from './SpiderfierContext';
 
 import { useAnimatedVehiclePosition } from '../../hooks/useAnimatedVehiclePosition';
-import { useSettingsStore } from '../../stores/settingsStore';
 import { isNightRoute } from '../../utils/nightLines';
-import { NIGHT_VEHICLE_COLOR } from '../../utils/routeStyle';
+import { routeBadgeColor } from '../../utils/routeStyle';
 import { makeVehicleIcon } from '../../utils/vehicleIcon';
 import { MARKER_Z_VEHICLE } from './mapMarkerZIndex';
 import { MAP_ZOOM_VEHICLES_CLUSTER_MAX, MAP_ZOOM_VEHICLES_FADE_MAX } from './mapZoomConstants';
@@ -24,14 +23,12 @@ import { useSpiderfierContext } from './SpiderfierContext';
 interface SpiderfiedAllVehicleMarkerProps {
   onVehicleClick?: (routeId: string, routeType: number, tripId: string) => void;
   opacity: number;
-  theme: string;
   vehicle: AllVehiclePosition;
 }
 
 function SpiderfiedAllVehicleMarker({
   onVehicleClick,
   opacity,
-  theme,
   vehicle,
 }: SpiderfiedAllVehicleMarkerProps) {
   const map = useMap();
@@ -45,27 +42,20 @@ function SpiderfiedAllVehicleMarker({
   // 7 s position polls — react-leaflet only calls marker.setIcon() (a full DOM
   // rebuild) when one of these actually changes, not on every fix. Bearing is
   // quantized so sub-2° GPS jitter doesn't trigger a needless icon rebuild.
-  // Night trams get their own hue so they stand apart from the day tram blue at
-  // the hours when both can briefly be on the map together.
-  const color = isNightRoute({ shortName: vehicle.routeShortName })
-    ? NIGHT_VEHICLE_COLOR
-    : vehicle.routeType === 0
-      ? '#2337ff'
-      : '#ff6b35';
-  const isDark = theme === 'dark';
+  const color = routeBadgeColor({ shortName: vehicle.routeShortName, type: vehicle.routeType });
+  const night = isNightRoute({ shortName: vehicle.routeShortName });
   const bearingKey =
     vehicle.bearing === undefined ? undefined : Math.round(vehicle.bearing / 2) * 2;
   const icon = useMemo(
     () =>
-      makeVehicleIcon(
+      makeVehicleIcon({
+        bearing: bearingKey,
         color,
-        bearingKey,
-        vehicle.isRealtime,
-        vehicle.routeShortName,
-        isDark,
-        opacity
-      ),
-    [color, bearingKey, vehicle.isRealtime, vehicle.routeShortName, isDark, opacity]
+        label: vehicle.routeShortName,
+        night,
+        opacity,
+      }),
+    [bearingKey, color, vehicle.routeShortName, night, opacity]
   );
   const iconRef = useRef(icon);
   useLayoutEffect(() => {
@@ -145,7 +135,6 @@ const MemoSpiderfiedAllVehicleMarker = memo(
   SpiderfiedAllVehicleMarker,
   (prev, next) =>
     prev.opacity === next.opacity &&
-    prev.theme === next.theme &&
     prev.onVehicleClick === next.onVehicleClick &&
     prev.vehicle.tripId === next.vehicle.tripId &&
     prev.vehicle.lat === next.vehicle.lat &&
@@ -172,7 +161,6 @@ export function AllVehicleMarkers({ onVehicleClick, vehicles }: AllVehicleMarker
   const [zoom, setZoom] = useState(map.getZoom());
   // Padded viewport bounds; markers outside are not rendered as DOM nodes.
   const [bounds, setBounds] = useState<L.LatLngBounds>(() => map.getBounds().pad(CULL_PADDING));
-  const theme = useSettingsStore((s) => s.theme);
   useEffect(() => {
     const handleViewChange = () => {
       setZoom(map.getZoom());
@@ -207,7 +195,6 @@ export function AllVehicleMarkers({ onVehicleClick, vehicles }: AllVehicleMarker
           key={vehicle.tripId}
           onVehicleClick={onVehicleClick}
           opacity={opacityFactor}
-          theme={theme}
           vehicle={vehicle}
         />
       ))}

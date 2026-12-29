@@ -25,7 +25,6 @@ const PANE = 'routeAheadPane';
 const SHOWN_CLASS = 'route-ahead-shown';
 
 interface RouteAheadState {
-  color: string;
   /** Index of the stop the vehicle is heading for; -1 when unknown. */
   nextStopIndex: number;
   path: null | TripPath;
@@ -54,7 +53,7 @@ export function createRouteAheadLine(map: L.Map, tripId: string) {
   const element = line.getElement() as SVGPathElement;
   const ticker = getVehicleAnimationTicker(map);
 
-  let state: RouteAheadState = { color: '', nextStopIndex: -1, path: null, underWay: false };
+  let state: RouteAheadState = { nextStopIndex: -1, path: null, underWay: false };
   /** The marker's current move, as metres along the path. */
   let move: null | {
     from: object;
@@ -165,7 +164,6 @@ export function createRouteAheadLine(map: L.Map, tripId: string) {
     },
     update(next: RouteAheadState) {
       state = next;
-      element.style.setProperty('--flow-color', next.color);
       draw();
     },
   };

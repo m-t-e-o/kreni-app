@@ -1,106 +1,78 @@
 /**
  * Leaflet DivIcon factory for vehicle markers.
  *
- * All vehicles are displayed as a filled circle with the route short name inside.
- * When bearing is known a small triangular directional pin is added just outside
- * the circle, pointing in the direction of travel.
+ * A vehicle is a solid shape in its mode colour with the route number inside:
+ * a disc, drawn out into a pin when the direction of travel is known. The body
+ * keeps one size either way, so a vehicle does not change size when it stops.
+ *
+ * No `filter` or shadow: a couple of hundred of these move every frame.
  */
 import L from 'leaflet';
 
-import { buildDirectionalStopPinPathData } from './stopMarkersMath';
+import { MODE_INK, MODE_OUTLINE } from './routeStyle';
+import { buildDirectionalPinPath, MOON_PATH, SOLID_MARK_OUTLINE } from './stopMarkersMath';
 
-/**
- * Build a Leaflet DivIcon for a vehicle marker.
- *
- * @param color      - Fill colour (hex) for the icon
- * @param bearing    - Degrees clockwise from North; undefined → no directional pin
- * @param isRealtime - Live vs scheduled (kept for API compatibility; stroke matches stops)
- * @param label      - Route short name shown inside the circle
- */
-export function makeVehicleIcon(
-  color: string,
-  bearing: number | undefined,
-  _isRealtime: boolean,
-  label: string = '',
-  darkBackground: boolean = false,
-  opacity: number = 1
-): L.DivIcon {
-  const dark = darkBackground;
-  // Match platform stop markers (StopMarkers): white ring on light maps,
-  // black ring on dark maps (paired with the deep "ink" dark-mode fill colors).
-  const stroke = dark ? '#000000' : 'white';
-  const strokeW = 2.5;
-  const outerRingFill = dark ? 'rgba(255,255,255,0.04)' : 'transparent';
-  // `color` is already the theme-appropriate hue (see getDirectionColor's dark
-  // palette) — no further darkening here, since that would just reduce contrast
-  // against the near-black dark basemap.
-  const fillColor = color;
+/** Radius of the vehicle's body (px). */
+const BODY_RADIUS = 14;
+
+/** Icon box, large enough for the pin's tip and for a comfortable tap. */
+const MOVING_SIZE = 46;
+const STATIONARY_SIZE = 38;
+
+/** The ring reaches 3px past the vehicle's own 2px outline, and has one itself. */
+const TRACKED_RING_STROKE = 10;
+const TRACKED_OUTLINE_STROKE = TRACKED_RING_STROKE + 4;
+
+interface VehicleIconOptions {
+  /** Degrees clockwise from North; undefined → no pin. */
+  bearing: number | undefined;
+  color: string;
+  /** Route short name shown inside the marker. */
+  label?: string;
+  /** Night line: a moon above the number. */
+  night?: boolean;
+  opacity?: number;
+  /** The vehicle the route panel is showing: gets a second ring in its own colour. */
+  tracked?: boolean;
+}
+
+export function makeVehicleIcon({
+  bearing,
+  color,
+  label = '',
+  night = false,
+  opacity = 1,
+  tracked = false,
+}: VehicleIconOptions): L.DivIcon {
+  const size = bearing === undefined ? STATIONARY_SIZE : MOVING_SIZE;
+  const cx = size / 2;
   const len = label.length;
-  const fontSize = len <= 1 ? 16 : len === 2 ? 14 : len === 3 ? 11 : 9;
+  const fontSize = night ? 13 : len <= 1 ? 16 : len === 2 ? 14 : len === 3 ? 11 : 9;
+  // Number and moon share the body: the pair is centred, not the number alone.
+  const labelCentre = night ? cx + 4 : cx;
 
-  if (bearing !== undefined) {
-    // Moving vehicle: droplet-style pin pointing in the direction of travel.
-    // The tip of the droplet acts as the directional indicator.
-    const size = 46; // Make it slightly bigger as requested
-    const cx = size / 2;
-    const pathData = buildDirectionalStopPinPathData(cx);
-
-    const rotatingSvg =
-      `<svg style="position:absolute;top:0;left:0;` +
-      `transform:rotate(${bearing}deg);transform-origin:${cx}px ${cx}px;overflow:visible;"` +
-      ` width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-      `<path d="${pathData}" fill="${fillColor}" fill-opacity="${dark ? 1 : 0.95}" stroke="${stroke}" stroke-width="${strokeW}" stroke-linejoin="round"/>` +
-      `</svg>`;
-
-    let fixedSvg =
-      `<svg style="position:absolute;top:0;left:0;overflow:visible;"` +
-      ` width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
-    if (dark) {
-      // Add a soft circular glow behind the droplet body in dark mode
-      fixedSvg += `<circle cx="${cx}" cy="${cx}" r="${cx * 0.75}" fill="${outerRingFill}"/>`;
-    }
-    fixedSvg +=
-      `<text x="${cx}" y="${cx + Math.round(fontSize * 0.38)}"` +
-      ` text-anchor="middle" font-size="${fontSize}" font-weight="bold"` +
-      ` fill="white" font-family="system-ui,sans-serif">${label}</text>` +
-      `</svg>`;
-
-    const html =
-      `<div data-testid="vehicle-marker" style="position:relative;width:${size}px;height:${size}px;opacity:${opacity};` +
-      `filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));">` +
-      rotatingSvg +
-      fixedSvg +
-      `</div>`;
-
-    return L.divIcon({
-      className: '',
-      html,
-      iconAnchor: [cx, cx], // center it perfectly at the droplet head
-      iconSize: [size, size],
-      tooltipAnchor: [0, -cx],
-    });
-  }
-
-  // Stationary vehicle: plain circle with label, no pin.
-  const size = 38; // Increased slightly to maintain proportion with the bigger droplet
-  const cx = size / 2; // 19
-  const r = 14;
-
-  let svgBody = '';
-  if (dark) {
-    svgBody += `<circle cx="${cx}" cy="${cx}" r="${r + 3}" fill="${outerRingFill}"/>`;
-  }
-  svgBody +=
-    `<circle cx="${cx}" cy="${cx}" r="${r}"` +
-    ` fill="${fillColor}" fill-opacity="${dark ? 1 : 0.85}" stroke="${stroke}" stroke-width="${strokeW}"/>` +
-    `<text x="${cx}" y="${cx + Math.round(fontSize * 0.38)}"` +
-    ` text-anchor="middle" font-size="${fontSize}" font-weight="bold"` +
-    ` fill="white" font-family="system-ui,sans-serif">${label}</text>`;
+  const shape = (attributes: string) =>
+    bearing === undefined
+      ? `<circle cx="${cx}" cy="${cx}" r="${BODY_RADIUS}" ${attributes}/>`
+      : `<path d="${buildDirectionalPinPath(cx, BODY_RADIUS)}" transform="rotate(${bearing} ${cx} ${cx})" ${attributes}/>`;
 
   const html =
     `<svg data-testid="vehicle-marker" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"` +
-    ` style="opacity:${opacity};filter:drop-shadow(0 2px 3px rgba(0,0,0,0.35));overflow:visible;">` +
-    svgBody +
+    ` style="display:block;opacity:${opacity};overflow:visible;">` +
+    (tracked
+      ? shape(
+          `fill="none" stroke="${MODE_OUTLINE}" stroke-width="${TRACKED_OUTLINE_STROKE}" stroke-linejoin="round"`
+        ) +
+        shape(
+          `data-tracked fill="none" stroke="${color}" stroke-width="${TRACKED_RING_STROKE}" stroke-linejoin="round"`
+        )
+      : '') +
+    shape(`fill="${color}" ${SOLID_MARK_OUTLINE}`) +
+    `<text x="${cx}" y="${(labelCentre + fontSize * 0.36).toFixed(2)}" text-anchor="middle" font-size="${fontSize}"` +
+    ` font-weight="bold" fill="${MODE_INK}" font-family="system-ui,sans-serif">${label}</text>` +
+    (night
+      ? `<path data-moon d="${MOON_PATH}" fill="${MODE_INK}" transform="translate(${cx - 5} ${cx - 12}) scale(${10 / 24})"/>`
+      : '') +
     `</svg>`;
 
   return L.divIcon({

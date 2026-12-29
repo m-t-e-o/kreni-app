@@ -7,6 +7,7 @@ import { Bus, TrainFront } from 'lucide-react';
 import type { Route, Stop } from './gtfs';
 
 import { bearingToCompassKey, isRouteTypeBus, isRouteTypeRail, isRouteTypeTram } from './gtfs';
+import { routeTypeColor } from './routeStyle';
 
 export type FilterType = 'bus' | 'stanice' | 'trains' | 'tram';
 
@@ -54,16 +55,14 @@ export function filterRoutes(sourceRoutes: Route[], query: string): Route[] {
 
 /** Returns the badge background colour for a route-type filter tab. */
 export function getBadgeColor(filter: FilterType): string {
-  if (filter === 'tram') return '#2563eb';
-  if (filter === 'trains') return '#64748b';
-  return '#d97706';
+  if (filter === 'tram') return routeTypeColor(0);
+  if (filter === 'trains') return routeTypeColor(2);
+  return routeTypeColor(3);
 }
 
 /** Returns the icon component and colour for a given platform stop route type. */
 export function getStopTypeIcons(routeType?: number): { color: string; Icon: typeof TrainFront } {
-  if (routeType === 3) return { color: '#d97706', Icon: Bus };
-  if (routeType === 2) return { color: '#dc2626', Icon: TrainFront };
-  return { color: '#2563eb', Icon: TrainFront };
+  return { color: routeTypeColor(routeType ?? 0), Icon: routeType === 3 ? Bus : TrainFront };
 }
 
 /**

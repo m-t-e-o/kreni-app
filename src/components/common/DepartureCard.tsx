@@ -20,7 +20,7 @@ import type { StopDeparture } from '../../hooks/useStopDepartures';
 import { formatRoughDistance } from '../../utils/format';
 import { formatTime24h } from '../../utils/gtfs';
 import { isNightRoute } from '../../utils/nightLines';
-import { NIGHT_ROUTE_COLOR } from '../../utils/routeStyle';
+import { routeBadgeColor } from '../../utils/routeStyle';
 import { NightMoon } from './NightMoon';
 
 /** Show the "in N min" helper on scheduled rows when departure is within this window */
@@ -63,11 +63,10 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
   const isAtStop = isLive && distanceMeters !== null && distanceMeters < 15;
 
   const isNight = isNightRoute({ shortName: departure.routeShortName });
-  const badgeColor = isNight
-    ? NIGHT_ROUTE_COLOR
-    : departure.routeType === 0
-      ? '#2563eb'
-      : '#d97706';
+  const badgeColor = routeBadgeColor({
+    shortName: departure.routeShortName,
+    type: departure.routeType,
+  });
   // Expected clock time (delay-adjusted when realtime data exists); wraps after midnight
   const clockTime = formatTime24h(hasDelay ? adjustedMinutes : scheduledMinutes);
 
@@ -131,7 +130,7 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
     <span
       className={`badge ${compact ? 'badge-sm' : ''} font-bold ${
         compact ? 'min-w-[2.5rem]' : 'min-w-[2.75rem]'
-      } justify-center shrink-0 text-white`}
+      } justify-center shrink-0 text-mode-ink`}
       style={{
         backgroundColor: badgeColor,
         ...(isAtStop ? { animation: 'pulse 2s cubic-bezier(0.4,0,0.6,1) infinite' } : {}),

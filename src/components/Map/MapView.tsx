@@ -10,6 +10,7 @@ import type { Route, RouteTimetable, Stop } from '../../utils/gtfs';
 import type { AllVehiclePosition, VehiclePosition } from '../../utils/vehicles';
 
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
+import { routeBadgeColor } from '../../utils/routeStyle';
 import { AllVehicleMarkers } from './AllVehicleMarkers';
 import { BaseMap } from './BaseMap';
 import { CongestionHeatmap } from './CongestionHeatmap';
@@ -44,6 +45,8 @@ interface MapViewProps {
   /** GPS position of the currently followed vehicle (enables auto-pan) */
   followedVehiclePos?: null | { lat: number; lon: number };
   highlightStopIds?: string[];
+  /** Shape of the direction being shown; the selected route's other lines are drawn softer. */
+  mainShapeId?: string;
   onFlyToStop?: () => void;
   /** Called when user drags the map while following — parent should clear follow state */
   onFollowDisengage?: () => void;
@@ -52,7 +55,6 @@ interface MapViewProps {
   /** Called when a vehicle in the selected-route view is clicked (selects the trip for follow mode) */
   onVehicleSelect?: (tripId: string) => void;
   onZoomComplete: () => void;
-  orderedStops?: Record<string, string[]>;
   parentChildCounts: Map<string, number>;
   parentStations: Stop[];
   parentStationZoomTarget: null | { lat: number; lon: number; zoom?: number };
@@ -89,13 +91,13 @@ function MapViewImpl({
   followedTripId,
   followedVehiclePos,
   highlightStopIds,
+  mainShapeId,
   onFlyToStop,
   onFollowDisengage,
   onStopClick,
   onVehicleClick,
   onVehicleSelect,
   onZoomComplete,
-  orderedStops,
   parentChildCounts,
   parentStations,
   // serviceId is declared in the interface for future use
@@ -150,9 +152,13 @@ function MapViewImpl({
 
         <ZoomBasedStops
           alertStopIds={alertStopIds}
+          highlightColor={
+            selectedRouteId && routeType !== null
+              ? routeBadgeColor({ shortName: routeShortName ?? '', type: routeType })
+              : undefined
+          }
           highlightStopIds={highlightStopIds ?? (selectedRouteId ? routeStops : [])}
           onStopClick={onStopClick}
-          orderedStops={orderedStops}
           parentChildCounts={parentChildCounts}
           parentStations={parentStations}
           platformStops={platformStops}
@@ -178,11 +184,17 @@ function MapViewImpl({
 
         {selectedRouteId && (
           <>
-            <RouteShape orderedStops={orderedStops} routeType={routeType} shapes={routeShapes} />
+            <RouteShape
+              mainShapeId={mainShapeId}
+              routeShortName={routeShortName}
+              routeType={routeType}
+              shapes={routeShapes}
+            />
             <VehicleMarkers
               onVehicleSelect={onVehicleSelect}
               routeShortName={routeShortName}
               routeType={routeType}
+              trackedTripId={trackedTripId}
               vehicles={vehicles}
             />
             {/* After the markers: it reads the move they have just started. */}
@@ -190,6 +202,7 @@ function MapViewImpl({
               <TrackedRouteAhead
                 key={trackedTripId}
                 routeId={selectedRouteId}
+                routeShortName={routeShortName}
                 routeTimetable={routeTimetable ?? null}
                 routeType={routeType}
                 stopsById={stopsById}

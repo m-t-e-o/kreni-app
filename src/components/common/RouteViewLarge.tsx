@@ -20,8 +20,7 @@ import { useGTFSMode } from '../../contexts/GTFSModeContext';
 import { useCurrentTime } from '../../hooks/useCurrentTime';
 import { formatMinutes } from '../../utils/format';
 import { isNightRoute } from '../../utils/nightLines';
-import { routeTypeColor } from '../../utils/routeStyle';
-import { getDirectionColor } from '../Map/directionColors';
+import { routeBadgeColor } from '../../utils/routeStyle';
 import { NightMoon } from './NightMoon';
 import { RouteDirectionHeader } from './RouteDirectionHeader';
 import { RouteStopList } from './RouteStopList';
@@ -88,13 +87,12 @@ export const RouteViewLarge = memo(function RouteViewLarge({
     ? Object.keys(orderedStops).sort((a, b) => Number(a) - Number(b))
     : ['0', '1'];
 
-  // For each direction, get the ending stop name and color
-  const directionLabels = directionKeys.map((key, idx) => {
+  // For each direction, get the ending stop name
+  const directionLabels = directionKeys.map((key) => {
     const ids = orderedStops?.[key] || [];
     const endId = ids[ids.length - 1] || ids[0] || null;
     const stopName = endId ? stopsById.get(endId)?.name || endId : key;
     return {
-      color: getDirectionColor(route.type ?? null, idx),
       key,
       label: stopName,
     };
@@ -124,7 +122,7 @@ export const RouteViewLarge = memo(function RouteViewLarge({
   const dirVehicles = vehicles.filter((v) => v.direction === directionIndex);
   const filteredVehicles: VehiclePosition[] = dirVehicles.length > 0 ? dirVehicles : vehicles;
 
-  const color = directionLabels[directionIndex]?.color || routeTypeColor(route.type);
+  const color = routeBadgeColor(route);
   const RouteIcon = route.type === 3 ? Bus : Train;
 
   // Compute journey segment indices from parent station IDs
@@ -245,11 +243,8 @@ export const RouteViewLarge = memo(function RouteViewLarge({
               <ArrowLeft className="w-4 h-4" />
             </button>
 
-            {/* Colour stays the direction colour here — the header badge is part
-                of the route view's A/B colour coding — so night lines are marked
-                by the moon alone. */}
             <span
-              className="badge badge-lg font-bold text-white shrink-0"
+              className="badge badge-lg font-bold text-mode-ink shrink-0"
               style={{ backgroundColor: color }}
             >
               {route.shortName}
@@ -295,7 +290,7 @@ export const RouteViewLarge = memo(function RouteViewLarge({
                     className={[
                       'shrink-0 rounded-md px-2 py-1 text-xs font-bold tabular-nums transition-colors',
                       isActive
-                        ? 'text-white'
+                        ? 'text-mode-ink'
                         : passed
                           ? 'bg-base-200 text-base-content/35 hover:bg-base-300'
                           : 'bg-base-200 text-base-content/70 hover:bg-base-300',
@@ -317,13 +312,13 @@ export const RouteViewLarge = memo(function RouteViewLarge({
         {/* Scrollable body: metro diagram + stop list side-by-side */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
           <RouteStopList
+            color={color}
             focusedTripId={focusedTripId}
             journeySegment={journeySegment}
             onStopClick={onStopClick}
             onVehicleClick={onVehicleClick}
             orderedStopIds={orderedStopIds}
             routeType={route.type}
-            segmentColor={color}
             stopsById={stopsById}
             stopTimes={showTimetable ? selectedStopTimes : null}
             vehicles={filteredVehicles}

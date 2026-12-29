@@ -515,6 +515,19 @@ export function GTFSMode({ config }: GTFSModeProps) {
     !!selectedRoute && !routeViewLargeOpen && !stopModalOpen && !selectedStopId;
   const focusedTripId =
     vehicleFocus && vehicleFocus.routeId === selectedRouteId ? vehicleFocus.tripId : null;
+  const trackedTripId = routePanelVisible ? focusedTripId : null;
+  // The line's two directions are drawn at different strengths: the tracked
+  // vehicle's own comes first, else the one the route was opened for.
+  const shownDirection =
+    vehicles.find((v) => v.tripId === trackedTripId)?.direction ??
+    (directionFilter === 'B' ? 1 : 0);
+  const mainShapeId = useMemo(
+    () =>
+      activeTripsData?.trips.find(
+        (trip) => trip.direction === shownDirection && trip.shapeId in shapes
+      )?.shapeId,
+    [activeTripsData, shapes, shownDirection]
+  );
   const isFollowing = !!focusedTripId && !!vehicleFocus?.isFollowing;
   const followCameraActive = routePanelVisible && isFollowing && !!followedVehiclePos;
   // Following was paused by a drag and the vehicle is still out there: offer the way back.
@@ -565,6 +578,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
           followedTripId={followCameraActive ? focusedTripId : null}
           followedVehiclePos={followCameraActive ? followedVehiclePos : null}
           highlightStopIds={activeHighlightStopIds}
+          mainShapeId={mainShapeId}
           onFlyToStop={
             selectedStop
               ? () =>
@@ -580,7 +594,6 @@ export function GTFSMode({ config }: GTFSModeProps) {
           onVehicleClick={onVehicleClick}
           onVehicleSelect={onVehicleSelect}
           onZoomComplete={handleZoomComplete}
-          orderedStops={orderedStops}
           parentChildCounts={parentChildCounts}
           parentStations={parentStations}
           parentStationZoomTarget={parentStationZoomTarget}
@@ -598,7 +611,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
           serviceId={serviceId}
           showCongestionHeatmap={config.hasRealtime && showCongestionHeatmap}
           stopsById={stopsById}
-          trackedTripId={routePanelVisible ? focusedTripId : null}
+          trackedTripId={trackedTripId}
           userLocation={userLocation}
           vehicles={vehicles}
           zoomTrigger={zoomToRouteTrigger}
@@ -789,7 +802,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
                 <Search className="w-5 h-5 text-base-content/50 shrink-0" />
                 <span className="text-sm flex-1">
                   <span
-                    className="badge font-bold mr-2 text-white"
+                    className="badge font-bold mr-2 text-mode-ink"
                     style={{ backgroundColor: routeBadgeColor(selectedRoute) }}
                   >
                     {selectedRoute.shortName}

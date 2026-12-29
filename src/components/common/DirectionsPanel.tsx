@@ -95,7 +95,7 @@ export function DirectionsPanel({
               >
                 <div className="flex items-center gap-3">
                   <span
-                    className="badge font-bold text-white min-w-[3rem] justify-center"
+                    className="badge font-bold text-mode-ink min-w-[3rem] justify-center"
                     style={{ backgroundColor: color }}
                   >
                     {item.route.shortName}

@@ -4,9 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { Route, Stop } from '../../../utils/gtfs';
 import type { RecentMergedItem } from '../../../utils/searchUtils';
 
-import { isRouteTypeRail, isRouteTypeTram } from '../../../utils/gtfs';
 import { isNightRoute } from '../../../utils/nightLines';
-import { NIGHT_ROUTE_COLOR } from '../../../utils/routeStyle';
+import { routeBadgeColor } from '../../../utils/routeStyle';
 import { NightMoon } from '../NightMoon';
 
 interface RecentsBarProps {
@@ -56,18 +55,10 @@ export function RecentsBar({
           {recentItemsMerged.map((item) =>
             item.type === 'route' ? (
               <button
-                className="badge badge-md font-bold hover:opacity-80 transition-opacity cursor-pointer text-white shrink-0"
+                className="badge badge-md font-bold hover:opacity-80 transition-opacity cursor-pointer text-mode-ink shrink-0"
                 key={`recent-r-${item.data.id}`}
                 onClick={() => onSelectRoute(item.data)}
-                style={{
-                  backgroundColor: isNightRoute(item.data)
-                    ? NIGHT_ROUTE_COLOR
-                    : isRouteTypeTram(item.data.type)
-                      ? '#2563eb'
-                      : isRouteTypeRail(item.data.type)
-                        ? '#64748b'
-                        : '#d97706',
-                }}
+                style={{ backgroundColor: routeBadgeColor(item.data) }}
               >
                 {item.data.shortName}
                 {isNightRoute(item.data) && <NightMoon />}
