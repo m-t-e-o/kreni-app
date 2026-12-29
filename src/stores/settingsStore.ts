@@ -13,7 +13,7 @@ import { makeMapPlaceFavouriteId } from '../utils/mapPlaceFavouriteKey';
  */
 export type CyclosmMapVariant = 'full' | 'standard';
 
-type MapTileProvider = 'dark-matter' | 'osm' | 'positron';
+type MapTileProvider = 'dark-matter' | 'positron';
 
 interface RecentItem {
   id: string;
@@ -36,8 +36,6 @@ interface SettingsState {
   clearRecents: () => void;
   /** CyclOSM tile style (cycling map, when bike paths layer is shown) */
   cyclosmMapVariant: CyclosmMapVariant;
-  /** Prefer more detailed map tiles (Standard / HOT) */
-  detailedMap: boolean;
 
   /** User dismissed the GPS-vs-timetable info tip in stop view */
   dismissedGpsTip: boolean;
@@ -73,7 +71,6 @@ interface SettingsState {
    *  unsolicited, and the FCM topic subscription is what this flag drives. */
   serviceAlertPush: boolean;
   setCyclosmMapVariant: (variant: CyclosmMapVariant) => void;
-  setDetailedMap: (detailed: boolean) => void;
   setDismissedGpsTip: (dismissed: boolean) => void;
   setGlobalOnboardingCompleted: (completed: boolean) => void;
   setMapTileProvider: (provider: MapTileProvider) => void;
@@ -232,7 +229,6 @@ export const useSettingsStore = create<SettingsState>()(
         },
         clearRecents: () => set({ recentRoutes: [], recentStops: [] }),
         cyclosmMapVariant: 'full',
-        detailedMap: false,
         dismissedGpsTip: false,
 
         favouriteRouteIds: [],
@@ -242,7 +238,7 @@ export const useSettingsStore = create<SettingsState>()(
         mapPlaceFavouritesCity: [],
         mapPlaceFavouritesCycling: [],
         mapPlaceFavouritesDriving: [],
-        mapTileProvider: initialTheme === 'dark' ? 'dark-matter' : 'osm',
+        mapTileProvider: initialTheme === 'dark' ? 'dark-matter' : 'positron',
         mapZoom: 13,
         onboardingCompleted: {},
         onboardingStep: 0,
@@ -277,7 +273,6 @@ export const useSettingsStore = create<SettingsState>()(
         sandboxVisible: false,
         serviceAlertPush: false,
         setCyclosmMapVariant: (variant) => set({ cyclosmMapVariant: variant }),
-        setDetailedMap: (detailed) => set({ detailedMap: detailed }),
         setDismissedGpsTip: (dismissed) => set({ dismissedGpsTip: dismissed }),
         setGlobalOnboardingCompleted: (completed) => set({ globalOnboardingCompleted: completed }),
         setMapTileProvider: (provider) => {
@@ -346,7 +341,7 @@ export const useSettingsStore = create<SettingsState>()(
         setShowSurveillanceCameras: (show) => set({ showSurveillanceCameras: show }),
         setShowTaxiStands: (show) => set({ showTaxiStands: show }),
         setTheme: (theme) => {
-          const providerForTheme: MapTileProvider = theme === 'dark' ? 'dark-matter' : 'osm';
+          const providerForTheme: MapTileProvider = theme === 'dark' ? 'dark-matter' : 'positron';
           set({ mapTileProvider: providerForTheme, theme });
           try {
             document.documentElement.setAttribute('data-theme', theme);
@@ -486,9 +481,6 @@ export const useSettingsStore = create<SettingsState>()(
           pendingNextbikeUidMigration?: number[];
         };
         const next: Record<string, unknown> = { ...state };
-        if (fromVersion < 2) {
-          next.detailedMap = true;
-        }
         if (fromVersion < 3) {
           delete next.showRoadClosures;
         }
@@ -540,12 +532,17 @@ export const useSettingsStore = create<SettingsState>()(
           next.reminders = Array.isArray(next.reminders) ? next.reminders : [];
         }
         if (fromVersion < 12) {
-          // New default: the light basemap with detailed (HOT) tiles off. Applied
-          // to existing users too. onRehydrateStorage syncs theme to the DOM +
-          // localStorage so this takes visual effect on the next load.
+          // New default: the light basemap. Applied to existing users too.
+          // onRehydrateStorage syncs theme to the DOM + localStorage so this takes
+          // visual effect on the next load.
           next.theme = 'light';
-          next.mapTileProvider = 'osm';
-          next.detailedMap = false;
+          next.mapTileProvider = 'positron';
+        }
+        if (fromVersion < 13) {
+          // Removed the detailed (OSM HOT) basemap: the theme alone picks the
+          // tiles now, so drop the flag and the 'osm' provider id it left behind.
+          delete next.detailedMap;
+          next.mapTileProvider = next.theme === 'dark' ? 'dark-matter' : 'positron';
         }
         return next as Partial<SettingsState>;
       },
@@ -567,7 +564,7 @@ export const useSettingsStore = create<SettingsState>()(
       // Bump version here whenever a default value changes and you want
       // existing users' stored value to be overridden with the new default.
       // migrate() receives the persisted state and should return the corrected state.
-      version: 12,
+      version: 13,
     }
   )
 );

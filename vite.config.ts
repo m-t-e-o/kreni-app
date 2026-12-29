@@ -110,7 +110,11 @@ export default defineConfig({
         name: 'Kreni — Zagreb javni prijevoz',
         prefer_related_applications: true,
         related_applications: [
-          { id: 'app.kreni', platform: 'play', url: 'https://play.google.com/store/apps/details?id=app.kreni' },
+          {
+            id: 'app.kreni',
+            platform: 'play',
+            url: 'https://play.google.com/store/apps/details?id=app.kreni',
+          },
         ],
         scope: '/',
         screenshots: [
@@ -222,36 +226,15 @@ export default defineConfig({
             },
             urlPattern: /\/data\/.*\.json$/,
           },
-          // Runtime caching for map tiles (OSM HOT + CartoCDN + CyclOSM)
+          // Runtime caching for map tiles (CartoCDN + CyclOSM)
           // CacheFirst: serve from cache immediately, only fetch if not cached yet.
           // This is OSM-policy-compliant passive caching (no pre-fetching).
           //
           // 600 entries each, down from 2000: at ~25-40 KB a tile that was a
-          // 150-250 MB ceiling across the three providers, for tiles nobody
-          // revisits — only one provider is active at a time, and it is chosen
-          // by theme and the `detailedMap` setting. 600 still holds Zagreb at
-          // several zoom levels, which is what panning around actually reuses.
-          {
-            handler: 'CacheFirst',
-            options: {
-              // 200 only. A `0` here would re-admit opaque responses, which
-              // is the whole bug: they are padded to ~7 MB each in quota
-              // accounting regardless of the ~32 KB they actually weigh.
-              cacheableResponse: {
-                statuses: [200],
-              },
-              // `-v2` because `caches.match()` keys on URL, not request mode:
-              // an opaque entry left by an older build would otherwise be
-              // handed to a CORS-mode <img>, which refuses it and leaves a
-              // blank tile. `retireOldCaches` deletes the `-v1` names outright.
-              cacheName: 'map-tiles-osm-v2',
-              expiration: {
-                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
-                maxEntries: 600,
-              },
-            },
-            urlPattern: /^https:\/\/(\w+\.)?tile\.openstreetmap\.fr\/hot\/.*/,
-          },
+          // 100-160 MB ceiling across the two providers, for tiles nobody
+          // revisits — only one provider is active at a time. 600 still holds
+          // Zagreb at several zoom levels, which is what panning around
+          // actually reuses.
           {
             handler: 'CacheFirst',
             options: {

@@ -654,9 +654,6 @@ const hr = {
       dataTitle: 'Podaci i predmemorija',
       dataValid: 'Podaci vrijede',
       deleteAllData: 'Obriši sve podatke',
-      detailedMap: 'Detaljnija karta',
-      detailedMapHint:
-        'Uključi za detaljniji stil karte (Standard / HOT). Vrijedi za svijetlu i tamnu temu.',
       developerTitle: 'Developer',
       disclaimerBody:
         'Ova aplikacija je neslužbeni hobby projekt i nije povezana sa ZET-om, HŽ-om ili Gradom Zagrebom. Podaci se prikazuju "kakvi jesu" (as-is) i ne garantiramo njihovu točnost. Podaci uživo mogu kasniti. Koristite na vlastitu odgovornost.',
@@ -674,7 +671,6 @@ const hr = {
       licenseTitle: 'Licenca',
       mapAttributionLink: '© OpenStreetMap contributors',
       mapAttributionTitle: 'Karta',
-      mapTitle: 'Karta',
       privacyBody:
         'Kreni ne prikuplja, ne sprema niti dijeli vašu GPS lokaciju. Sva obrada podataka o lokaciji (GPS) događa se isključivo na vašem uređaju.',
       privacyPolicyAction: 'Otvori pravila',

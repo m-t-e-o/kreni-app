@@ -67,12 +67,6 @@ const TILE_PROVIDERS = {
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
     url: cartoUrl('dark_all'),
   },
-  osm: {
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://www.hotosm.org/">HOT</a>',
-    // Use the HOT (Humanitarian) tile style which has slightly more detail
-    url: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-  },
   positron: {
     attribution:
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
@@ -82,22 +76,17 @@ const TILE_PROVIDERS = {
 
 interface BaseMapProps extends MapContainerProps {
   children?: React.ReactNode;
-  /** When true, use CyclOSM full bike map tiles instead of theme-based CARTO/OSM basemap */
+  /** When true, use CyclOSM full bike map tiles instead of theme-based CARTO basemap */
   cyclosmBasemap?: boolean;
   userLocation?: null | { lat: number; lon: number };
 }
 
 export function BaseMap({ children, cyclosmBasemap, userLocation, ...mapProps }: BaseMapProps) {
   const theme = useSettingsStore((state) => state.theme);
-  const detailedMap = useSettingsStore((state) => state.detailedMap);
   const mapCenter = useSettingsStore((state) => state.mapCenter);
   const mapZoom = useSettingsStore((state) => state.mapZoom);
 
-  const providerId: keyof typeof TILE_PROVIDERS = detailedMap
-    ? 'osm'
-    : theme === 'dark'
-      ? 'dark-matter'
-      : 'positron';
+  const providerId: keyof typeof TILE_PROVIDERS = theme === 'dark' ? 'dark-matter' : 'positron';
   const defaultTileConfig = TILE_PROVIDERS[providerId];
   const tileConfig = cyclosmBasemap ? CYCLOSM_TILE : defaultTileConfig;
   const tileLayerKey = cyclosmBasemap ? 'cyclosm' : providerId;
@@ -127,8 +116,8 @@ export function BaseMap({ children, cyclosmBasemap, userLocation, ...mapProps }:
         padding is per entry rather than per byte.
 
         Fetching in CORS mode makes the responses non-opaque and unpadded, so
-        the same tiles account for what they actually weigh. All three providers
-        (OSM HOT, CARTO, CyclOSM) send `access-control-allow-origin: *`. If one
+        the same tiles account for what they actually weigh. Both providers
+        (CARTO, CyclOSM) send `access-control-allow-origin: *`. If one
         ever stops, its tiles fail to load rather than degrading quietly — the
         `cacheableResponse` rule in vite.config refuses to cache opaque
         responses at all now, so a regression shows up immediately instead of
