@@ -35,5 +35,7 @@ assumption in the realtime code, and multiple areas depend on it: [[stop-departu
 - **GPS ETA can never go negative** — this is _why_ "Sada" ("now") or "Na stajalištu" ("at the stop") is only ever shown when the vehicle is physically at/near the stop, not as a stale zero-crossing artifact.
 - **Stale-GPS detection**: a vehicle stationary for > 240 s (`GPS_STALE_STATIONARY_SECONDS`) is flagged `gpsStale` — this catches both genuinely stuck vehicles and frozen transponders equally, since the feed gives no way to tell them apart.
 
+- **Ends of a trip** (`src/utils/vehicleTerminus.ts`): the feed never says "stopped at", so whether a vehicle is waiting to depart, has just left, is on its last stretch or has arrived is derived from GPS + timetable + how long the position has held. The reference for "in the terminal" is every platform of the stop's `parentStation`, not the trip's own platform — at Črnomerec, Dubrava or Savski most a waiting vehicle is routinely 100 m+ from its own stop. Standing still at an end of the line is expected and is _not_ flagged stale; anything the three signals disagree on returns no phase. The thresholds were measured on the live fleet and are pinned by `vehicleTerminus.test.ts`.
+
 > [!note] Why this matters beyond stop-departures
 > Any future feature that consumes `realtimeStore.vehiclePositions` (map markers, route-view departure strips, ETAs elsewhere) should inherit these same trust rules rather than re-deriving its own — the feed's unreliability is a property of the upstream provider, not of any one screen.

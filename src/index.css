@@ -48,6 +48,125 @@
   }
 }
 
+/*
+ * Tracked-vehicle stop list: a light runs down the line from the next stop
+ * through the ones after it, and each stop answers as it passes.
+ *
+ * All three animations share one duration and start time (the component pins
+ * their start), so a stop's delay alone decides when it lights: the light's
+ * head reaches fraction `--flow-at` of the line at `--flow-at` × half a cycle.
+ * Motion-safe only — with reduced motion the list simply stands still.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .stop-flow-light {
+    animation: stopFlowLight var(--flow-ms, 2600ms) linear infinite;
+    background: linear-gradient(
+      to bottom,
+      transparent 50%,
+      color-mix(in srgb, var(--flow-color) 55%, transparent) 86%,
+      var(--flow-color) 97%,
+      color-mix(in srgb, var(--flow-color), white 55%) 100%
+    );
+    will-change: transform;
+  }
+
+  .stop-flow-dot,
+  .stop-flow-name,
+  .stop-flow-sink {
+    animation-delay: calc(var(--flow-at, 0) * var(--flow-ms, 2600ms) / 2);
+    animation-duration: var(--flow-ms, 2600ms);
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-out;
+  }
+
+  .stop-flow-dot {
+    animation-name: stopFlowDot;
+  }
+
+  .stop-flow-name {
+    animation-name: stopFlowName;
+  }
+
+  /* A stop the light runs through or into, where the line began higher up. */
+  .stop-flow-sink {
+    animation-name: stopFlowSink;
+  }
+
+  /* Leaving the terminus: one fast, bright pass down the whole line. */
+  .stop-flow-launch {
+    animation: stopFlowLight 1100ms cubic-bezier(0.3, 0, 0.2, 1) 1 both;
+    background: linear-gradient(
+      to bottom,
+      transparent 30%,
+      var(--flow-color) 80%,
+      color-mix(in srgb, var(--flow-color), white 70%) 100%
+    );
+  }
+
+  /* About to leave: the head of the line holds a glow. */
+  .stop-flow-armed {
+    animation: stopFlowArmed 1400ms ease-in-out infinite alternate;
+    background: linear-gradient(to bottom, var(--flow-color), transparent);
+  }
+}
+
+@keyframes stopFlowSink {
+  0%,
+  28%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: scale(1);
+  }
+  5% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--flow-color) 30%, transparent);
+    transform: scale(1.14);
+  }
+}
+
+@keyframes stopFlowArmed {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes stopFlowLight {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes stopFlowDot {
+  0%,
+  26%,
+  100% {
+    border-color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+    box-shadow: 0 0 0 0 transparent;
+    transform: scale(1);
+  }
+  5% {
+    border-color: var(--flow-color);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--flow-color) 28%, transparent);
+    transform: scale(1.35);
+  }
+}
+
+@keyframes stopFlowName {
+  0%,
+  30%,
+  100% {
+    color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+  }
+  6% {
+    color: var(--color-base-content);
+  }
+}
+
 /* Onboarding: "live vehicle" pulse ring on the welcome map graphic. */
 @keyframes livePing {
   0% {
