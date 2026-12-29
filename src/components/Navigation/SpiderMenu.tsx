@@ -58,7 +58,7 @@ export function SpiderMenu() {
   const { t } = useTranslation();
 
   const { setOnboardingCompleted, setOnboardingStep, setTheme, theme } = useSettingsStore();
-  const { isTracking, locating, onLocateClick } = useNavigationStore();
+  const { isTracking, locating, onLocateClick, onLocateWhileTracking } = useNavigationStore();
 
   const [linkCopied, setLinkCopied] = useState(false);
 
@@ -165,7 +165,9 @@ export function SpiderMenu() {
                   onLocateClick();
                 }}
                 title={
-                  isTracking ? t('spiderMenu.actions.stopTracking') : t('spiderMenu.actions.locate')
+                  isTracking && !onLocateWhileTracking
+                    ? t('spiderMenu.actions.stopTracking')
+                    : t('spiderMenu.actions.locate')
                 }
               >
                 {locating ? (

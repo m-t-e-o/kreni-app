@@ -110,6 +110,59 @@
   }
 }
 
+/*
+ * Tracked vehicle on the map: the same light, drifting down the route line from
+ * the vehicle towards its next stops (routeAheadLine.ts). One light leaves the
+ * vehicle per cycle, in step with the one in the stop list.
+ *
+ * Lengths are screen pixels, so it looks alike at every zoom. With reduced
+ * motion the way ahead is a still, faint core inside the route line instead.
+ */
+.route-ahead {
+  --ahead-dash: 26px;
+  --ahead-gap: 134px;
+  --ahead-width: 2.5px;
+  --ahead-opacity: 0.4;
+
+  display: none;
+  opacity: 0;
+  stroke: color-mix(in srgb, var(--flow-color), white 75%);
+  stroke-width: var(--ahead-width);
+  transition:
+    opacity 200ms ease-out,
+    display 200ms allow-discrete;
+}
+
+.route-ahead.route-ahead-shown {
+  display: inline;
+  opacity: var(--ahead-opacity);
+  transition-duration: 600ms;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-ahead {
+    --ahead-opacity: 0.85;
+
+    animation: routeAheadDrift var(--flow-ms, 2600ms) linear infinite;
+    stroke-dasharray: var(--ahead-dash) var(--ahead-gap);
+  }
+}
+
+/* From just behind the vehicle to one whole period on. Kept positive: Safari
+   mishandles negative dash offsets. */
+@keyframes routeAheadDrift {
+  from {
+    stroke-dashoffset: calc(2 * var(--ahead-dash) + var(--ahead-gap));
+  }
+  to {
+    stroke-dashoffset: var(--ahead-dash);
+  }
+}
+
 @keyframes stopFlowSink {
   0%,
   28%,

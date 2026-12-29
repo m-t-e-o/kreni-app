@@ -17,10 +17,16 @@ interface NavigationState {
   mapFlyToRequestId: number;
   mapPulse: MapFlyToPulse | null;
   onLocateClick: (() => void) | null;
+  /**
+   * What tapping "my location" does while tracking is already on. Null means
+   * the tap stops the tracking.
+   */
+  onLocateWhileTracking: (() => void) | null;
   requestMapFlyTo: (opts: { lat: number; lng: number; pulseMs?: number; zoom?: number }) => void;
   setCancelTracking: (cancel: (() => void) | null) => void;
   setIsTracking: (tracking: boolean) => void;
   setLocateAction: (action: (() => void) | null) => void;
+  setLocateWhileTracking: (action: (() => void) | null) => void;
   setLocating: (locating: boolean) => void;
   triggerLocate: () => void;
 }
@@ -35,6 +41,7 @@ export const useNavigationStore = create<NavigationState>((set) => ({
   mapFlyToRequestId: 0,
   mapPulse: null,
   onLocateClick: null,
+  onLocateWhileTracking: null,
   requestMapFlyTo: ({ lat, lng, pulseMs = 0, zoom }) =>
     set((state) => ({
       mapFlyToPending: { lat, lng, zoom },
@@ -44,6 +51,7 @@ export const useNavigationStore = create<NavigationState>((set) => ({
   setCancelTracking: (cancelTracking) => set({ cancelTracking }),
   setIsTracking: (isTracking) => set({ isTracking }),
   setLocateAction: (onLocateClick) => set({ onLocateClick }),
+  setLocateWhileTracking: (onLocateWhileTracking) => set({ onLocateWhileTracking }),
   setLocating: (locating) => set({ locating }),
   triggerLocate: () => set((state) => ({ locateTrigger: state.locateTrigger + 1 })),
 }));

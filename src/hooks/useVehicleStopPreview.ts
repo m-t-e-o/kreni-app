@@ -19,6 +19,8 @@ export interface VehicleStopPreview {
   atStop: boolean;
   delayInfo: null | { positive: boolean; text: string };
   distanceMeters: null | number;
+  /** GTFS id of the primary stop; null when it is not a stop the app can open. */
+  primaryStopId: null | string;
   /**
    * Identity of the primary stop within this trip. Stable while the vehicle
    * heads for the same stop, so the timeline can tell "the same stop, updated"
@@ -48,6 +50,8 @@ export interface VehicleTerminus {
   /** Waiting phases: seconds to the scheduled departure, negative once overdue. */
   departsInSeconds: null | number;
   phase: TerminusPhase;
+  /** GTFS id of the stop `stopName` names. */
+  stopId: string;
   /** The end this is about: the trip's first stop while starting, its last while finishing. */
   stopName: string;
 }
@@ -61,6 +65,8 @@ interface UpcomingStop {
   /** Identity within the trip — see `primaryStopKey`. */
   key: string;
   name: string;
+  /** GTFS id; null when it is not a stop the app can open. */
+  stopId: null | string;
   time: string;
 }
 
@@ -206,6 +212,9 @@ export function useVehicleStopPreview({
     const tripOver = terminusPhase === 'arrived' || terminusPhase === 'ended';
 
     // ── Primary stop time + upcoming stops ──────────────────────────────────
+    // The stop `stopDetail` names, in the order the preview resolves it.
+    let primaryStopId =
+      (preview.gpsNextStop ?? preview.currentStop ?? preview.derivedNextStop)?.id ?? null;
     let primaryStopKey: null | string = null;
     let primaryStopTime: null | string = null;
     let segmentProgress: null | number = null;
@@ -221,7 +230,11 @@ export function useVehicleStopPreview({
         : tripOver || terminusPhase === 'finalApproach'
           ? tripStops.length - 1
           : preview.primaryIdx;
-      stopDetail = stopsById.get(tripStops[primaryIdx][0])?.name ?? stopDetail;
+      const primaryStop = stopsById.get(tripStops[primaryIdx][0]);
+      if (primaryStop) {
+        primaryStopId = primaryStop.id;
+        stopDetail = primaryStop.name;
+      }
       // Keyed by position in the trip, not stop id alone: a loop line calls at
       // the same stop twice.
       primaryStopKey = `${primaryIdx}:${tripStops[primaryIdx][0]}`;
@@ -232,12 +245,12 @@ export function useVehicleStopPreview({
           final: primaryIdx + 1 + offset === tripStops.length - 1,
           key: `${primaryIdx + 1 + offset}:${stopId}`,
           name: stopsById.get(stopId)?.name ?? stopId,
+          stopId: stopsById.get(stopId)?.id ?? null,
           time: formatMinutes(timeMinutes, delaySeconds ?? 0),
         }))
         .filter((s) => s.name);
 
       const previousStop = primaryIdx > 0 ? stopsById.get(tripStops[primaryIdx - 1][0]) : undefined;
-      const primaryStop = stopsById.get(tripStops[primaryIdx][0]);
       if (previousStop && primaryStop && clickedVehiclePos && !tripOver) {
         const stretch = haversineMeters(
           previousStop.lat,
@@ -277,6 +290,7 @@ export function useVehicleStopPreview({
           final: false,
           key: `rt:${u.stopId}`,
           name: stopsById.get(u.stopId)?.name ?? u.stopId,
+          stopId: stopsById.get(u.stopId)?.id ?? null,
           time: formatPosix(u.arrivalTime || u.departureTime),
         }))
         .filter((s) => s.name);
@@ -329,6 +343,7 @@ export function useVehicleStopPreview({
                 ? Math.round((startMs - nowMs) / 1000)
                 : null,
             phase: terminusPhase,
+            stopId: terminusStop.id,
             stopName: terminusStop.name,
           }
         : null;
@@ -337,6 +352,7 @@ export function useVehicleStopPreview({
       atStop: preview.labelKind === 'atStop' || standingAtPrimary,
       delayInfo,
       distanceMeters,
+      primaryStopId,
       primaryStopKey,
       primaryStopTime,
       segmentProgress,

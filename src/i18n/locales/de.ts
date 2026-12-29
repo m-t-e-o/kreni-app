@@ -268,10 +268,22 @@ const de = {
         label: 'Zonen',
       },
     },
+    favouritesModal: {
+      lines: 'Linien',
+      stops: 'Haltestellen',
+      title: 'Favoriten',
+    },
     feedbackPage: {
       iframeTitle: 'Feedback',
       title: 'Feedback',
       unconfigured: 'Das Feedback-Formular ist noch nicht eingerichtet.',
+    },
+    geolocation: {
+      denied:
+        'Der Standortzugriff ist blockiert. Erlauben Sie ihn in den Browser- oder Geräteeinstellungen und versuchen Sie es erneut.',
+      unavailable:
+        'Ihr Standort ist derzeit nicht verfügbar. Prüfen Sie, ob GPS eingeschaltet ist, und versuchen Sie es erneut.',
+      unsupported: 'Dieser Browser unterstützt keine Standortbestimmung.',
     },
     gtfs: {
       initialError: 'Fehler beim Laden der Daten: {{message}}',
@@ -279,6 +291,7 @@ const de = {
       loadingTrain: 'Zugdaten werden geladen…',
       loadingTransit: 'Daten werden geladen…',
       trainNoLiveTracking: 'Live-Zugverfolgung ist nicht verfügbar',
+      zoomForStops: 'Hineinzoomen, um Haltestellen anzuzeigen',
       zoomForStopsAndVehicles: 'Hineinzoomen, um Haltestellen und einzelne Fahrzeuge anzuzeigen',
     },
     map: {
@@ -298,14 +311,17 @@ const de = {
       starSave: 'Ort speichern',
     },
     nearbyStops: {
-      collapsedHint: '{{count}} Haltestellen in der Nähe — Liste öffnen',
       collapseList: 'Liste ausblenden',
-      distanceKm: '{{km}} km',
-      distanceMeters: '{{meters}} m',
-      empty: 'Keine Haltestellen in der Nähe',
+      departuresError: 'Abfahrten können derzeit nicht geladen werden',
+      empty: 'Keine Haltestellen im Umkreis von {{km}} km',
       expandList: 'Liste anzeigen',
-      subtitle: 'Nach Entfernung von Ihrem Standort sortiert',
+      favourite: 'Favorit',
+      morePlatforms_one: '{{count}} weiterer Bahnsteig',
+      morePlatforms_other: '{{count}} weitere Bahnsteige',
+      moreStops_one: '{{count}} weitere Haltestelle in der Nähe',
+      moreStops_other: '{{count}} weitere Haltestellen in der Nähe',
       title: 'Haltestellen in der Nähe',
+      walk: '{{distance}} · {{minutes}} Min. zu Fuß',
     },
     offline: {
       message: 'Sie sind offline — zwischengespeicherte Daten werden angezeigt.',
@@ -499,6 +515,7 @@ const de = {
       oppositeTerminusNote: 'Noch am Endpunkt',
       positionUnknown: 'Position unbekannt',
       recentreVehicle: 'Zurück zum Fahrzeug',
+      showStopAria: 'Haltestelle {{name}} anzeigen',
       stationsLabel: 'Haltestellen',
       suspendedBanner: 'Diese Linie fährt nicht bis {{date}}',
       switchDirection: 'Richtung wechseln',

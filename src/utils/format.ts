@@ -35,6 +35,19 @@ export function formatMinutes(minutesFromMidnight: number, delaySeconds: number 
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+/**
+ * Format distance: metres below 1000, km above. Rounded coarsely on purpose — the feed
+ * pings every 10–20 s and GPS jitters, so "187 m" would claim precision we don't have,
+ * the same reasoning that puts a minutes floor on the countdown. Rounding happens before
+ * the km cutover so 980 m reads as "1.0 km" rather than "1000 m".
+ */
+export function formatRoughDistance(meters: number, t: TFunction): string {
+  const rounded =
+    meters < 100 ? Math.max(10, Math.round(meters / 10) * 10) : Math.round(meters / 50) * 50;
+  if (rounded < 1000) return t('common.metresShort', { metres: rounded });
+  return t('common.kilometres', { km: (rounded / 1000).toFixed(1) });
+}
+
 /** Great-circle distance between two lat/lon points, in metres. */
 export function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000;

@@ -10,8 +10,11 @@ import { RouteBadge } from '../RouteBadge';
 const DATE_FMT = new Intl.DateTimeFormat('hr-HR', { day: 'numeric', month: 'short' });
 
 interface RouteListProps {
-  /** Unused for night lines, which carry their own night colour. */
-  badgeColor: string;
+  /**
+   * One colour for the whole list; omit it when tram, bus and train lines are
+   * mixed. Unused for night lines, which carry their own night colour.
+   */
+  badgeColor?: string;
   favouriteRouteIds: string[];
   filteredRoutes: Route[];
   onSelectRoute: (route: Route) => void;

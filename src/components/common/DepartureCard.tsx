@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { StopDeparture } from '../../hooks/useStopDepartures';
 
+import { formatRoughDistance } from '../../utils/format';
 import { formatTime24h } from '../../utils/gtfs';
 import { isNightRoute } from '../../utils/nightLines';
 import { NIGHT_ROUTE_COLOR } from '../../utils/routeStyle';
@@ -223,19 +224,6 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
 }
 
 /**
- * Format distance: metres below 1000, km above. Rounded coarsely on purpose — the feed
- * pings every 10–20 s and GPS jitters, so "187 m" would claim precision we don't have,
- * the same reasoning that puts a minutes floor on the countdown. Rounding happens before
- * the km cutover so 980 m reads as "1.0 km" rather than "1000 m".
- */
-function formatDistance(meters: number, t: TFunction): string {
-  const rounded =
-    meters < 100 ? Math.max(10, Math.round(meters / 10) * 10) : Math.round(meters / 50) * 50;
-  if (rounded < 1000) return t('common.metresShort', { metres: rounded });
-  return t('common.kilometres', { km: (rounded / 1000).toFixed(1) });
-}
-
-/**
  * Proximity fact for live rows, picked so each range shows the signal that is actually
  * trustworthy there. Stops-away leads while the vehicle is still stops out: it survives
  * red lights that stall the minute estimate. Inside the last stop it stops discriminating
@@ -248,7 +236,7 @@ function proximityLabel(d: StopDeparture, t: TFunction): null | string {
     return t('vehicleCard.stopsAway', { count: d.stopsAway });
   }
   if (d.distanceMeters !== null) {
-    return t('vehicleCard.distanceAway', { distance: formatDistance(d.distanceMeters, t) });
+    return t('vehicleCard.distanceAway', { distance: formatRoughDistance(d.distanceMeters, t) });
   }
   return null;
 }

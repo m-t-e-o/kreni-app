@@ -40,6 +40,16 @@ export function isGeolocationAvailable(): boolean {
 }
 
 /**
+ * Whether the user (or a device policy) refused location access, as opposed to
+ * a fix that did not arrive. Only the first needs a trip to the settings.
+ */
+export function isLocationDenied(error: unknown): boolean {
+  const code = (error as null | { code?: unknown })?.code;
+  // 1 = GeolocationPositionError.PERMISSION_DENIED; the strings are the native plugin's.
+  return code === 1 || code === 'OS-PLUG-GLOC-0003' || code === 'OS-PLUG-GLOC-0008';
+}
+
+/**
  * Start watching position. Resolves to a watch id that must be passed to
  * {@link clearWatch}. Native path requests permission first; a hard denial is
  * surfaced through `onError` (and yields an empty id that clears harmlessly).
@@ -50,20 +60,26 @@ export async function watchPosition(
   options: GeoWatchOptions
 ): Promise<GeoWatchId> {
   if (isNative()) {
-    const status = await Geolocation.requestPermissions();
-    if (status.location === 'denied' && status.coarseLocation === 'denied') {
-      onError(new Error('Location permission denied'));
+    try {
+      const status = await Geolocation.requestPermissions();
+      if (status.location === 'denied' && status.coarseLocation === 'denied') {
+        onError(Object.assign(new Error('Location permission denied'), { code: 1 }));
+        return '';
+      }
+      return await Geolocation.watchPosition(options, (position, err) => {
+        if (err || !position) {
+          onError(err ?? new Error('No position'));
+          return;
+        }
+        onPosition({
+          coords: { latitude: position.coords.latitude, longitude: position.coords.longitude },
+        });
+      });
+    } catch (error) {
+      // The plugin throws rather than calling back when location is switched off.
+      onError(error);
       return '';
     }
-    return Geolocation.watchPosition(options, (position, err) => {
-      if (err || !position) {
-        onError(err ?? new Error('No position'));
-        return;
-      }
-      onPosition({
-        coords: { latitude: position.coords.latitude, longitude: position.coords.longitude },
-      });
-    });
   }
 
   return navigator.geolocation.watchPosition(

@@ -265,10 +265,21 @@ const en = {
         label: 'Zones',
       },
     },
+    favouritesModal: {
+      lines: 'Lines',
+      stops: 'Stops',
+      title: 'Favourites',
+    },
     feedbackPage: {
       iframeTitle: 'Feedback',
       title: 'Feedback',
       unconfigured: 'The feedback form is not set up yet.',
+    },
+    geolocation: {
+      denied:
+        'Location access is blocked. Allow it in your browser or device settings and try again.',
+      unavailable: 'Your location is not available right now. Check that GPS is on and try again.',
+      unsupported: 'This browser does not support location.',
     },
     gtfs: {
       initialError: 'Error loading data: {{message}}',
@@ -276,6 +287,7 @@ const en = {
       loadingTrain: 'Loading train data…',
       loadingTransit: 'Loading data…',
       trainNoLiveTracking: 'Live train tracking is not available',
+      zoomForStops: 'Zoom in to show stops',
       zoomForStopsAndVehicles: 'Zoom in to show stops and individual vehicles',
     },
     map: {
@@ -293,14 +305,17 @@ const en = {
       starSave: 'Save place',
     },
     nearbyStops: {
-      collapsedHint: '{{count}} stops nearby — open list',
       collapseList: 'Hide stop list',
-      distanceKm: '{{km}} km',
-      distanceMeters: '{{meters}} m',
-      empty: 'No stops nearby',
+      departuresError: 'Departures cannot be loaded right now',
+      empty: 'No stops within {{km}} km',
       expandList: 'Show stop list',
-      subtitle: 'Sorted by distance from your location',
+      favourite: 'Favourite',
+      morePlatforms_one: '{{count}} more platform',
+      morePlatforms_other: '{{count}} more platforms',
+      moreStops_one: '{{count}} more stop nearby',
+      moreStops_other: '{{count}} more stops nearby',
       title: 'Nearby stops',
+      walk: '{{distance}} · {{minutes}} min walk',
     },
     offline: {
       message: 'You are offline — showing cached data.',
@@ -497,6 +512,7 @@ const en = {
       oppositeTerminusNote: 'Still at terminus',
       positionUnknown: 'Position unknown',
       recentreVehicle: 'Back to vehicle',
+      showStopAria: 'Show stop {{name}}',
       stationsLabel: 'Stations',
       suspendedBanner: 'This line is not running until {{date}}',
       switchDirection: 'Switch direction',

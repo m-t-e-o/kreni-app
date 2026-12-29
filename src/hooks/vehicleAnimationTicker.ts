@@ -22,10 +22,16 @@ import { REALTIME_POLL_INTERVAL } from '../config';
 // Exported so the follow camera can glide in step with the marker it tracks.
 export const VEHICLE_EASE_MS = REALTIME_POLL_INTERVAL * 0.9;
 
-// Below this zoom, a vehicle's per-poll movement is only a pixel or two on
-// screen, so easing it is per-frame work for motion nobody can perceive — and
-// at these zooms the whole fleet (100s of markers) is visible. Snap instead.
+// Below this zoom a vehicle's per-poll movement is only a few pixels, so easing
+// it is per-frame work for motion hardly anyone can perceive — and at those
+// zooms the whole fleet (100s of markers) is visible. Snap instead.
+// Zoom 15 stays eased: a tram covers ~10 px per poll there, which reads as a
+// jump when snapped, and the follow camera glides from that zoom upwards.
 export const VEHICLE_ANIMATE_MIN_ZOOM = 15;
+
+// Markers are kept mounted well beyond the viewport so panning reveals them
+// instantly; only those within this many pixels of it are worth easing.
+const EASE_VIEWPORT_MARGIN_PX = 32;
 
 // A fix arriving after a longer gap than this (a backgrounded tab, a dropped
 // poll) is too far from the last one to ease to: snap instead.
@@ -34,6 +40,8 @@ export const VEHICLE_SNAP_GAP_MS = REALTIME_POLL_INTERVAL * 2.5;
 interface AnimEntry {
   animPos: Vec2;
   ease: Ease | null;
+  /** Names the vehicle for `motionOf`. */
+  key?: string;
   markerRef: React.RefObject<LeafletMarker | null>;
   mounted: boolean;
   prevGps: { lat: number; lon: number; time: number };
@@ -54,8 +62,17 @@ interface Vec2 {
   lon: number;
 }
 
+/** The move a marker is making; `from` and `to` are the same object at rest. */
+interface VehicleMotion {
+  from: Vec2;
+  /** 0–1 of the way there. */
+  progress: number;
+  to: Vec2;
+}
+
 class VehicleAnimationTicker {
   private entries = new Map<number, AnimEntry>();
+  private listeners = new Set<() => void>();
   private map: LeafletMap;
   private nextId = 1;
   private rafId = -1;
@@ -92,11 +109,40 @@ class VehicleAnimationTicker {
     return null;
   }
 
-  register(markerRef: React.RefObject<LeafletMarker | null>, lat: number, lon: number): number {
+  /**
+   * The move the marker registered under `key` is making right now, for things
+   * drawn attached to it. Its `from` and `to` keep their identity for as long
+   * as the move lasts. Null when no such marker is on the map.
+   */
+  motionOf(key: string): null | VehicleMotion {
+    for (const { ease, key: entryKey, prevGps } of this.entries.values()) {
+      if (entryKey !== key) continue;
+      if (!ease) return { from: prevGps, progress: 1, to: prevGps };
+      const progress = (performance.now() - ease.startTime) / VEHICLE_EASE_MS;
+      return { from: ease.from, progress: Math.min(1, Math.max(0, progress)), to: ease.to };
+    }
+    return null;
+  }
+
+  /** Calls back whenever markers have moved, each frame while any is easing. */
+  onMove(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  register(
+    markerRef: React.RefObject<LeafletMarker | null>,
+    lat: number,
+    lon: number,
+    key?: string
+  ): number {
     const id = this.nextId++;
     this.entries.set(id, {
       animPos: { lat, lon },
       ease: null,
+      key,
       markerRef,
       mounted: false,
       prevGps: { lat, lon, time: 0 },
@@ -122,6 +168,7 @@ class VehicleAnimationTicker {
       e.mounted = true;
       e.animPos = { lat, lon };
       e.prevGps = { lat, lon, time: performance.now() };
+      this.notify();
       return;
     }
 
@@ -132,11 +179,13 @@ class VehicleAnimationTicker {
     e.prevGps = { lat, lon, time: now };
     const marker = e.markerRef.current;
 
-    // Snap instantly (no ease) when a large gap has passed, or when zoomed out
-    // far enough that per-fix motion is sub-pixel (see VEHICLE_ANIMATE_MIN_ZOOM).
+    // Snap instantly (no ease) when a large gap has passed, when zoomed out too
+    // far for the motion to matter (see VEHICLE_ANIMATE_MIN_ZOOM), or when the
+    // whole move happens off screen.
     if (
       timeSinceLastUpdate > VEHICLE_SNAP_GAP_MS ||
-      this.map.getZoom() < VEHICLE_ANIMATE_MIN_ZOOM
+      this.map.getZoom() < VEHICLE_ANIMATE_MIN_ZOOM ||
+      !(this.isNearViewport(e.animPos) || this.isNearViewport({ lat, lon }))
     ) {
       e.animPos = { lat, lon };
       if (marker) {
@@ -144,6 +193,7 @@ class VehicleAnimationTicker {
         resetInner(marker);
       }
       e.ease = null;
+      this.notify();
       return;
     }
 
@@ -169,6 +219,17 @@ class VehicleAnimationTicker {
     if (this.rafId === -1) {
       this.rafId = requestAnimationFrame(this.tick);
     }
+  }
+
+  private isNearViewport({ lat, lon }: Vec2): boolean {
+    const { x, y } = this.map.latLngToContainerPoint([lat, lon]);
+    const size = this.map.getSize();
+    const m = EASE_VIEWPORT_MARGIN_PX;
+    return x >= -m && y >= -m && x <= size.x + m && y <= size.y + m;
+  }
+
+  private notify(): void {
+    for (const listener of this.listeners) listener();
   }
 
   private tick = (now: number): void => {
@@ -234,6 +295,7 @@ class VehicleAnimationTicker {
     if (anyActive) {
       this.rafId = requestAnimationFrame(this.tick);
     }
+    this.notify();
   };
 }
 

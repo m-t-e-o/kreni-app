@@ -17,6 +17,14 @@ import { fetchInitialData } from '../utils/gtfs';
  * transit page whenever it remounted (e.g. Back out of Settings).
  */
 const EMPTY_CALENDAR: Record<string, string> = {};
+/**
+ * The last calendar loaded per data directory. Every hook that filters trips by
+ * service day calls this hook itself, and each call checks the manifest over the
+ * network first: without this, a board whose timetable is cached would be drawn
+ * before it knows which day it is, with the trips of every service day on it.
+ */
+const loadedCalendars = new Map<string, Record<string, string>>();
+
 const EMPTY_ROUTES: Route[] = [];
 const EMPTY_STOPS: Stop[] = [];
 
@@ -38,6 +46,7 @@ export function useInitialData(options: UseInitialDataOptions = {}) {
     checkCacheVersion(`${dataDir}/manifest.json`)
       .then(() => fetchInitialData(dataDir))
       .then((initialData) => {
+        loadedCalendars.set(dataDir, initialData.calendar);
         if (mounted) {
           setData(initialData);
           setLoading(false);
@@ -67,7 +76,7 @@ export function useInitialData(options: UseInitialDataOptions = {}) {
   }, [data]);
 
   return {
-    calendar: data?.calendar ?? EMPTY_CALENDAR,
+    calendar: data?.calendar ?? loadedCalendars.get(dataDir) ?? EMPTY_CALENDAR,
     error,
     feedEndDate: data?.feedEndDate,
     feedStartDate: data?.feedStartDate,

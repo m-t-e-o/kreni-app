@@ -74,7 +74,7 @@ interface RouteVehiclePanelProps {
   onExpand: () => void;
   /** Leave the focused vehicle and go back to the whole line. */
   onShowLine: () => void;
-  /** Open the stop view for a stop picked off the line. */
+  /** Open the stop view for a stop picked off the line or a vehicle's itinerary. */
   onStopClick: (stopId: string) => void;
   /** Focus a vehicle picked off the line, switching the card to its itinerary. */
   onVehicleClick: (tripId: string) => void;
@@ -348,6 +348,7 @@ export function RouteVehiclePanel({
                   clickedVehiclePos={clickedVehiclePos}
                   color={color}
                   key={activeTripId}
+                  onStopClick={onStopClick}
                   routeTimetable={routeTimetable}
                   stopsById={stopsById}
                   timetableLoading={timetableLoading}

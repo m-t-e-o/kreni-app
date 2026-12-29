@@ -17,6 +17,8 @@ interface VehicleStopTimelineProps {
   color: string;
   /** Whether a live GPS position exists (drives the no-stop-data fallback copy). */
   gpsActive: boolean;
+  /** Open a stop picked off the itinerary. */
+  onStopClick: (stopId: string) => void;
   preview: VehicleStopPreview;
   timetableLoading?: boolean;
 }
@@ -73,6 +75,7 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 export function VehicleStopTimeline({
   color,
   gpsActive,
+  onStopClick,
   preview,
   timetableLoading = false,
 }: VehicleStopTimelineProps) {
@@ -81,6 +84,7 @@ export function VehicleStopTimeline({
     atStop,
     delayInfo,
     distanceMeters,
+    primaryStopId,
     primaryStopKey,
     primaryStopTime,
     segmentProgress,
@@ -213,8 +217,14 @@ export function VehicleStopTimeline({
             )}
           </div>
         )}
-        {/* Where a passed stop plays its exit; see useItineraryMotion. */}
-        <div aria-hidden className="absolute inset-0 pointer-events-none" ref={ghostLayerRef} />
+        {/* Where a passed stop plays its exit; see useItineraryMotion. Inert: the
+            copy still contains its button, which nothing may focus or press. */}
+        <div
+          aria-hidden
+          className="absolute inset-0 pointer-events-none"
+          inert
+          ref={ghostLayerRef}
+        />
 
         {lead === 'origin' && terminus && (
           <div className="relative flex h-7 items-start text-xs text-base-content/50 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-500">
@@ -227,6 +237,12 @@ export function VehicleStopTimeline({
             <span className="ml-8 truncate">
               {t('routeBar.departedFrom', { name: terminus.stopName })}
             </span>
+            <StopButton
+              gapBelow
+              name={terminus.stopName}
+              onStopClick={onStopClick}
+              stopId={terminus.stopId}
+            />
           </div>
         )}
         {lead === 'approach' && <div aria-hidden className="h-5" />}
@@ -337,6 +353,13 @@ export function VehicleStopTimeline({
               </div>
             )}
           </div>
+          <StopButton
+            gapBelow={hasUpcoming}
+            key={primaryStopId}
+            name={stopDetail}
+            onStopClick={onStopClick}
+            stopId={primaryStopId}
+          />
         </div>
 
         {/* Upcoming stops */}
@@ -371,6 +394,12 @@ export function VehicleStopTimeline({
               </span>
             )}
             <span className="ml-auto shrink-0 tabular-nums text-base-content/50">{s.time}</span>
+            <StopButton
+              gapBelow={i < upcomingStops.length - 1}
+              name={s.name}
+              onStopClick={onStopClick}
+              stopId={s.stopId}
+            />
           </div>
         ))}
         {upcomingStops.length === 0 && timetableLoading && (
@@ -508,6 +537,41 @@ function prefersReducedMotion(): boolean {
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/**
+ * The tap target of one stop: a clear button laid over its whole row.
+ *
+ * It is an overlay rather than a wrapper so the row keeps the box the FLIP
+ * measures. Each one reaches half-way into the gap on either side, so
+ * neighbours meet without overlapping. Give the primary row's a `key` of its
+ * stop: that row is reused when the itinerary moves on, and a press begun on
+ * one stop must not land on the next.
+ */
+function StopButton({
+  gapBelow = false,
+  name,
+  onStopClick,
+  stopId,
+}: {
+  /** The row's own box already includes the gap to the row below. */
+  gapBelow?: boolean;
+  name: string;
+  onStopClick: (stopId: string) => void;
+  stopId: null | string;
+}) {
+  const { t } = useTranslation();
+  if (!stopId) return null;
+  return (
+    <button
+      aria-label={t('routeBar.showStopAria', { name })}
+      className={`absolute -inset-x-2 -top-[7px] z-20 cursor-pointer rounded-lg transition-colors hover:bg-base-content/5 active:bg-base-content/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        gapBelow ? 'bottom-[7px]' : '-bottom-[7px]'
+      }`}
+      onClick={() => onStopClick(stopId)}
+      type="button"
+    />
   );
 }
 

@@ -79,7 +79,7 @@ export function groupPlatformStops(
 
   const groupsByKey = new Map<string, Stop[]>();
   for (const s of source) {
-    const key = s.parentStation ? `parent:${s.parentStation}` : `name:${s.name.toLowerCase()}`;
+    const key = stopGroupKey(s);
     const existing = groupsByKey.get(key);
     if (existing) existing.push(s);
     else groupsByKey.set(key, [s]);
@@ -151,4 +151,9 @@ export function mergeAndFilterRecents(
 /** Lowercase + strip diacritics so "crnomerec" matches "Črnomerec". */
 export function normalize(str: string): string {
   return str.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/** Platforms sharing this key are one station: same parent, or same name when GTFS gives none. */
+export function stopGroupKey(stop: Stop): string {
+  return stop.parentStation ? `parent:${stop.parentStation}` : `name:${stop.name.toLowerCase()}`;
 }
