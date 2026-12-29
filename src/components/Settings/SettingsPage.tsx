@@ -11,7 +11,6 @@ import {
   Info,
   Languages,
   Mail,
-  Map,
   MessageSquare,
   Moon,
   Shield,
@@ -39,8 +38,6 @@ import { FlatLanguageFlags } from '../Navigation/FlatLanguageFlags';
 import { RemindersSection } from './RemindersSection';
 import { ServiceAlertPushSection } from './ServiceAlertPushSection';
 
-// Map tile providers handled automatically via theme + detailedMap setting
-
 export function SettingsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -48,8 +45,6 @@ export function SettingsPage() {
   const setTheme = useSettingsStore((state) => state.setTheme);
   const sandboxVisible = useSettingsStore((state) => state.sandboxVisible);
   const setSandboxVisible = useSettingsStore((state) => state.setSandboxVisible);
-  const detailedMap = useSettingsStore((state) => state.detailedMap);
-  const setDetailedMap = useSettingsStore((state) => state.setDetailedMap);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
 
   const cacheVersion = useDataCacheStore((state) => state.version);
@@ -270,30 +265,6 @@ export function SettingsPage() {
                 />
                 <Moon className="w-4 h-4" />
               </label>
-            </div>
-          </div>
-        </div>
-
-        {/* Map Section */}
-        <div className="card bg-base-100 shadow-sm">
-          <div className="card-body">
-            <h2 className="card-title text-lg flex items-center gap-2">
-              <Map className="w-5 h-5" />
-              {t('settings.mapTitle')}
-            </h2>
-            <div className="space-y-3">
-              <p className="font-medium">{t('settings.detailedMap')}</p>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-base-content/70">{t('settings.detailedMapHint')}</p>
-                </div>
-                <input
-                  checked={detailedMap}
-                  className="toggle toggle-primary mt-1"
-                  onChange={(e) => setDetailedMap(e.target.checked)}
-                  type="checkbox"
-                />
-              </div>
             </div>
           </div>
         </div>

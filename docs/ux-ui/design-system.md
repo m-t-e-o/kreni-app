@@ -22,4 +22,4 @@ Google Analytics (`gtag.js`) is the only client-side analytics: `src/utils/analy
 
 ## Offline & PWA shell
 
-`vite-plugin-pwa` (Workbox) precaches the app shell in production. Runtime caching: `StaleWhileRevalidate` for `/data/*.json` (7-day expiry, 500-entry cap — see [[gtfs-zet]]/[[gtfs-train]] for what's being cached), `CacheFirst` for OSM/CARTO/CyclOSM map tiles (30-day expiry, 2000-entry cap each).
+`vite-plugin-pwa` (Workbox) precaches the app shell in production. Runtime caching: `StaleWhileRevalidate` for `/data/*.json` (7-day expiry, 500-entry cap — see [[gtfs-zet]]/[[gtfs-train]] for what's being cached), `CacheFirst` for CARTO/CyclOSM map tiles (30-day expiry, 600-entry cap each).

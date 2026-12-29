@@ -636,9 +636,6 @@ const en = {
       dataTitle: 'Data & cache',
       dataValid: 'Data valid',
       deleteAllData: 'Delete all data',
-      detailedMap: 'Detailed map',
-      detailedMapHint:
-        'Use a more detailed map style (Standard / HOT). Applies to light and dark theme.',
       developerTitle: 'Developer',
       disclaimerBody:
         'This app is an unofficial hobby project and is not affiliated with ZET, HŽ or the City of Zagreb. Data is shown as-is; we do not guarantee accuracy. Live data may be delayed. Use at your own risk.',
@@ -656,7 +653,6 @@ const en = {
       licenseTitle: 'Licence',
       mapAttributionLink: '© OpenStreetMap contributors',
       mapAttributionTitle: 'Map',
-      mapTitle: 'Map',
       privacyBody:
         'Kreni does not collect, store or share your GPS location. All location (GPS) processing happens only on your device.',
       privacyPolicyAction: 'Read policy',

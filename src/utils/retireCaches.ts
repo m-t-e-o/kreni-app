@@ -21,12 +21,16 @@
  * that cache filled with defaced images on a 30-day expiry. `BaseMap` now sends
  * a key, which changes the tile URL and orphans every one of those entries —
  * same situation as above, so the same fix.
+ *
+ * `map-tiles-osm-v2` held the OSM HOT tiles of the "Detailed map" setting, which
+ * no longer exists, so nothing reads or writes that cache any more.
  */
 const RETIRED_CACHES = [
   'map-tiles-osm',
   'map-tiles-carto',
   'map-tiles-cyclosm',
   'map-tiles-carto-v2',
+  'map-tiles-osm-v2',
 ];
 
 /**

@@ -635,9 +635,6 @@ const de = {
       dataTitle: 'Daten & Cache',
       dataValid: 'Daten gültig',
       deleteAllData: 'Alle Daten löschen',
-      detailedMap: 'Detaillierte Karte',
-      detailedMapHint:
-        'Detaillierter Kartenstil (Standard / HOT). Gilt für helles und dunkles Design.',
       developerTitle: 'Entwickler',
       disclaimerBody:
         'Diese App ist ein inoffizielles Hobbyprojekt und nicht mit ZET, HŽ oder der Stadt Zagreb verbunden. Daten werden „wie besehen“ angezeigt; keine Gewähr für Richtigkeit. Live-Daten können verzögert sein. Nutzung auf eigenes Risiko.',
@@ -655,7 +652,6 @@ const de = {
       licenseTitle: 'Lizenz',
       mapAttributionLink: '© OpenStreetMap-Mitwirkende',
       mapAttributionTitle: 'Karte',
-      mapTitle: 'Karte',
       privacyBody:
         'Kreni erfasst, speichert oder teilt Ihren GPS-Standort nicht. Die Standortverarbeitung (GPS) erfolgt ausschließlich auf Ihrem Gerät.',
       privacyPolicyAction: 'Richtlinie lesen',
