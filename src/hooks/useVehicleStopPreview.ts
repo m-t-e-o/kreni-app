@@ -11,16 +11,57 @@ import { formatDelay, formatMinutes, haversineMeters } from '../utils/format';
 import { VehicleStopStatus } from '../utils/realtime';
 import { computeVehicleStopProgress, getRouteVehicleStopPreview } from '../utils/vehicles';
 import { vehicleServiceState, type VehicleServiceState } from '../utils/vehicleServiceState';
+import { type TerminusPhase, vehicleTerminusPhase } from '../utils/vehicleTerminus';
 import { useStaticTripResolver } from './useStaticTripResolver';
 
 export interface VehicleStopPreview {
+  /** The vehicle is standing at the primary stop rather than heading for it. */
+  atStop: boolean;
   delayInfo: null | { positive: boolean; text: string };
   distanceMeters: null | number;
+  /**
+   * Identity of the primary stop within this trip. Stable while the vehicle
+   * heads for the same stop, so the timeline can tell "the same stop, updated"
+   * from "the itinerary moved on" and animate the latter.
+   */
+  primaryStopKey: null | string;
   primaryStopTime: null | string;
+  /**
+   * How far the vehicle is along the stretch from the previous stop to the
+   * primary one, 0–1. Null when that stretch is unknown (first stop, no
+   * timetable match).
+   */
+  segmentProgress: null | number;
   serviceState?: VehicleServiceState;
   stopDetail: string;
   stopLabel: string;
-  upcomingStops: { name: string; time: string }[];
+  /**
+   * Set when the vehicle is at, leaving or reaching an end of its trip — see
+   * `vehicleTerminusPhase`. Null on the open line and whenever the position
+   * cannot be vouched for.
+   */
+  terminus: null | VehicleTerminus;
+  upcomingStops: UpcomingStop[];
+}
+
+export interface VehicleTerminus {
+  /** Waiting phases: seconds to the scheduled departure, negative once overdue. */
+  departsInSeconds: null | number;
+  phase: TerminusPhase;
+  /** The end this is about: the trip's first stop while starting, its last while finishing. */
+  stopName: string;
+}
+
+/** Closer than this to the primary stop counts as standing at it (GPS jitter included). */
+const AT_STOP_METERS = 20;
+
+interface UpcomingStop {
+  /** The trip ends at this stop. */
+  final: boolean;
+  /** Identity within the trip — see `primaryStopKey`. */
+  key: string;
+  name: string;
+  time: string;
 }
 
 interface UseVehicleStopPreviewArgs {
@@ -63,6 +104,18 @@ export function useVehicleStopPreview({
   const timetableTripIds = useMemo(() => Object.keys(routeTimetable ?? {}), [routeTimetable]);
   const resolver = useStaticTripResolver(timetableTripIds, { dataDir });
 
+  // A terminal is every platform of one station; see `vehicleTerminusPhase`.
+  const platformsByStation = useMemo(() => {
+    const byStation = new Map<string, Stop[]>();
+    for (const stop of stopsById?.values() ?? []) {
+      if (!stop.parentStation) continue;
+      const platforms = byStation.get(stop.parentStation);
+      if (platforms) platforms.push(stop);
+      else byStation.set(stop.parentStation, [stop]);
+    }
+    return byStation;
+  }, [stopsById]);
+
   return useMemo(() => {
     if (!activeTripId || !stopsById) return null;
 
@@ -82,51 +135,7 @@ export function useVehicleStopPreview({
 
     const delaySeconds = clickedTripUpdate?.delay ?? clickedVehicle?.delay ?? null;
     const stopLabel = preview.labelKind != null ? t(`routeBar.${preview.labelKind}`) : '';
-    const stopDetail = preview.stopDetail ?? '';
-
-    // ── Primary stop time + upcoming stops ──────────────────────────────────
-    let primaryStopTime: null | string = null;
-    let upcomingStops: { name: string; time: string }[] = [];
-
-    if (preview.tripStops && preview.primaryIdx !== -1) {
-      const { primaryIdx, tripStops } = preview;
-      primaryStopTime = formatMinutes(tripStops[primaryIdx][2], delaySeconds ?? 0);
-      upcomingStops = tripStops
-        .slice(primaryIdx + 1, primaryIdx + 1 + upcomingCount)
-        .map(([stopId, , timeMinutes]) => ({
-          name: stopsById.get(stopId)?.name ?? stopId,
-          time: formatMinutes(timeMinutes, delaySeconds ?? 0),
-        }))
-        .filter((s) => s.name);
-    } else if (clickedTripUpdate?.stopTimeUpdates && clickedTripUpdate.stopTimeUpdates.length > 0) {
-      const updates = clickedTripUpdate.stopTimeUpdates;
-      const currentStopId = preview.currentStopId || preview.derivedNextStopId;
-      let startIndex = 0;
-      if (currentStopId) {
-        const idx = updates.findIndex((u) => u.stopId === currentStopId);
-        if (idx !== -1) startIndex = idx;
-      }
-
-      const formatPosix = (posix?: number) => {
-        if (!posix) return '—';
-        const d = new Date(posix * 1000);
-        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      };
-
-      const primaryUpdate = updates[startIndex];
-      const primaryTime = primaryUpdate
-        ? formatPosix(primaryUpdate.arrivalTime || primaryUpdate.departureTime)
-        : null;
-      primaryStopTime = primaryTime === '—' ? null : primaryTime;
-
-      upcomingStops = updates
-        .slice(startIndex + 1, startIndex + 1 + upcomingCount)
-        .map((u) => ({
-          name: stopsById.get(u.stopId)?.name ?? u.stopId,
-          time: formatPosix(u.arrivalTime || u.departureTime),
-        }))
-        .filter((s) => s.name);
-    }
+    let stopDetail = preview.stopDetail ?? '';
 
     const first = preview.tripStops?.[0];
     const origin = first ? stopsById.get(first[0]) : undefined;
@@ -145,23 +154,139 @@ export function useVehicleStopPreview({
       }
     }
     const startMs = first ? midnight.getTime() + first[2] * 60_000 : undefined;
-    const serviceState = clickedVehiclePos
+    const tripProgress =
+      coords.length > 1 ? computeVehicleStopProgress(previewLat, previewLon, coords) : undefined;
+    let serviceState = clickedVehiclePos
       ? vehicleServiceState({
           feedAgeSeconds: lastFeedUpdate == null ? undefined : (nowMs - lastFeedUpdate) / 1000,
           originDistance: origin
             ? haversineMeters(previewLat, previewLon, origin.lat, origin.lon)
             : undefined,
-          originProgress:
-            coords.length > 1
-              ? computeVehicleStopProgress(previewLat, previewLon, coords)
-              : undefined,
+          originProgress: tripProgress,
           speed: clickedVehiclePos.speed,
           startInSeconds: startMs === undefined ? undefined : (startMs - nowMs) / 1000,
           stationarySeconds: clickedVehiclePos.stationarySeconds,
         })
       : undefined;
+
+    // ── Ends of the trip ────────────────────────────────────────────────────
+    const tripStopCount = preview.tripStops?.length ?? 0;
+    let terminusPhase: null | TerminusPhase = null;
+    if (
+      clickedVehiclePos &&
+      tripProgress !== undefined &&
+      startMs !== undefined &&
+      lastMinutes !== undefined &&
+      coords.length === tripStopCount &&
+      serviceState !== 'stale' &&
+      serviceState !== 'pending'
+    ) {
+      const phase = vehicleTerminusPhase({
+        endInSeconds: (midnight.getTime() + lastMinutes * 60_000 - nowMs) / 1000,
+        lat: previewLat,
+        lon: previewLon,
+        platformsOf: (stop) =>
+          (stop.parentStation ? platformsByStation.get(stop.parentStation) : undefined) ?? [stop],
+        progress: tripProgress,
+        startInSeconds: (startMs - nowMs) / 1000,
+        stationarySeconds: clickedVehiclePos.stationarySeconds,
+        stops: coords,
+      });
+      if (phase === 'departed' || phase === 'finalApproach') {
+        // On the move: only worth saying while the position itself is trusted.
+        if (serviceState === 'approaching') terminusPhase = phase;
+      } else if (phase) {
+        // Standing at an end of the line is what a vehicle is meant to do there,
+        // so an unchanged position is no longer a warning sign.
+        terminusPhase = phase;
+        if (serviceState === 'stationary') serviceState = 'approaching';
+      }
+    }
+    const waitingToDepart = terminusPhase === 'boarding' || terminusPhase === 'layover';
+    const tripOver = terminusPhase === 'arrived' || terminusPhase === 'ended';
+
+    // ── Primary stop time + upcoming stops ──────────────────────────────────
+    let primaryStopKey: null | string = null;
+    let primaryStopTime: null | string = null;
+    let segmentProgress: null | number = null;
+    let standingAtPrimary = false;
+    let upcomingStops: UpcomingStop[] = [];
+
+    if (preview.tripStops && preview.primaryIdx !== -1) {
+      const { tripStops } = preview;
+      // GPS projection puts a vehicle waiting beside its first stop anywhere on
+      // the first stretch, and one past its last stop nowhere in particular.
+      const primaryIdx = waitingToDepart
+        ? 0
+        : tripOver || terminusPhase === 'finalApproach'
+          ? tripStops.length - 1
+          : preview.primaryIdx;
+      stopDetail = stopsById.get(tripStops[primaryIdx][0])?.name ?? stopDetail;
+      // Keyed by position in the trip, not stop id alone: a loop line calls at
+      // the same stop twice.
+      primaryStopKey = `${primaryIdx}:${tripStops[primaryIdx][0]}`;
+      primaryStopTime = formatMinutes(tripStops[primaryIdx][2], delaySeconds ?? 0);
+      upcomingStops = tripStops
+        .slice(primaryIdx + 1, primaryIdx + 1 + upcomingCount)
+        .map(([stopId, , timeMinutes], offset) => ({
+          final: primaryIdx + 1 + offset === tripStops.length - 1,
+          key: `${primaryIdx + 1 + offset}:${stopId}`,
+          name: stopsById.get(stopId)?.name ?? stopId,
+          time: formatMinutes(timeMinutes, delaySeconds ?? 0),
+        }))
+        .filter((s) => s.name);
+
+      const previousStop = primaryIdx > 0 ? stopsById.get(tripStops[primaryIdx - 1][0]) : undefined;
+      const primaryStop = stopsById.get(tripStops[primaryIdx][0]);
+      if (previousStop && primaryStop && clickedVehiclePos && !tripOver) {
+        const stretch = haversineMeters(
+          previousStop.lat,
+          previousStop.lon,
+          primaryStop.lat,
+          primaryStop.lon
+        );
+        const remaining = haversineMeters(previewLat, previewLon, primaryStop.lat, primaryStop.lon);
+        if (stretch > 1) segmentProgress = Math.min(1, Math.max(0, 1 - remaining / stretch));
+        standingAtPrimary = remaining < AT_STOP_METERS;
+      }
+    } else if (clickedTripUpdate?.stopTimeUpdates && clickedTripUpdate.stopTimeUpdates.length > 0) {
+      const updates = clickedTripUpdate.stopTimeUpdates;
+      const currentStopId = preview.currentStopId || preview.derivedNextStopId;
+      let startIndex = 0;
+      if (currentStopId) {
+        const idx = updates.findIndex((u) => u.stopId === currentStopId);
+        if (idx !== -1) startIndex = idx;
+      }
+
+      const formatPosix = (posix?: number) => {
+        if (!posix) return '—';
+        const d = new Date(posix * 1000);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      };
+
+      const primaryUpdate = updates[startIndex];
+      primaryStopKey = primaryUpdate ? `rt:${primaryUpdate.stopId}` : null;
+      const primaryTime = primaryUpdate
+        ? formatPosix(primaryUpdate.arrivalTime || primaryUpdate.departureTime)
+        : null;
+      primaryStopTime = primaryTime === '—' ? null : primaryTime;
+
+      upcomingStops = updates
+        .slice(startIndex + 1, startIndex + 1 + upcomingCount)
+        .map((u) => ({
+          final: false,
+          key: `rt:${u.stopId}`,
+          name: stopsById.get(u.stopId)?.name ?? u.stopId,
+          time: formatPosix(u.arrivalTime || u.departureTime),
+        }))
+        .filter((s) => s.name);
+    }
+
     const delayInfo =
-      delaySeconds !== null && (!serviceState || serviceState === 'approaching')
+      delaySeconds !== null &&
+      (!serviceState || serviceState === 'approaching') &&
+      !waitingToDepart &&
+      !tripOver
         ? formatDelay(delaySeconds, t)
         : null;
 
@@ -182,19 +307,43 @@ export function useVehicleStopPreview({
     })();
 
     const distanceMeters =
-      distanceTargetStop && previewLat && previewLon
+      distanceTargetStop && previewLat && previewLon && !waitingToDepart && !tripOver
         ? Math.round(
             haversineMeters(previewLat, previewLon, distanceTargetStop.lat, distanceTargetStop.lon)
           )
         : null;
 
+    const terminusStop =
+      terminusPhase && preview.tripStops
+        ? stopsById.get(
+            preview.tripStops[
+              waitingToDepart || terminusPhase === 'departed' ? 0 : preview.tripStops.length - 1
+            ][0]
+          )
+        : undefined;
+    const terminus: null | VehicleTerminus =
+      terminusPhase && terminusStop
+        ? {
+            departsInSeconds:
+              waitingToDepart && startMs !== undefined
+                ? Math.round((startMs - nowMs) / 1000)
+                : null,
+            phase: terminusPhase,
+            stopName: terminusStop.name,
+          }
+        : null;
+
     return {
+      atStop: preview.labelKind === 'atStop' || standingAtPrimary,
       delayInfo,
       distanceMeters,
+      primaryStopKey,
       primaryStopTime,
+      segmentProgress,
       serviceState,
       stopDetail,
       stopLabel,
+      terminus,
       upcomingStops,
     };
   }, [
@@ -204,6 +353,7 @@ export function useVehicleStopPreview({
     clickedTripUpdate,
     clickedVehicle,
     clickedVehiclePos,
+    platformsByStation,
     resolver,
     routeTimetable,
     stopsById,
