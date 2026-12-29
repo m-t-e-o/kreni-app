@@ -8,12 +8,14 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useNavigationStore } from '../stores/navigationStore';
 import {
   clearWatch,
   type GeoWatchId,
   isGeolocationAvailable,
+  isLocationDenied,
   watchPosition,
 } from '../utils/geolocation';
 
@@ -21,6 +23,8 @@ type GeolocationContextValue = {
   locateError: null | string;
   userLocation: null | { lat: number; lon: number };
 };
+
+type LocateError = 'denied' | 'unavailable' | 'unsupported';
 
 type LocateFirstFix = (lat: number, lon: number) => void;
 
@@ -30,11 +34,21 @@ const GeolocationContext = createContext<GeolocationContextValue | null>(null);
 const FirstFixCallbackRefContext =
   createContext<null | React.MutableRefObject<LocateFirstFix | null>>(null);
 
+/** Long enough to read what to do about it. */
+const ERROR_VISIBLE_MS = 8000;
+
 const MISSING_PROVIDER = 'useGeolocation must be used within GeolocationProvider.';
 
 export function GeolocationProvider({ children }: { children: ReactNode }) {
   const [userLocation, setUserLocation] = useState<GeolocationContextValue['userLocation']>(null);
-  const [locateError, setLocateError] = useState<null | string>(null);
+  const { t } = useTranslation();
+  const [locateError, setLocateError] = useState<LocateError | null>(null);
+
+  useEffect(() => {
+    if (!locateError) return;
+    const timer = setTimeout(() => setLocateError(null), ERROR_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [locateError]);
 
   const firstFixCallbackRef = useRef<LocateFirstFix | null>(null);
 
@@ -52,11 +66,16 @@ export function GeolocationProvider({ children }: { children: ReactNode }) {
 
   const handleLocateMe = useCallback(() => {
     if (!isGeolocationAvailable()) {
-      setLocateError('Geolokacija nije dostupna u ovom pregledniku.');
+      setLocateError('unsupported');
       return;
     }
 
     if (isTrackingRef.current) {
+      const { onLocateWhileTracking } = useNavigationStore.getState();
+      if (onLocateWhileTracking) {
+        onLocateWhileTracking();
+        return;
+      }
       setIsTracking(false);
       setUserLocation(null);
       const cancel = useNavigationStore.getState().cancelTracking;
@@ -76,8 +95,15 @@ export function GeolocationProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     let watchId: GeoWatchId | null = null;
 
+    const cancel = () => {
+      cancelled = true;
+      if (watchId !== null) clearWatch(watchId);
+    };
+    setCancelTracking(cancel);
+
     void watchPosition(
       (pos) => {
+        if (cancelled) return;
         const { latitude, longitude } = pos.coords;
         setUserLocation({ lat: latitude, lon: longitude });
         setLocatingStore(false);
@@ -89,23 +115,26 @@ export function GeolocationProvider({ children }: { children: ReactNode }) {
           firstPos = false;
         }
       },
-      () => {
-        setLocateError('Lokacija nije dostupna. Provjerite dozvole preglednika.');
+      (error) => {
+        if (cancelled) return;
+        const denied = isLocationDenied(error);
+        // A fix that goes missing later (tunnel, tall buildings) is not the end:
+        // keep the last position, the watch is still running.
+        if (!firstPos && !denied) return;
+        // Otherwise stop this watch, or the next tap would start a second one.
+        cancel();
+        setCancelTracking(null);
+        setLocateError(denied ? 'denied' : 'unavailable');
         setLocatingStore(false);
         setIsTracking(false);
-        setTimeout(() => setLocateError(null), 4000);
+        setUserLocation(null);
       },
-      { enableHighAccuracy: true, maximumAge: 30000, timeout: 8000 }
+      // A cold GPS between buildings often needs more than ten seconds.
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 }
     ).then((id) => {
       watchId = id;
       if (cancelled) clearWatch(id);
     });
-
-    const cancel = () => {
-      cancelled = true;
-      if (watchId !== null) clearWatch(watchId);
-    };
-    setCancelTracking(cancel);
   }, [setLocatingStore, setIsTracking, setCancelTracking, triggerLocate]);
 
   useEffect(() => {
@@ -125,7 +154,10 @@ export function GeolocationProvider({ children }: { children: ReactNode }) {
     return () => setLocateAction(null);
   }, [handleLocateMe, setLocateAction]);
 
-  const value: GeolocationContextValue = { locateError, userLocation };
+  const value: GeolocationContextValue = {
+    locateError: locateError && t(`geolocation.${locateError}`),
+    userLocation,
+  };
 
   return (
     <FirstFixCallbackRefContext.Provider value={firstFixCallbackRef}>

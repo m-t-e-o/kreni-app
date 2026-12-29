@@ -87,10 +87,12 @@ export function useMapPanTarget(deps: UseMapPanTargetDeps) {
     [selectStop, stopsById, addRecentStop, config.stopZoom, closeLegendAndDetails, setNearbyOpen]
   );
 
-  /** Same as handleSelectStop, for a stop picked from the nearby-stops list. */
+  /**
+   * Same as handleSelectStop, for a stop picked from the nearby-stops list. The
+   * list stays open underneath the stop, so closing the stop returns to it.
+   */
   const handleSelectStopFromNearby = useCallback(
     (stopId: string) => {
-      setNearbyOpen(false);
       closeLegendAndDetails();
       const stop = stopsById.get(stopId);
       selectStop(stopId);
@@ -99,7 +101,7 @@ export function useMapPanTarget(deps: UseMapPanTargetDeps) {
         setParentStationZoomTarget({ lat: stop.lat, lon: stop.lon, zoom: config.stopZoom });
       }
     },
-    [selectStop, stopsById, addRecentStop, config.stopZoom, closeLegendAndDetails, setNearbyOpen]
+    [selectStop, stopsById, addRecentStop, config.stopZoom, closeLegendAndDetails]
   );
 
   return {

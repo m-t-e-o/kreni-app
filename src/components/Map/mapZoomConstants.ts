@@ -23,18 +23,19 @@ const MAP_ZOOM_STATIC_LAYERS_MIN = MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD;
 export const MAP_ZOOM_CITY_STATIC_LAYERS_MIN = MAP_ZOOM_STATIC_LAYERS_MIN - 4;
 
 /**
- * All-vehicles layer: fully opaque at or above this zoom, fully hidden at or
- * below {@link MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD} — which is the layer's fade
- * floor, so there is no separate constant for it.
+ * Vehicles are grouped into counted bubbles ({@link VehicleClusterLayer}) at or
+ * below this zoom and drawn individually ({@link AllVehicleMarkers}) above it.
  *
- * Deliberately aligned with that threshold: the hint badge promises "zoom in to
- * show stops and individual vehicles", so individual icons must not already be on
- * screen while it is up. It is also what keeps the layer cheap — one zoom step out
- * roughly quadruples the viewport area, and with the whole fleet inside it the
- * marker count (and its per-poll DOM churn) is what makes low zoom levels stutter.
+ * One level further out than {@link MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD}: at
+ * zoom 15 vehicles are already individual while stops are still hidden, and the
+ * hint badge there promises only stops.
  *
- * Below this range the fleet is not gone, only aggregated: {@link VehicleClusterLayer}
- * renders it as counted bubbles, which is bounded by cluster count rather than
- * fleet size and so avoids the churn described above.
+ * Lowering this is not free — one zoom step out roughly quadruples the viewport
+ * area, and with the whole fleet inside it the marker count (and its per-poll DOM
+ * churn) is what makes low zoom levels stutter. Bubbles are bounded by cluster
+ * count rather than fleet size and so avoid that.
  */
-export const MAP_ZOOM_VEHICLES_FADE_MAX = MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD + 1;
+export const MAP_ZOOM_VEHICLES_CLUSTER_MAX = MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD - 1;
+
+/** All-vehicles layer: fully opaque at or above this zoom. */
+export const MAP_ZOOM_VEHICLES_FADE_MAX = MAP_ZOOM_VEHICLES_CLUSTER_MAX + 1;

@@ -23,7 +23,9 @@ import { getVehicleAnimationTicker, type VehicleAnimationTicker } from './vehicl
 export function useAnimatedVehiclePosition(
   markerRef: React.RefObject<LeafletMarker | null>,
   lat: number,
-  lon: number
+  lon: number,
+  /** Lets other layers find this marker's motion; see the ticker's `motionOf`. */
+  key?: string
 ): void {
   const map = useMap();
   const idRef = useRef<null | number>(null);
@@ -33,7 +35,7 @@ export function useAnimatedVehiclePosition(
   useEffect(() => {
     const ticker = getVehicleAnimationTicker(map);
     tickerRef.current = ticker;
-    idRef.current = ticker.register(markerRef, lat, lon);
+    idRef.current = ticker.register(markerRef, lat, lon, key);
     return () => {
       if (idRef.current !== null) ticker.unregister(idRef.current);
       idRef.current = null;
@@ -42,7 +44,7 @@ export function useAnimatedVehiclePosition(
     // Registration captures the initial position intentionally; subsequent
     // positions flow through the update effect below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, markerRef]);
+  }, [key, map, markerRef]);
 
   // Push each new GPS fix to the ticker, which starts/refreshes the ease.
   useEffect(() => {

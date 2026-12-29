@@ -270,10 +270,22 @@ const hr = {
         label: 'Zone',
       },
     },
+    favouritesModal: {
+      lines: 'Linije',
+      stops: 'Stanice',
+      title: 'Favoriti',
+    },
     feedbackPage: {
       iframeTitle: 'Povratne informacije',
       title: 'Povratne informacije',
       unconfigured: 'Obrazac za povratnu informacije još nije postavljen.',
+    },
+    geolocation: {
+      denied:
+        'Pristup lokaciji je blokiran. Dopusti ga u postavkama preglednika ili uređaja pa pokušaj ponovno.',
+      unavailable:
+        'Lokacija trenutačno nije dostupna. Provjeri je li GPS uključen pa pokušaj ponovno.',
+      unsupported: 'Ovaj preglednik ne podržava određivanje lokacije.',
     },
     gtfs: {
       initialError: 'Greška pri učitavanju podataka: {{message}}',
@@ -281,6 +293,7 @@ const hr = {
       loadingTrain: 'Učitavanje podataka o vlakovima...',
       loadingTransit: 'Učitavanje podataka...',
       trainNoLiveTracking: 'Live praćenje vlakova nije dostupno',
+      zoomForStops: 'Zumiraj za prikaz stanica',
       zoomForStopsAndVehicles: 'Zumiraj za prikaz stanica i pojedinačnih vozila',
     },
     map: {
@@ -298,14 +311,19 @@ const hr = {
       starSave: 'Spremi mjesto',
     },
     nearbyStops: {
-      collapsedHint: '{{count}} stanica u blizini — otvori popis',
       collapseList: 'Sakrij popis stanica',
-      distanceKm: '{{km}} km',
-      distanceMeters: '{{meters}} m',
-      empty: 'Nema stanica u blizini',
+      departuresError: 'Polasci se trenutačno ne mogu učitati',
+      empty: 'Nema stanica u krugu od {{km}} km',
       expandList: 'Prikaži popis stanica',
-      subtitle: 'Sortirano po udaljenosti od vaše lokacije',
+      favourite: 'Favorit',
+      morePlatforms_few: 'Još {{count}} platforme',
+      morePlatforms_one: 'Još {{count}} platforma',
+      morePlatforms_other: 'Još {{count}} platformi',
+      moreStops_few: 'Još {{count}} stanice u blizini',
+      moreStops_one: 'Još {{count}} stanica u blizini',
+      moreStops_other: 'Još {{count}} stanica u blizini',
       title: 'Obližnje stanice',
+      walk: '{{distance}} · {{minutes}} min hoda',
     },
     offline: {
       message: 'Bez veze ste — prikazujemo spremljene podatke.',
@@ -508,6 +526,7 @@ const hr = {
       oppositeTerminusNote: 'Još je na krajnoj postaji',
       positionUnknown: 'Položaj nepoznat',
       recentreVehicle: 'Natrag na vozilo',
+      showStopAria: 'Prikaži stanicu {{name}}',
       stationsLabel: 'Stanice',
       suspendedBanner: 'Ova linija ne prometuje do {{date}}',
       switchDirection: 'Promijeni smjer',

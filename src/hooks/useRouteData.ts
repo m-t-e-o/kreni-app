@@ -13,7 +13,10 @@ interface RouteData {
   activeTripsData: null | RouteActiveTripsData;
   orderedStops: Record<string, string[]>;
   routeStops: string[];
+  /** Shapes that represent the line on the map, one per direction. */
   shapes: Record<string, [number, number][]>;
+  /** Every shape of the route, including those only some of its trips follow. */
+  tripShapes: Record<string, [number, number][]>;
 }
 
 // Stable empty fallbacks: returning fresh `{}` / `[]` literals on every render
@@ -55,6 +58,7 @@ export function useRouteData(routeId: null | string, options: UseRouteDataOption
         orderedStops: stopsData.orderedStops || {},
         routeStops: stopsData.stops,
         shapes: filteredShapes,
+        tripShapes: shapes,
       };
 
       return routeData;
@@ -70,5 +74,6 @@ export function useRouteData(routeId: null | string, options: UseRouteDataOption
     orderedStops: query.data?.orderedStops ?? EMPTY_ORDERED_STOPS,
     routeStops: query.data?.routeStops ?? EMPTY_ROUTE_STOPS,
     shapes: query.data?.shapes ?? EMPTY_SHAPES,
+    tripShapes: query.data?.tripShapes ?? EMPTY_SHAPES,
   };
 }

@@ -9,14 +9,11 @@ import type { VehicleClusterMode } from './vehicleClusterIcon';
 
 import { useMapViewport } from '../../hooks/useMapBounds';
 import { MARKER_Z_VEHICLE } from './mapMarkerZIndex';
-import {
-  MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD,
-  MAP_ZOOM_VEHICLES_FADE_MAX,
-} from './mapZoomConstants';
+import { MAP_ZOOM_VEHICLES_CLUSTER_MAX, MAP_ZOOM_VEHICLES_FADE_MAX } from './mapZoomConstants';
 import { createVehicleClusterIcon } from './vehicleClusterIcon';
 
 /**
- * Clusters are only ever read at or below the hint threshold — above it
+ * Clusters are only ever read at or below this layer's threshold — above it
  * {@link AllVehicleMarkers} takes over with individual icons — so there is no
  * point building the tree past that zoom.
  *
@@ -29,7 +26,7 @@ import { createVehicleClusterIcon } from './vehicleClusterIcon';
  */
 const SUPERCLUSTER_OPTIONS = {
   extent: 512,
-  maxZoom: MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD,
+  maxZoom: MAP_ZOOM_VEHICLES_CLUSTER_MAX,
   minPoints: 2,
   minZoom: 0,
   /** Pixels (tile extent 512); higher = fewer, larger bubbles on screen. */
@@ -44,7 +41,7 @@ interface VehicleClusterLayerProps {
  * Low-zoom stand-in for the all-vehicles layer.
  *
  * `AllVehicleMarkers` fades to nothing at or below
- * {@link MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD}, which left the city-wide view
+ * {@link MAP_ZOOM_VEHICLES_CLUSTER_MAX}, which left the city-wide view
  * empty enough to read as a failed load. This renders the same fleet as a
  * handful of counted bubbles instead — vehicles only, no stops, since stop
  * density at that zoom is what the hidden-stops rule exists to avoid.
@@ -59,7 +56,7 @@ export const VehicleClusterLayer = memo(function VehicleClusterLayer({
   vehicles,
 }: VehicleClusterLayerProps) {
   const { zoom } = useMapViewport();
-  if (zoom > MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD) return null;
+  if (zoom > MAP_ZOOM_VEHICLES_CLUSTER_MAX) return null;
 
   return (
     <>

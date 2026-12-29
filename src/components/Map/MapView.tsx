@@ -6,7 +6,7 @@ import { memo } from 'react';
 
 import type { CongestionPoint } from '../../hooks/useCongestionData';
 import type { RoadClosure } from '../../hooks/useRoadClosures';
-import type { Route, Stop } from '../../utils/gtfs';
+import type { Route, RouteTimetable, Stop } from '../../utils/gtfs';
 import type { AllVehiclePosition, VehiclePosition } from '../../utils/vehicles';
 
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
@@ -20,6 +20,7 @@ import { RouteShape } from './RouteShape';
 import { RouteZoomController } from './RouteZoomController';
 import { SpiderfierProvider } from './SpiderfierContext';
 import { SpiderfierManager } from './SpiderfierManager';
+import { TrackedRouteAhead } from './TrackedRouteAhead';
 import { VehicleClusterLayer } from './VehicleClusterLayer';
 import { VehicleFollower } from './VehicleFollower';
 import { VehicleMarkers } from './VehicleMarkers';
@@ -62,6 +63,8 @@ interface MapViewProps {
   routeShapes: Record<string, [number, number][]>;
   routeShortName?: string;
   routeStops: string[];
+  /** Per-trip stop sequences of the selected route. */
+  routeTimetable?: null | RouteTimetable;
   routeType: null | number;
   selectedRouteId: null | string;
   /** Stop object for off-screen directional indicator */
@@ -70,6 +73,9 @@ interface MapViewProps {
   serviceId: null | string;
   /** Whether to show the congestion heatmap overlay */
   showCongestionHeatmap?: boolean;
+  stopsById?: Map<string, Stop>;
+  /** Trip the route panel is showing, followed by the camera or not: its way ahead is lit. */
+  trackedTripId?: null | string;
   userLocation?: null | { lat: number; lon: number };
   vehicles: VehiclePosition[];
   zoomTrigger?: number;
@@ -101,11 +107,14 @@ function MapViewImpl({
   routeShapes,
   routeShortName,
   routeStops,
+  routeTimetable,
   routeType,
   selectedRouteId,
   selectedStop,
   selectedStopId,
   showCongestionHeatmap = false,
+  stopsById,
+  trackedTripId,
   userLocation,
   vehicles,
   zoomTrigger,
@@ -176,6 +185,17 @@ function MapViewImpl({
               routeType={routeType}
               vehicles={vehicles}
             />
+            {/* After the markers: it reads the move they have just started. */}
+            {trackedTripId && stopsById && (
+              <TrackedRouteAhead
+                key={trackedTripId}
+                routeId={selectedRouteId}
+                routeTimetable={routeTimetable ?? null}
+                routeType={routeType}
+                stopsById={stopsById}
+                tripId={trackedTripId}
+              />
+            )}
           </>
         )}
 

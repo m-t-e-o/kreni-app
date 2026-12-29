@@ -11,6 +11,7 @@ interface FocusedVehicleCardProps {
   clickedVehicle?: null | VehiclePosition;
   clickedVehiclePos?: null | ParsedVehiclePosition;
   color: string;
+  onStopClick: (stopId: string) => void;
   routeTimetable?: null | RouteTimetable;
   stopsById?: Map<string, Stop>;
   timetableLoading?: boolean;
@@ -23,6 +24,7 @@ export function FocusedVehicleCard({
   clickedVehicle,
   clickedVehiclePos,
   color,
+  onStopClick,
   routeTimetable,
   stopsById,
   timetableLoading = false,
@@ -43,6 +45,7 @@ export function FocusedVehicleCard({
       <VehicleStopTimeline
         color={color}
         gpsActive={!!clickedVehiclePos}
+        onStopClick={onStopClick}
         preview={preview}
         timetableLoading={timetableLoading}
       />

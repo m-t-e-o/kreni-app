@@ -7,7 +7,7 @@
  */
 
 // `Route` is aliased: the bare name is the GTFS domain type everywhere else.
-import { LocateFixed, Route as RouteIcon, Search, Train, X } from 'lucide-react';
+import { LocateFixed, Route as RouteIcon, Search, Star, Train, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +19,7 @@ import type { ParsedServiceAlert } from '../utils/realtime';
 import { DebugPanel } from '../components/common/DebugPanel';
 import { DirectionsModal } from '../components/common/DirectionsModal';
 import { DisruptionsPanel } from '../components/common/disruptions/DisruptionsPanel';
+import { FavouritesModal } from '../components/common/FavouritesModal';
 import { NearbyStopsModal } from '../components/common/NearbyStopsModal';
 import { NightMoon } from '../components/common/NightMoon';
 import { OnboardingWizard } from '../components/common/OnboardingWizard';
@@ -29,7 +30,10 @@ import { SearchModal } from '../components/common/SearchModal';
 import { StopInfoBar } from '../components/common/StopInfoBar';
 import { StopModal } from '../components/common/StopModal';
 import { MapView } from '../components/Map/MapView';
-import { MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD } from '../components/Map/mapZoomConstants';
+import {
+  MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD,
+  MAP_ZOOM_VEHICLES_CLUSTER_MAX,
+} from '../components/Map/mapZoomConstants';
 import { GTFSModeProvider } from '../contexts/GTFSModeContext';
 import { useAlertIndexes } from '../hooks/useAlertIndexes';
 import { useAllVehiclePositions } from '../hooks/useAllVehiclePositions';
@@ -37,7 +41,9 @@ import { useCongestionData } from '../hooks/useCongestionData';
 import { useCurrentService } from '../hooks/useCurrentService';
 import { useGeolocation, useRegisterGeolocationFirstFix } from '../hooks/useGeolocation';
 import { useInitialData } from '../hooks/useInitialData';
+import { useLocateWhileTracking } from '../hooks/useLocateWhileTracking';
 import { useMapPanTarget } from '../hooks/useMapPanTarget';
+import { useNearbyList } from '../hooks/useNearbyList';
 import { useRealtimeData } from '../hooks/useRealtimeData';
 import { useRoadClosures } from '../hooks/useRoadClosures';
 import { useRouteData } from '../hooks/useRouteData';
@@ -51,6 +57,7 @@ import { useRealtimeStore } from '../stores/realtimeStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { trackEvent } from '../utils/analytics';
 import { getMockServiceAlerts } from '../utils/devMockServiceAlerts';
+import { resolveFavourites } from '../utils/favourites';
 import { isNightRoute } from '../utils/nightLines';
 import { routeBadgeColor } from '../utils/routeStyle';
 
@@ -66,6 +73,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
   // Modal states
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [directionsModalOpen, setDirectionsModalOpen] = useState(false);
+  const [favouritesOpen, setFavouritesOpen] = useState(false);
   const [routeViewLargeOpen, setRouteViewLargeOpen] = useState(false);
   const [stopModalOpen, setStopModalOpen] = useState(false);
   const [nearbyOpen, setNearbyOpen] = useState(false);
@@ -90,13 +98,6 @@ export function GTFSMode({ config }: GTFSModeProps) {
     toName: string;
   }>(null);
 
-  const setNearbyPanelOpen = useCallback((open: boolean) => {
-    setNearbyOpen(open);
-    if (!open) {
-      setNearbyStopsListExpanded(false);
-    }
-  }, []);
-
   const realtimePanelRef = useRef<RealtimeStatusPanelHandle>(null);
 
   /** Close the "tehnički detalji" popover when user performs other actions (stop click, location, etc.) */
@@ -115,9 +116,30 @@ export function GTFSMode({ config }: GTFSModeProps) {
     selectStop,
   } = useSelectionParams();
 
+  const { locateError, userLocation } = useGeolocation();
+
+  // A stop or line opened over the nearby stops hides them; what the user had
+  // unfolded there waits here for when it closes.
+  const nearbyUncovered = nearbyOpen && !selectedRouteId && !selectedStopId;
+  const nearbyList = useNearbyList(userLocation, nearbyUncovered);
+  const { reset: resetNearbyList } = nearbyList;
+
+  const setNearbyPanelOpen = useCallback(
+    (open: boolean) => {
+      setNearbyOpen(open);
+      if (!open) {
+        setNearbyStopsListExpanded(false);
+        resetNearbyList();
+      }
+    },
+    [resetNearbyList]
+  );
+
   const mapZoom = useSettingsStore((s) => s.mapZoom);
   const sandboxVisible = useSettingsStore((s) => s.sandboxVisible);
   const { addRecentRoute, addRecentStop } = useSettingsStore();
+  const favouriteRouteIds = useSettingsStore((s) => s.favouriteRouteIds);
+  const favouriteStopIds = useSettingsStore((s) => s.favouriteStopIds);
 
   const showCongestionHeatmap = false; // useSettingsStore((s) => s.showCongestionHeatmap);
 
@@ -131,6 +153,12 @@ export function GTFSMode({ config }: GTFSModeProps) {
     stops,
     stopsById,
   } = useInitialData({ dataDir: config.dataDir });
+
+  const favourites = useMemo(
+    () => resolveFavourites(favouriteRouteIds, favouriteStopIds, routesById, stopsById),
+    [favouriteRouteIds, favouriteStopIds, routesById, stopsById]
+  );
+  const closeFavourites = useCallback(() => setFavouritesOpen(false), []);
 
   // Separate parent stations and platform stops for zoom-based rendering.
   // Memoized so these keep a stable identity across renders (they only depend on
@@ -261,17 +289,18 @@ export function GTFSMode({ config }: GTFSModeProps) {
     : null;
 
   // Geolocation
-  const onLocateSuccess = useCallback(
-    (_lat: number, _lon: number) => {
-      clearStop();
-      closeLegendAndDetails();
-      setNearbyOpen(true);
-      setNearbyStopsListExpanded(false);
-    },
-    [clearStop, closeLegendAndDetails]
-  );
+  const openNearby = useCallback(() => {
+    clearStop();
+    closeLegendAndDetails();
+    setNearbyOpen(true);
+    setNearbyStopsListExpanded(false);
+    resetNearbyList();
+  }, [clearStop, closeLegendAndDetails, resetNearbyList]);
+  const onLocateSuccess = useCallback(() => {
+    // On a line, "my location" means "where am I along it": just move the map.
+    if (!selectedRouteId) openNearby();
+  }, [openNearby, selectedRouteId]);
   useRegisterGeolocationFirstFix(onLocateSuccess);
-  const { locateError, userLocation } = useGeolocation();
 
   const triggerLocate = useNavigationStore((s) => s.triggerLocate);
   const requestMapFlyTo = useNavigationStore((s) => s.requestMapFlyTo);
@@ -469,6 +498,16 @@ export function GTFSMode({ config }: GTFSModeProps) {
   const selectedRoute = selectedRouteId ? routesById.get(selectedRouteId) : null;
   const selectedStop = selectedStopId ? stopsById.get(selectedStopId) : null;
 
+  // The nearby stops lie underneath: a stop or line opened over them takes the
+  // same place on screen, and closing it brings them back.
+  const nearbyVisible = nearbyOpen && !!userLocation && !selectedRoute && !selectedStop;
+  useLocateWhileTracking({
+    hasLocation: !!userLocation,
+    lineOpen: !!selectedRoute,
+    nearbyVisible,
+    openNearby,
+  });
+
   // The vehicle the route panel is about: focus only counts on the route it
   // was made for, and only while that panel is what the user is looking at.
   // With a stop open instead, the camera belongs to the stop.
@@ -551,12 +590,15 @@ export function GTFSMode({ config }: GTFSModeProps) {
           routeShapes={shapes}
           routeShortName={selectedRoute?.shortName}
           routeStops={routeStops}
+          routeTimetable={routeTimetable}
           routeType={selectedRouteType}
           selectedRouteId={selectedRouteId}
           selectedStop={selectedStop && !stopModalOpen ? selectedStop : null}
           selectedStopId={selectedStopId}
           serviceId={serviceId}
           showCongestionHeatmap={config.hasRealtime && showCongestionHeatmap}
+          stopsById={stopsById}
+          trackedTripId={routePanelVisible ? focusedTripId : null}
           userLocation={userLocation}
           vehicles={vehicles}
           zoomTrigger={zoomToRouteTrigger}
@@ -606,12 +648,16 @@ export function GTFSMode({ config }: GTFSModeProps) {
           </div>
         )}
 
-        {/* Low-zoom hint when vehicles and stops are hidden (transit only) */}
+        {/* Low-zoom hint while stops are hidden, and further out vehicles grouped (transit only) */}
         {config.hasRealtime && mapZoom <= MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD && (
           <div className="absolute top-[calc(5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[1000]">
             <div className="badge badge-neutral gap-2 shadow text-xs sm:text-sm opacity-90 whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-amber-50 animate-ping" />
-              {t('gtfs.zoomForStopsAndVehicles')}
+              {t(
+                mapZoom <= MAP_ZOOM_VEHICLES_CLUSTER_MAX
+                  ? 'gtfs.zoomForStopsAndVehicles'
+                  : 'gtfs.zoomForStops'
+              )}
             </div>
           </div>
         )}
@@ -780,8 +826,8 @@ export function GTFSMode({ config }: GTFSModeProps) {
           )}
         </div>
 
-        {/* Floating plan journey button */}
-        <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-[calc(3.5rem+env(safe-area-inset-left))] sm:top-[max(1rem,env(safe-area-inset-top))] sm:left-[calc(5rem+env(safe-area-inset-left))] z-[1000]">
+        {/* Floating plan journey button, and favourites once something is starred */}
+        <div className="absolute flex gap-2 top-[max(0.5rem,env(safe-area-inset-top))] left-[calc(3.5rem+env(safe-area-inset-left))] sm:top-[max(1rem,env(safe-area-inset-top))] sm:left-[calc(5rem+env(safe-area-inset-left))] z-[1000]">
           <button
             aria-label={t('search.planJourney')}
             className="btn btn-circle btn-gps-inactive p-0 min-h-0 w-10 h-10 min-h-10 sm:w-14 sm:h-14 sm:min-h-14 shadow-2xl transition-all duration-300 ring-2 ring-white/5"
@@ -793,12 +839,28 @@ export function GTFSMode({ config }: GTFSModeProps) {
           >
             <RouteIcon className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
+          {favourites.count > 0 && (
+            <button
+              aria-label={t('favouritesModal.title')}
+              className="btn btn-circle btn-gps-inactive p-0 min-h-0 w-10 h-10 min-h-10 sm:w-14 sm:h-14 sm:min-h-14 shadow-2xl transition-all duration-300 ring-2 ring-white/5"
+              onClick={() => {
+                trackEvent('favourites_opened');
+                setFavouritesOpen(true);
+              }}
+              type="button"
+            >
+              <Star className="w-5 h-5 sm:w-6 sm:h-6" />
+            </button>
+          )}
         </div>
 
         {/* Locate error toast */}
         {locateError && (
           <div className="absolute top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[1300]">
-            <div className="alert alert-error py-2 px-4 shadow-lg text-xs max-w-72 text-center">
+            <div
+              className="alert alert-error py-2 px-4 shadow-lg text-xs w-72 text-center"
+              role="alert"
+            >
               <span>{locateError}</span>
             </div>
           </div>
@@ -842,6 +904,18 @@ export function GTFSMode({ config }: GTFSModeProps) {
           stops={stops}
           stopsById={stopsById}
         />
+
+        {/* Favourites Modal */}
+        {favouritesOpen && (
+          <FavouritesModal
+            favourites={favourites}
+            onClose={closeFavourites}
+            onSelectRoute={handleSelectRoute}
+            onSelectStop={handleSelectStop}
+            routesById={routesById}
+            stopsById={stopsById}
+          />
+        )}
 
         {/* Route Modal */}
         {selectedRoute && (
@@ -887,16 +961,16 @@ export function GTFSMode({ config }: GTFSModeProps) {
         )}
 
         {/* Nearby Stops Modal */}
-        {userLocation && (
+        {nearbyVisible && (
           <NearbyStopsModal
-            isOpen={nearbyOpen}
+            list={nearbyList}
             listExpanded={nearbyStopsListExpanded}
             onClose={() => setNearbyPanelOpen(false)}
             onListExpandedChange={setNearbyStopsListExpanded}
             onSelectStop={handleSelectStopFromNearby}
+            routesById={routesById}
             stops={platformStops}
-            userLat={userLocation.lat}
-            userLon={userLocation.lon}
+            stopsById={stopsById}
           />
         )}
 

@@ -1,77 +1,100 @@
 /**
- * Modal showing nearest stops to the user's current GPS location.
+ * The stops around the user, with what leaves from them next.
+ *
+ * Opens small, showing only the closest stop: that answers "what is coming
+ * here" without a tap and leaves the map in view. Expanding it lists the rest.
  */
 
-import type { TFunction } from 'i18next';
-
-import { ChevronDown, ChevronUp, MapPin, Navigation, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Navigation, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Stop } from '../../utils/gtfs';
+import type { NearbyList } from '../../hooks/useNearbyList';
+import type { Route, Stop } from '../../utils/gtfs';
 
+import { useGTFSMode } from '../../contexts/GTFSModeContext';
 import { useMapTopOverlay } from '../../hooks/useMapTopOverlay';
-import { findNearestStops } from '../../utils/gtfs';
-import { compassLabelForBearing } from '../../utils/localizedCompass';
+import { groupNearbyStops } from '../../utils/nearbyStops';
+import { NearbyStopGroup } from './NearbyStopGroup';
+
+const MAX_GROUPS = 12;
+/** Every listed stop downloads its timetable, so the far ones wait to be asked for. */
+const FIRST_GROUPS = 4;
+/** Departures count in whole minutes; no need to recompute every second. */
+const TICK_MS = 10_000;
 
 interface NearbyStopsModalProps {
-  isOpen: boolean;
+  /** Outlives this card, which unmounts while a stop is open over it. */
+  list: NearbyList;
   listExpanded: boolean;
   onClose: () => void;
   onListExpandedChange: (expanded: boolean) => void;
   onSelectStop: (stopId: string) => void;
+  routesById: Map<string, Route>;
   /** Platform stops only (locationType === 0) to search against */
   stops: Stop[];
-  userLat: number;
-  userLon: number;
+  stopsById: Map<string, Stop>;
 }
 
 export function NearbyStopsModal({
-  isOpen,
+  list,
   listExpanded,
   onClose,
   onListExpandedChange,
   onSelectStop,
+  routesById,
   stops,
-  userLat,
-  userLon,
+  stopsById,
 }: NearbyStopsModalProps) {
   const { t } = useTranslation();
+  const { nearbyRadiusKm } = useGTFSMode();
   // The map aims below this card, so it needs to know how tall it currently is.
   const cardRef = useMapTopOverlay();
+  const { openStations, position, recallScroll, rememberScroll, showAll } = list;
 
-  if (!isOpen) return null;
+  // Once, on opening: later changes of the list must not move it under the user.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const scrollRestoredRef = useRef(false);
+  useLayoutEffect(() => {
+    if (scrollRestoredRef.current || !scrollerRef.current) return;
+    scrollRestoredRef.current = true;
+    scrollerRef.current.scrollTop = recallScroll();
+  }, [recallScroll]);
 
-  // findNearestStops returns platform stops sorted by distance (km)
-  const nearby = findNearestStops(stops, userLat, userLon, 15);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => setNowMs(Date.now()), TICK_MS);
+    return () => clearInterval(interval);
+  }, []);
 
-  // Deduplicate by stop name — show unique named stops only (closest platform per name)
-  const seen = new Set<string>();
-  const unique = nearby.filter((s) => {
-    if (seen.has(s.name)) return false;
-    seen.add(s.name);
-    return true;
-  });
-
-  const listSlice = unique.slice(0, 12);
-  const stopCount = listSlice.length;
+  const groups = useMemo(
+    () =>
+      position
+        ? groupNearbyStops(stops, position, { limit: MAX_GROUPS, radiusKm: nearbyRadiusKm })
+        : [],
+    [stops, position, nearbyRadiusKm]
+  );
+  const visibleCount = !listExpanded ? 1 : showAll ? MAX_GROUPS : FIRST_GROUPS;
+  const visibleGroups = groups.slice(0, visibleCount);
+  const hiddenCount = groups.length - visibleGroups.length;
 
   return (
-    <div
-      className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-2 right-2 sm:top-[calc(5rem+env(safe-area-inset-top))] sm:left-4 sm:right-auto sm:w-auto sm:max-w-sm z-[1050]"
+    <section
+      aria-label={t('nearbyStops.title')}
+      className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-2 right-2 sm:top-[calc(5rem+env(safe-area-inset-top))] sm:left-4 sm:right-auto sm:w-96 z-[1050]"
+      data-testid="nearby-stops-panel"
       ref={cardRef}
     >
       {/* Compact card — top overlay on mobile, top-left card on desktop */}
       <div
-        className={`relative w-full bg-base-100 rounded-xl shadow-2xl flex flex-col overflow-hidden ${
-          listExpanded ? 'max-h-[35svh] sm:max-h-[50svh]' : ''
-        }`}
+        className="relative w-full bg-base-100 rounded-xl shadow-2xl flex flex-col overflow-hidden max-h-[50svh] sm:max-h-[70svh]"
         style={{ animation: 'modal-fade-in 0.18s ease-out' }}
       >
         {/* Header */}
-        <div className={`p-4 ${listExpanded ? 'border-b border-base-300' : ''}`}>
-          <div className="flex items-center gap-3">
-            <Navigation className="w-5 h-5 text-primary shrink-0" />
-            <h2 className="text-lg font-bold flex-1 min-w-0">{t('nearbyStops.title')}</h2>
+        <div className="flex items-center gap-2 pl-4 pr-2 py-1 border-b border-base-300 shrink-0">
+          <Navigation className="w-4 h-4 text-primary shrink-0" />
+          <h2 className="text-base font-bold flex-1 min-w-0 truncate">{t('nearbyStops.title')}</h2>
+          {groups.length > 1 && (
             <button
               aria-expanded={listExpanded}
               aria-label={
@@ -87,67 +110,56 @@ export function NearbyStopsModal({
                 <ChevronDown className="w-5 h-5" />
               )}
             </button>
-            <button
-              aria-label={t('common.close')}
-              className="btn btn-ghost btn-circle btn-sm min-h-[44px] min-w-[44px]"
-              onClick={onClose}
-              type="button"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-          <p className="text-xs text-base-content/60 mt-1 ml-8">
-            {listExpanded
-              ? t('nearbyStops.subtitle')
-              : stopCount === 0
-                ? t('nearbyStops.empty')
-                : t('nearbyStops.collapsedHint', { count: stopCount })}
-          </p>
+          )}
+          <button
+            aria-label={t('common.close')}
+            className="btn btn-ghost btn-circle btn-sm min-h-[44px] min-w-[44px]"
+            onClick={onClose}
+            type="button"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
-        {/* Stop list */}
-        {listExpanded && (
-          <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
-            {unique.length === 0 ? (
-              <div className="p-8 text-center text-base-content/50">{t('nearbyStops.empty')}</div>
-            ) : (
-              <div className="divide-y divide-base-300">
-                {listSlice.map((stop) => (
-                  <button
-                    className="w-full py-3 px-4 text-left hover:bg-base-200 active:bg-base-300 transition-colors min-h-[56px] flex items-center gap-3"
-                    key={stop.id}
-                    onClick={() => {
-                      onSelectStop(stop.id);
-                      onClose();
-                    }}
-                    type="button"
-                  >
-                    <MapPin className="w-4 h-4 text-base-content/40 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm truncate">{stop.name}</div>
-                      {stop.bearing !== undefined && (
-                        <div className="text-xs text-base-content/50">
-                          {t('search.headingTowards', {
-                            place: compassLabelForBearing(stop.bearing, t),
-                          })}
-                        </div>
-                      )}
-                    </div>
-                    <div className="text-sm font-semibold text-primary shrink-0">
-                      {formatDistanceKm(stop.distance, t)}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+        <div
+          className="flex-1 overflow-y-auto overscroll-contain min-h-0"
+          onScroll={(e) => rememberScroll(e.currentTarget.scrollTop)}
+          ref={scrollerRef}
+        >
+          {groups.length === 0 ? (
+            <p className="px-4 py-6 text-center text-sm text-base-content/60">
+              {t('nearbyStops.empty', { km: nearbyRadiusKm })}
+            </p>
+          ) : (
+            <ul className="divide-y divide-base-300">
+              {visibleGroups.map((group) => (
+                <NearbyStopGroup
+                  allPlatforms={openStations.includes(group.key)}
+                  departuresPerPlatform={listExpanded ? 2 : 1}
+                  group={group}
+                  key={group.key}
+                  nowMs={nowMs}
+                  onSelectStop={onSelectStop}
+                  onShowAllPlatforms={() => list.openStation(group.key)}
+                  routesById={routesById}
+                  showPlatformToggle={listExpanded}
+                  stopsById={stopsById}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {hiddenCount > 0 && (
+          <button
+            className="w-full min-h-[44px] shrink-0 border-t border-base-300 text-sm font-medium text-primary hover:bg-base-200 active:bg-base-300 transition-colors"
+            onClick={() => (listExpanded ? list.showAllStops() : onListExpandedChange(true))}
+            type="button"
+          >
+            {t('nearbyStops.moreStops', { count: hiddenCount })}
+          </button>
         )}
       </div>
-    </div>
+    </section>
   );
-}
-
-function formatDistanceKm(km: number, t: TFunction): string {
-  if (km < 1) return t('nearbyStops.distanceMeters', { meters: Math.round(km * 1000) });
-  return t('nearbyStops.distanceKm', { km: km.toFixed(1) });
 }

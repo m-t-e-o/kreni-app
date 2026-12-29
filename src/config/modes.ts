@@ -23,6 +23,8 @@ export interface GTFSModeConfig {
   loadingI18nKey: 'loadingTrain' | 'loadingTransit';
   /** Minimum zoom allowed on the map. Falls back to BaseMap default (11) when undefined. */
   minZoom?: number;
+  /** How far from the user a stop still counts as nearby. */
+  nearbyRadiusKm: number;
   /** Variant passed to <OnboardingWizard>. */
   onboardingVariant: 'train' | 'transit';
   /** Map zoom level used when flying to a single stop. */
@@ -38,6 +40,7 @@ export const TRANSIT_MODE: GTFSModeConfig = {
   hasRealtime: true,
   id: 'transit',
   loadingI18nKey: 'loadingTransit',
+  nearbyRadiusKm: 3,
   onboardingVariant: 'transit',
   stopZoom: 17,
   timetableLookaheadMinutes: 60,
@@ -52,6 +55,7 @@ export const TRAIN_MODE: GTFSModeConfig = {
   initialZoom: 9,
   loadingI18nKey: 'loadingTrain',
   minZoom: 7,
+  nearbyRadiusKm: 30,
   onboardingVariant: 'train',
   stopZoom: 15,
   timetableLookaheadMinutes: 300,

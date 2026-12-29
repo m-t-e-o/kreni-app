@@ -61,7 +61,7 @@ function SpiderfiedVehicleMarker({
   // setLatLng() on the Marker, leaving all position updates to the rAF loop.
   const [initPos] = useState<[number, number]>([vehicle.lat, vehicle.lon]);
   const markerRef = useRef<L.Marker | null>(null);
-  useAnimatedVehiclePosition(markerRef, vehicle.lat, vehicle.lon);
+  useAnimatedVehiclePosition(markerRef, vehicle.lat, vehicle.lon, vehicle.tripId);
 
   // Register with the spiderfier ONCE per trip; keep the entry's position current
   // in place via refs so a poll doesn't re-run this effect (see AllVehicleMarkers).

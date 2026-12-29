@@ -15,6 +15,8 @@ interface TerminalStopRowProps {
   dataDir: string;
   onSelect: (stop: Stop) => void;
   routesById: Map<string, Route>;
+  /** Lead with the stop's name, where no group heading above the row says it. */
+  showName?: boolean;
   stop: Stop;
   stopsById: Map<string, Stop>;
 }
@@ -23,6 +25,7 @@ export const TerminalStopRow = memo(function TerminalStopRow({
   dataDir,
   onSelect,
   routesById,
+  showName = false,
   stop,
   stopsById,
 }: TerminalStopRowProps) {
@@ -58,6 +61,7 @@ export const TerminalStopRow = memo(function TerminalStopRow({
           <Icon className="w-3.5 h-3.5" style={{ color }} />
         </div>
         <div className="min-w-0 flex-1">
+          {showName && <div className="text-sm font-medium">{stop.name}</div>}
           <div className="text-xs text-base-content/70">{heading}</div>
           {routesLoading ? (
             <div className="h-4 mt-1 w-28 rounded bg-base-300 animate-pulse" />

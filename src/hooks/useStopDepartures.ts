@@ -115,6 +115,9 @@ const PASSED_TRIP_MEMORY_MS = 30 * 60 * 1000;
 const passedTripMemory = new Map<string, number>();
 const PASSED_TRIP_MEMORY_MAX_ENTRIES = 500;
 
+/** Longest a board waits for trip details before it is shown without them. */
+const TRIP_METADATA_WAIT_MS = 2000;
+
 export function useStopDepartures(
   stopId: null | string,
   routesById: Map<string, Route>,
@@ -139,7 +142,7 @@ export function useStopDepartures(
   const vehiclePositions = useRealtimeStore((s) => s.vehiclePositions);
   const tripUpdates = useRealtimeStore((s) => s.tripUpdates);
   const lastFeedUpdate = useRealtimeStore((s) => s.lastUpdate);
-  const { calendar } = useInitialData({ dataDir });
+  const { calendar, loading: initialDataLoading } = useInitialData({ dataDir });
 
   // Reuse the compressed per-route index only for routes with GPS vehicles on
   // this board. A changing position must not refetch the same route's metadata.
@@ -152,10 +155,20 @@ export function useStopDepartures(
   ]
     .sort()
     .join(',');
+  // Trip metadata decides whether a GPS row is under way at all, so the board's
+  // first paint waits for it. Only the first: a vehicle on another route joining
+  // later must not take a board the user is reading back to a placeholder.
+  const boardKey = `${dataDir}|${stopId}`;
+  const [settledBoardKey, setSettledBoardKey] = useState<null | string>(null);
+  const hasTimetable = !!stopTimetable;
   useEffect(() => {
+    if (!hasTimetable) return;
+    if (!liveRouteKey) {
+      setSettledBoardKey(boardKey);
+      return;
+    }
     let cancelled = false;
-    setTripMetadata(new Map());
-    if (!liveRouteKey) return;
+    const timeout = setTimeout(() => setSettledBoardKey(boardKey), TRIP_METADATA_WAIT_MS);
     Promise.all(
       liveRouteKey.split(',').map(async (id) => {
         try {
@@ -166,12 +179,16 @@ export function useStopDepartures(
         }
       })
     ).then((entries) => {
-      if (!cancelled) setTripMetadata(new Map(entries.filter((entry) => entry !== null)));
+      if (cancelled) return;
+      clearTimeout(timeout);
+      setTripMetadata(new Map(entries.filter((entry) => entry !== null)));
+      setSettledBoardKey(boardKey);
     });
     return () => {
       cancelled = true;
+      clearTimeout(timeout);
     };
-  }, [dataDir, liveRouteKey]);
+  }, [boardKey, dataDir, hasTimetable, liveRouteKey]);
 
   // Secondary indexes for the service-prefix drift fallback. Built once per feed
   // poll rather than per trip — the departure loop runs over every trip at the
@@ -636,12 +653,18 @@ export function useStopDepartures(
     (d) => d.hasGps && !d.passedStop && d.serviceState === 'approaching'
   ).length;
 
+  // Without the calendar the board cannot tell today's trips from other service
+  // days' and would list them all for a moment.
+  const calendarPending = initialDataLoading && Object.keys(calendar).length === 0;
+  const metadataPending = !!liveRouteKey && settledBoardKey !== boardKey;
+
   return {
     departures,
     error,
     isAllTerminus,
     liveCount,
-    loading: loading || (!!stopId && !stopTimetable && !error),
+    loading:
+      loading || (!!stopId && !error && (!stopTimetable || calendarPending || metadataPending)),
   };
 }
 
