@@ -7,7 +7,7 @@
  */
 
 // `Route` is aliased: the bare name is the GTFS domain type everywhere else.
-import { Route as RouteIcon, Search, Train, X } from 'lucide-react';
+import { LocateFixed, Route as RouteIcon, Search, Train, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -210,7 +210,8 @@ export function GTFSMode({ config }: GTFSModeProps) {
     followedTripUpdate,
     followedVehicleParsedPos,
     followedVehiclePos,
-    handleFollowStart,
+    handleClearVehicleFocus,
+    handleResumeFollowing,
     handleStopFollowing,
     vehicleFocus,
     zoomToRouteTrigger,
@@ -301,8 +302,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
     df?: 'all' | DirectionFilter,
     tripId?: null | string,
     fromParentId?: null | string,
-    toParentId?: null | string,
-    follow: boolean = false
+    toParentId?: null | string
   ) => {
     let dir: DirectionFilter = df === 'A' || df === 'B' ? df : 'A';
 
@@ -321,7 +321,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
     setSearchModalOpen(false);
     closeLegendAndDetails();
     addRecentRoute(routeId);
-    if (tripId) focusVehicle(tripId, { follow, routeId });
+    if (tripId) focusVehicle(tripId, { routeId });
     setRouteViewLargeOpen(false);
     setStopModalOpen(false);
     if (fromParentId && toParentId) {
@@ -380,28 +380,18 @@ export function GTFSMode({ config }: GTFSModeProps) {
     setRouteViewLargeOpen(false);
   };
 
-  const handleRouteClickFromStop = (
-    routeId: string,
-    routeType: number,
-    tripId?: string,
-    lat?: null | number,
-    lon?: null | number
-  ) => {
+  /**
+   * A departure (or a bare route badge) tapped on a stop's board. A departure
+   * names a vehicle, and picking it follows it: the follow camera takes the map
+   * from here, so there is nothing to aim separately.
+   */
+  const handleRouteClickFromStop = (routeId: string, routeType: number, tripId?: string) => {
     if (tripId) {
       handleSelectRoute(routeId, routeType, undefined, tripId);
     } else {
       selectRoute(routeId);
       setStopModalOpen(false);
       setRouteViewLargeOpen(false);
-    }
-    if (lat != null && lon != null) {
-      const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-      setParentStationZoomTarget({
-        lat,
-        lon,
-        panOffsetY: isMobile ? -Math.round(window.innerHeight / 4) : 0,
-        zoom: 16,
-      });
     }
   };
 
@@ -472,15 +462,24 @@ export function GTFSMode({ config }: GTFSModeProps) {
     handleSelectRouteRef.current = handleSelectRoute;
   });
   const onVehicleClick = useCallback((routeId: string, routeType: number, tripId: string) => {
-    handleSelectRouteRef.current(routeId, routeType, undefined, tripId, undefined, undefined, true);
+    handleSelectRouteRef.current(routeId, routeType, undefined, tripId);
   }, []);
-  const onVehicleSelect = useCallback(
-    (tripId: string) => focusVehicle(tripId, { follow: true }),
-    [focusVehicle]
-  );
+  const onVehicleSelect = useCallback((tripId: string) => focusVehicle(tripId), [focusVehicle]);
 
   const selectedRoute = selectedRouteId ? routesById.get(selectedRouteId) : null;
   const selectedStop = selectedStopId ? stopsById.get(selectedStopId) : null;
+
+  // The vehicle the route panel is about: focus only counts on the route it
+  // was made for, and only while that panel is what the user is looking at.
+  // With a stop open instead, the camera belongs to the stop.
+  const routePanelVisible =
+    !!selectedRoute && !routeViewLargeOpen && !stopModalOpen && !selectedStopId;
+  const focusedTripId =
+    vehicleFocus && vehicleFocus.routeId === selectedRouteId ? vehicleFocus.tripId : null;
+  const isFollowing = !!focusedTripId && !!vehicleFocus?.isFollowing;
+  const followCameraActive = routePanelVisible && isFollowing && !!followedVehiclePos;
+  // Following was paused by a drag and the vehicle is still out there: offer the way back.
+  const canRecentre = routePanelVisible && !!focusedTripId && !isFollowing && !!followedVehiclePos;
   const selectedStopAlerts = selectedStop
     ? (alertsByStopId.get(selectedStop.id) ?? EMPTY_ALERTS)
     : EMPTY_ALERTS;
@@ -520,32 +519,19 @@ export function GTFSMode({ config }: GTFSModeProps) {
         <MapView
           alertStopIds={alertStopIds}
           allVehicles={selectedRouteId ? [] : allVehicles}
-          autoZoomToRoute={
-            !!selectedRouteId &&
-            !vehicleFocus?.isFollowing &&
-            !(vehicleFocus?.routeId === selectedRouteId && !!vehicleFocus.tripId)
-          }
+          // Frame the whole line unless a vehicle on it has the camera. A focused
+          // trip with no GPS fix yet has nothing to follow, so it gets the line too.
+          autoZoomToRoute={!!selectedRouteId && !(focusedTripId && followedVehiclePos)}
           congestionPoints={congestionPoints}
-          followedVehiclePos={followedVehiclePos}
+          followedTripId={followCameraActive ? focusedTripId : null}
+          followedVehiclePos={followCameraActive ? followedVehiclePos : null}
           highlightStopIds={activeHighlightStopIds}
-          locationPanOffsetY={
-            nearbyOpen &&
-            nearbyStopsListExpanded &&
-            typeof window !== 'undefined' &&
-            window.innerWidth < 640
-              ? -Math.round(window.innerHeight / 4)
-              : 0
-          }
           onFlyToStop={
             selectedStop
               ? () =>
                   setParentStationZoomTarget({
                     lat: selectedStop.lat,
                     lon: selectedStop.lon,
-                    panOffsetY:
-                      typeof window !== 'undefined' && window.innerWidth < 640
-                        ? -Math.round(window.innerHeight / 4)
-                        : 0,
                     zoom: config.stopZoom,
                   })
               : undefined
@@ -560,22 +546,6 @@ export function GTFSMode({ config }: GTFSModeProps) {
           parentStations={parentStations}
           parentStationZoomTarget={parentStationZoomTarget}
           platformStops={platformStops}
-          previewVehiclePos={
-            vehicleFocus?.routeId === selectedRouteId &&
-            !vehicleFocus.isFollowing &&
-            vehicleFocus.tripId &&
-            vehiclePositions.get(vehicleFocus.tripId)
-              ? {
-                  lat: vehiclePositions.get(vehicleFocus.tripId)!.latitude,
-                  lon: vehiclePositions.get(vehicleFocus.tripId)!.longitude,
-                }
-              : null
-          }
-          previewVehicleTripId={
-            vehicleFocus?.routeId === selectedRouteId && !vehicleFocus.isFollowing
-              ? vehicleFocus.tripId
-              : null
-          }
           roadClosures={isTransit ? roadClosures : undefined}
           routesById={routesById}
           routeShapes={shapes}
@@ -588,11 +558,6 @@ export function GTFSMode({ config }: GTFSModeProps) {
           serviceId={serviceId}
           showCongestionHeatmap={config.hasRealtime && showCongestionHeatmap}
           userLocation={userLocation}
-          vehicleFollowOffsetY={
-            !!vehicleFocus?.isFollowing && typeof window !== 'undefined' && window.innerWidth < 640
-              ? -Math.round(window.innerHeight / 4)
-              : 0
-          }
           vehicles={vehicles}
           zoomTrigger={zoomToRouteTrigger}
         />
@@ -688,27 +653,11 @@ export function GTFSMode({ config }: GTFSModeProps) {
 
         {/* Route Info Bar */}
         {selectedRoute &&
-          !routeViewLargeOpen &&
-          !stopModalOpen &&
-          !selectedStopId &&
+          routePanelVisible &&
           (() => {
-            const isFollowing =
-              (vehicleFocus?.routeId === selectedRouteId && vehicleFocus?.isFollowing) ?? false;
-            const activeTripId =
-              vehicleFocus?.routeId === selectedRouteId ? (vehicleFocus?.tripId ?? null) : null;
-            const activeVehicle = activeTripId
-              ? (vehicles.find((v) => v.tripId === activeTripId) ?? null)
+            const activeVehicle = focusedTripId
+              ? (vehicles.find((v) => v.tripId === focusedTripId) ?? null)
               : null;
-            const activeVehiclePos = isFollowing
-              ? followedVehicleParsedPos
-              : activeTripId
-                ? (vehiclePositions.get(activeTripId) ?? null)
-                : null;
-            const activeTripUpdate = isFollowing
-              ? followedTripUpdate
-              : activeTripId
-                ? (tripUpdates.get(activeTripId) ?? null)
-                : null;
             const journeyDirectionKey = journeyContext
               ? directionFilter === 'B'
                 ? '1'
@@ -717,11 +666,10 @@ export function GTFSMode({ config }: GTFSModeProps) {
 
             return (
               <RouteVehiclePanel
-                activeTripId={activeTripId}
-                clickedTripUpdate={activeTripUpdate}
+                activeTripId={focusedTripId}
+                clickedTripUpdate={focusedTripId ? followedTripUpdate : null}
                 clickedVehicle={activeVehicle}
-                clickedVehiclePos={activeVehiclePos}
-                isFollowing={isFollowing}
+                clickedVehiclePos={focusedTripId ? followedVehicleParsedPos : null}
                 journeyDirectionKey={journeyDirectionKey}
                 journeyFromParentId={journeyContext?.fromParentId ?? null}
                 journeyToParentId={journeyContext?.toParentId ?? null}
@@ -729,9 +677,8 @@ export function GTFSMode({ config }: GTFSModeProps) {
                 onBackToJourney={journeyContext ? handleBackToJourney : undefined}
                 onClose={handleClearRoute}
                 onExpand={handleExpandRoute}
-                onFollowStart={handleFollowStart}
+                onShowLine={handleClearVehicleFocus}
                 onStopClick={handleStopClickFromRoute}
-                onStopFollowing={handleStopFollowing}
                 onVehicleClick={handleVehicleClickFromRoute}
                 orderedStops={orderedStops}
                 route={selectedRoute}
@@ -744,6 +691,21 @@ export function GTFSMode({ config }: GTFSModeProps) {
               />
             );
           })()}
+
+        {/* Re-centre on the followed vehicle after a drag paused following.
+            Bottom-left: the disruptions chip and the map attribution own the right. */}
+        {canRecentre && (
+          <div className="absolute bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] left-[max(1rem,env(safe-area-inset-left))] z-[1100]">
+            <button
+              className="btn btn-primary btn-sm rounded-full gap-1.5 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200"
+              onClick={handleResumeFollowing}
+              type="button"
+            >
+              <LocateFixed className="w-4 h-4" />
+              {t('routeBar.recentreVehicle')}
+            </button>
+          </div>
+        )}
 
         {/* Stop Info Bar */}
         {selectedStop && !stopModalOpen && (

@@ -6,6 +6,8 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-lea
 
 import { useNavigationStore } from '../../stores/navigationStore';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { claimCamera, flyToVisible } from './mapCamera';
+import { MapOverlayAnchor } from './MapOverlayAnchor';
 import { MAP_LEAFLET_MAX_ZOOM } from './mapZoomConstants';
 
 const CYCLOSM_ATTRIBUTION =
@@ -82,17 +84,10 @@ interface BaseMapProps extends MapContainerProps {
   children?: React.ReactNode;
   /** When true, use CyclOSM full bike map tiles instead of theme-based CARTO/OSM basemap */
   cyclosmBasemap?: boolean;
-  locationPanOffsetY?: number;
   userLocation?: null | { lat: number; lon: number };
 }
 
-export function BaseMap({
-  children,
-  cyclosmBasemap,
-  locationPanOffsetY = 0,
-  userLocation,
-  ...mapProps
-}: BaseMapProps) {
+export function BaseMap({ children, cyclosmBasemap, userLocation, ...mapProps }: BaseMapProps) {
   const theme = useSettingsStore((state) => state.theme);
   const detailedMap = useSettingsStore((state) => state.detailedMap);
   const mapCenter = useSettingsStore((state) => state.mapCenter);
@@ -163,7 +158,8 @@ export function BaseMap({
         />
       )}
 
-      <MapLocater panOffsetY={locationPanOffsetY} userLocation={userLocation} />
+      <MapLocater userLocation={userLocation} />
+      <MapOverlayAnchor />
       <MapFlyToDispatcher />
       <MapPulseRing />
       <MapTestRef />
@@ -174,20 +170,8 @@ export function BaseMap({
   );
 }
 
-function MapLocater({
-  panOffsetY = 0,
-  userLocation,
-}: {
-  panOffsetY?: number;
-  userLocation?: null | { lat: number; lon: number };
-}) {
+function MapLocater({ userLocation }: { userLocation?: null | { lat: number; lon: number } }) {
   const map = useMap();
-  // Keep panOffsetY in a ref so changes to it don't re-trigger the fly.
-  const panOffsetYRef = useRef(panOffsetY);
-  // Sync the ref after every render (outside of render body to satisfy lint).
-  useEffect(() => {
-    panOffsetYRef.current = panOffsetY;
-  });
 
   const locateTrigger = useNavigationStore((s) => s.locateTrigger);
   /** `triggerLocate()` runs in the same sync turn as `setUserLocation`; React may not
@@ -206,19 +190,11 @@ function MapLocater({
     if (!userLocation || !pendingLocateFlyRef.current) return;
     pendingLocateFlyRef.current = false;
 
-    const zoom = 16;
-    const offsetY = panOffsetYRef.current;
-    if (offsetY !== 0) {
-      // Pre-shift the fly target so the location marker lands in the
-      // upper centre once the bottom sheet is visible — single animation.
-      const point = map.project([userLocation.lat, userLocation.lon], zoom);
-      const adjusted = map.unproject(L.point(point.x, point.y + offsetY), zoom);
-      map.flyTo(adjusted, zoom, { duration: 1.5 });
-    } else {
-      map.flyTo([userLocation.lat, userLocation.lon], zoom, { duration: 1.5 });
-    }
-    // `locateTrigger` in deps so a later trigger (e.g. expand list on mobile) re-flies;
-    // panOffsetY is read via ref at fly time.
+    // Lands in the middle of the map left visible below the nearby-stops card,
+    // and stays there if the card is still opening or expanding.
+    claimCamera(map);
+    flyToVisible(map, [userLocation.lat, userLocation.lon], 16, { duration: 1.5 });
+    // `locateTrigger` in deps so a later trigger (e.g. expand list on mobile) re-flies.
   }, [userLocation, map, locateTrigger]);
   return null;
 }
@@ -238,6 +214,7 @@ function MapFlyToDispatcher() {
     lastHandledIdRef.current = mapFlyToRequestId;
     useNavigationStore.setState({ mapFlyToPending: null });
     const z = Math.min(pending.zoom ?? MAP_FLY_TO_DEFAULT_ZOOM, map.getMaxZoom());
+    claimCamera(map);
     map.flyTo([pending.lat, pending.lng], z, { duration: 1.15, easeLinearity: 0.25 });
   }, [map, mapFlyToRequestId]);
 

@@ -10,6 +10,7 @@ import type { Route, Stop } from '../../utils/gtfs';
 import type { ParsedServiceAlert } from '../../utils/realtime';
 
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
+import { useMapTopOverlay } from '../../hooks/useMapTopOverlay';
 import { useSiblingPlatformRoutes } from '../../hooks/useSiblingPlatformRoutes';
 import { useStopDepartures } from '../../hooks/useStopDepartures';
 import { useStopRoutes } from '../../hooks/useStopRoutes';
@@ -65,6 +66,8 @@ export function StopInfoBar({
   const isFav = favouriteStopIds.includes(stop.id);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [routesExpanded, setRoutesExpanded] = useState(false);
+  // The map aims below this bar, so it needs to know how tall it currently is.
+  const barRef = useMapTopOverlay();
 
   const ROUTES_COLLAPSED_MAX = 3;
 
@@ -179,6 +182,7 @@ export function StopInfoBar({
           : 'top-[calc(4rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] sm:max-h-[calc(100dvh-6rem-env(safe-area-inset-top))]'
       }`}
       data-testid="stop-info-panel"
+      ref={barRef}
       style={{ animation: 'modal-fade-in 0.2s ease-out' }}
     >
       <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain p-4">

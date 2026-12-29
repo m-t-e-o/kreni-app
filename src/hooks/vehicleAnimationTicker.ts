@@ -8,7 +8,7 @@
  * it starts (reprojected only when the map zoom changes), so per-frame work is
  * cheap arithmetic + one transform write. Motion is identical to before: linear
  * interpolation from the marker's current on-screen position to the new GPS fix
- * over EASE_MS, never extrapolating past a known fix.
+ * over VEHICLE_EASE_MS, never extrapolating past a known fix.
  *
  * One ticker instance per Leaflet map, cached in a WeakMap.
  */
@@ -19,12 +19,17 @@ import { REALTIME_POLL_INTERVAL } from '../config';
 
 // Ease over slightly less than the poll interval so the marker arrives at the
 // GPS fix just before the next one comes in, keeping motion continuous.
-const EASE_MS = REALTIME_POLL_INTERVAL * 0.9;
+// Exported so the follow camera can glide in step with the marker it tracks.
+export const VEHICLE_EASE_MS = REALTIME_POLL_INTERVAL * 0.9;
 
 // Below this zoom, a vehicle's per-poll movement is only a pixel or two on
 // screen, so easing it is per-frame work for motion nobody can perceive — and
 // at these zooms the whole fleet (100s of markers) is visible. Snap instead.
-const ANIMATE_MIN_ZOOM = 15;
+export const VEHICLE_ANIMATE_MIN_ZOOM = 15;
+
+// A fix arriving after a longer gap than this (a backgrounded tab, a dropped
+// poll) is too far from the last one to ease to: snap instead.
+export const VEHICLE_SNAP_GAP_MS = REALTIME_POLL_INTERVAL * 2.5;
 
 interface AnimEntry {
   animPos: Vec2;
@@ -57,6 +62,34 @@ class VehicleAnimationTicker {
 
   constructor(map: LeafletMap) {
     this.map = map;
+  }
+
+  /**
+   * Where the marker currently easing towards the fix at (`lat`, `lon`) will
+   * be `afterMs` from now, and how much of its ease is left at that point.
+   * Null when no marker is in flight to that fix (or it lands before then).
+   *
+   * Lets a camera that joins mid-ease meet the marker where it will be, rather
+   * than at the fix it has not reached yet.
+   */
+  easeTowards(
+    lat: number,
+    lon: number,
+    afterMs: number
+  ): null | { lat: number; lon: number; remainingMs: number } {
+    const at = performance.now() + afterMs;
+    for (const e of this.entries.values()) {
+      const ease = e.ease;
+      if (!ease || ease.to.lat !== lat || ease.to.lon !== lon) continue;
+      const t = (at - ease.startTime) / VEHICLE_EASE_MS;
+      if (t >= 1) return null;
+      return {
+        lat: ease.from.lat + (ease.to.lat - ease.from.lat) * t,
+        lon: ease.from.lon + (ease.to.lon - ease.from.lon) * t,
+        remainingMs: ease.startTime + VEHICLE_EASE_MS - at,
+      };
+    }
+    return null;
   }
 
   register(markerRef: React.RefObject<LeafletMarker | null>, lat: number, lon: number): number {
@@ -100,10 +133,10 @@ class VehicleAnimationTicker {
     const marker = e.markerRef.current;
 
     // Snap instantly (no ease) when a large gap has passed, or when zoomed out
-    // far enough that per-fix motion is sub-pixel (see ANIMATE_MIN_ZOOM).
+    // far enough that per-fix motion is sub-pixel (see VEHICLE_ANIMATE_MIN_ZOOM).
     if (
-      timeSinceLastUpdate > REALTIME_POLL_INTERVAL * 2.5 ||
-      this.map.getZoom() < ANIMATE_MIN_ZOOM
+      timeSinceLastUpdate > VEHICLE_SNAP_GAP_MS ||
+      this.map.getZoom() < VEHICLE_ANIMATE_MIN_ZOOM
     ) {
       e.animPos = { lat, lon };
       if (marker) {
@@ -155,7 +188,7 @@ class VehicleAnimationTicker {
         continue;
       }
 
-      const t = Math.min(1, (now - ease.startTime) / EASE_MS);
+      const t = Math.min(1, (now - ease.startTime) / VEHICLE_EASE_MS);
 
       // Reproject endpoints only if the zoom changed since this ease last ran.
       if (zoom !== ease.projZoom) {

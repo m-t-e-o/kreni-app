@@ -16,7 +16,6 @@ import { CongestionHeatmap } from './CongestionHeatmap';
 import { RoadClosures } from './modes/driving/RoadClosures';
 import { OffScreenStopIndicator } from './OffScreenStopIndicator';
 import { ParentStationZoomController } from './ParentStationZoomController';
-import { PreviewVehicleZoomController } from './PreviewVehicleZoomController';
 import { RouteShape } from './RouteShape';
 import { RouteZoomController } from './RouteZoomController';
 import { SpiderfierProvider } from './SpiderfierContext';
@@ -39,10 +38,11 @@ interface MapViewProps {
   autoZoomToRoute?: boolean;
   /** Live congestion data points to render */
   congestionPoints?: CongestionPoint[];
+  /** Trip of the followed vehicle; with `followedVehiclePos`, enables the follow camera. */
+  followedTripId?: null | string;
   /** GPS position of the currently followed vehicle (enables auto-pan) */
   followedVehiclePos?: null | { lat: number; lon: number };
   highlightStopIds?: string[];
-  locationPanOffsetY?: number;
   onFlyToStop?: () => void;
   /** Called when user drags the map while following — parent should clear follow state */
   onFollowDisengage?: () => void;
@@ -54,10 +54,8 @@ interface MapViewProps {
   orderedStops?: Record<string, string[]>;
   parentChildCounts: Map<string, number>;
   parentStations: Stop[];
-  parentStationZoomTarget: null | { lat: number; lon: number; panOffsetY?: number; zoom?: number };
+  parentStationZoomTarget: null | { lat: number; lon: number; zoom?: number };
   platformStops: Stop[];
-  previewVehiclePos?: null | { lat: number; lon: number };
-  previewVehicleTripId?: null | string;
   /** Road-closure overlay (transit view). Omitted/undefined when not applicable. */
   roadClosures?: RoadClosure[];
   routesById: Map<string, Route>;
@@ -73,8 +71,6 @@ interface MapViewProps {
   /** Whether to show the congestion heatmap overlay */
   showCongestionHeatmap?: boolean;
   userLocation?: null | { lat: number; lon: number };
-  /** Pixel offset for vehicle follow pan — negative shifts vehicle lower on screen (mobile) */
-  vehicleFollowOffsetY?: number;
   vehicles: VehiclePosition[];
   zoomTrigger?: number;
 }
@@ -84,9 +80,9 @@ function MapViewImpl({
   allVehicles = [],
   autoZoomToRoute = false,
   congestionPoints = [],
+  followedTripId,
   followedVehiclePos,
   highlightStopIds,
-  locationPanOffsetY = 0,
   onFlyToStop,
   onFollowDisengage,
   onStopClick,
@@ -100,8 +96,6 @@ function MapViewImpl({
   // but is not consumed by the map component directly
   parentStationZoomTarget,
   platformStops,
-  previewVehiclePos,
-  previewVehicleTripId,
   roadClosures,
   routesById,
   routeShapes,
@@ -113,7 +107,6 @@ function MapViewImpl({
   selectedStopId,
   showCongestionHeatmap = false,
   userLocation,
-  vehicleFollowOffsetY = 0,
   vehicles,
   zoomTrigger,
 }: MapViewProps) {
@@ -122,7 +115,6 @@ function MapViewImpl({
   return (
     <SpiderfierProvider>
       <BaseMap
-        locationPanOffsetY={locationPanOffsetY}
         userLocation={userLocation}
         {...(initialZoom !== undefined ? { zoom: initialZoom } : {})}
         {...(minZoom !== undefined ? { minZoom } : {})}
@@ -131,7 +123,6 @@ function MapViewImpl({
 
         <ParentStationZoomController
           onZoomComplete={onZoomComplete}
-          panOffsetY={parentStationZoomTarget?.panOffsetY ?? 0}
           zoomTarget={parentStationZoomTarget}
         />
 
@@ -143,8 +134,6 @@ function MapViewImpl({
             zoomTrigger={zoomTrigger}
           />
         )}
-
-        <PreviewVehicleZoomController position={previewVehiclePos} tripId={previewVehicleTripId} />
 
         {selectedStop && onFlyToStop && (
           <OffScreenStopIndicator onFlyTo={onFlyToStop} stop={selectedStop} />
@@ -190,11 +179,11 @@ function MapViewImpl({
           </>
         )}
 
-        {followedVehiclePos && onFollowDisengage && (
+        {followedTripId && followedVehiclePos && onFollowDisengage && (
           <VehicleFollower
             onDisengage={onFollowDisengage}
-            panOffsetY={vehicleFollowOffsetY}
             position={followedVehiclePos}
+            tripId={followedTripId}
           />
         )}
       </BaseMap>

@@ -15,6 +15,14 @@ import {
   useState,
 } from 'react';
 
+import { holdInView } from './mapCamera';
+
+/**
+ * Tapping a marker opens its bar over the top of the map, but only after this
+ * pan has started — so aim below where the bar is going to be.
+ */
+const ANTICIPATE_PANEL = { anticipatePanel: true };
+
 // ── Public types ─────────────────────────────────────────────────────────────
 
 export interface SpiderfierEntry {
@@ -151,17 +159,10 @@ export function SpiderfierProvider({ children }: { children: ReactNode }) {
         // Large cluster – zoom in instead of spiderfying
         if (nearby.length > MAX_SPIDER_FAN) {
           const targetZoom = map.getZoom() + 1;
-          const offsetPx =
-            typeof window !== 'undefined' && window.innerWidth < 640
-              ? -Math.round(window.innerHeight / 4)
-              : 0;
-          if (offsetPx !== 0) {
-            const pt = map.project([clicked.lat, clicked.lon] as [number, number], targetZoom);
-            const adjusted = map.unproject(L.point(pt.x, pt.y + offsetPx), targetZoom);
-            map.setView(adjusted, targetZoom);
-          } else {
-            map.setView([clicked.lat, clicked.lon], targetZoom);
-          }
+          map.setView(
+            holdInView(map, [clicked.lat, clicked.lon], targetZoom, ANTICIPATE_PANEL),
+            targetZoom
+          );
           return;
         }
 
@@ -236,19 +237,11 @@ function circlePositions(count: number, center: L.Point, map: L.Map): L.LatLng[]
 // ── Provider ──────────────────────────────────────────────────────────────────
 
 /**
- * Compute the pan target for [lat, lon], shifting downward on mobile so the
- * selected stop marker ends up in the lower half of the viewport — below the
- * StopInfoBar that appears at the top of the screen.
+ * Pan target for [lat, lon]: the middle of the map that stays visible once the
+ * StopInfoBar has opened over its top edge (on a phone — a wide map is clear).
+ * The marker is held in view from here on, in case the bar opens taller than
+ * expected.
  */
 function getOffsetTarget(map: L.Map, lat: number, lon: number): L.LatLng {
-  const offsetPx =
-    typeof window !== 'undefined' && window.innerWidth < 640
-      ? -Math.round(window.innerHeight / 4)
-      : 0;
-  if (offsetPx !== 0) {
-    const zoom = map.getZoom();
-    const pt = map.project([lat, lon] as [number, number], zoom);
-    return map.unproject(L.point(pt.x, pt.y + offsetPx), zoom);
-  }
-  return L.latLng(lat, lon);
+  return holdInView(map, [lat, lon], map.getZoom(), ANTICIPATE_PANEL);
 }

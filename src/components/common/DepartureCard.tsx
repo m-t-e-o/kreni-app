@@ -149,9 +149,11 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
     />
   ) : null;
 
+  // The button is the destination text, but its hit area (the ::after) covers the
+  // whole row: a thumb aims at the card, not at a 17 px line of text.
   const destination = onRouteClick ? (
     <button
-      className={`${compact ? 'text-xs' : 'text-sm font-medium'} truncate leading-tight text-left hover:opacity-70 transition-opacity w-full block`}
+      className={`${compact ? 'text-xs' : 'text-sm font-medium'} truncate leading-tight text-left hover:opacity-70 transition-opacity w-full block after:absolute after:inset-0 after:content-['']`}
       onClick={() =>
         onRouteClick(
           departure.routeId,
@@ -189,7 +191,7 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
 
   if (compact) {
     return (
-      <div className={`flex items-center gap-2 ${dimClass}`}>
+      <div className={`relative flex items-center gap-2 ${dimClass}`}>
         {badge}
         <div className="flex-1 min-w-0">
           {destination}
@@ -201,7 +203,11 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
   }
 
   return (
-    <div className={`card ${isAtStop ? 'bg-success/10' : 'bg-base-200'} ${dimClass}`}>
+    <div
+      className={`card relative transition-colors ${
+        isAtStop ? 'bg-success/10' : 'bg-base-200 has-[button:active]:bg-base-300'
+      } ${dimClass}`}
+    >
       <div className="card-body p-3 gap-0">
         <div className="flex items-center gap-2">
           {badge}

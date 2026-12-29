@@ -1,15 +1,17 @@
 /**
  * Unified route + vehicle panel (the fixed top-left card in GTFS mode).
  *
- * A single reactive card whose content is a pure function of two facts passed in:
- *  - `activeTripId` — is a vehicle focused?
- *  - `isFollowing`  — is the map locked to it?
+ * A single reactive card whose content is a pure function of one fact passed in:
+ * `activeTripId` — is a vehicle focused?
  *
  * States:
  *  1. Browse (no `activeTripId`)          — the whole line of stops (same metro
  *     diagram as `RouteViewLarge`) with every vehicle on it, plus a direction
  *     toggle and the no-vehicles banner
  *  2. Focused (`activeTripId`)            — the vehicle's itinerary (next stops)
+ *
+ * Whether the map is currently locked to the focused vehicle is not this card's
+ * concern: focusing follows, and the re-centre control lives on the map.
  */
 
 import {
@@ -38,6 +40,7 @@ import type {
 import type { VehiclePosition } from '../../../utils/vehicles';
 
 import { useGTFSMode } from '../../../contexts/GTFSModeContext';
+import { useMapTopOverlay } from '../../../hooks/useMapTopOverlay';
 import { useStaticTripResolver } from '../../../hooks/useStaticTripResolver';
 import { useStopDepartures } from '../../../hooks/useStopDepartures';
 import { useSettingsStore } from '../../../stores/settingsStore';
@@ -60,7 +63,6 @@ interface RouteVehiclePanelProps {
   clickedTripUpdate?: null | ParsedTripUpdate;
   clickedVehicle?: null | VehiclePosition;
   clickedVehiclePos?: null | ParsedVehiclePosition;
-  isFollowing: boolean;
   /** Direction key ('0'/'1') to pre-select and lock when coming from Plan Journey. */
   journeyDirectionKey?: null | string;
   journeyFromParentId?: null | string;
@@ -70,10 +72,10 @@ interface RouteVehiclePanelProps {
   onBackToJourney?: () => void;
   onClose: () => void;
   onExpand: () => void;
-  onFollowStart: (tripId: string) => void;
+  /** Leave the focused vehicle and go back to the whole line. */
+  onShowLine: () => void;
   /** Open the stop view for a stop picked off the line. */
   onStopClick: (stopId: string) => void;
-  onStopFollowing: () => void;
   /** Focus a vehicle picked off the line, switching the card to its itinerary. */
   onVehicleClick: (tripId: string) => void;
   orderedStops?: Record<string, string[]>;
@@ -92,7 +94,6 @@ export function RouteVehiclePanel({
   clickedTripUpdate,
   clickedVehicle,
   clickedVehiclePos,
-  isFollowing,
   journeyDirectionKey,
   journeyFromParentId,
   journeyToParentId,
@@ -100,9 +101,8 @@ export function RouteVehiclePanel({
   onBackToJourney,
   onClose,
   onExpand,
-  onFollowStart,
+  onShowLine,
   onStopClick,
-  onStopFollowing,
   onVehicleClick,
   orderedStops,
   route,
@@ -115,6 +115,8 @@ export function RouteVehiclePanel({
 }: RouteVehiclePanelProps) {
   const { t } = useTranslation();
   const { dataDir } = useGTFSMode();
+  // The map aims below this card, so it needs to know how tall it currently is.
+  const panelRef = useMapTopOverlay();
   const tripIds = useMemo(() => Object.keys(routeTimetable ?? {}), [routeTimetable]);
   const tripResolver = useStaticTripResolver(tripIds, { dataDir });
   const staticTripId = activeTripId ? tripResolver.resolve(activeTripId) : undefined;
@@ -218,6 +220,7 @@ export function RouteVehiclePanel({
   return (
     <div
       className="fixed top-[calc(4rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] left-2 right-2 sm:left-4 sm:right-auto sm:max-w-md z-[1150] bg-base-100 rounded-xl shadow-2xl flex flex-col overflow-hidden max-h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] sm:max-h-[calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]"
+      ref={panelRef}
       style={{ animation: 'modal-fade-in 0.2s ease-out' }}
     >
       <div className="flex flex-1 min-h-0 flex-col overflow-y-auto overscroll-contain p-4">
@@ -268,15 +271,6 @@ export function RouteVehiclePanel({
                 fill={isFav ? '#f59e0b' : 'none'}
               />
             </button>
-            {activeTripId && (
-              <button
-                className="btn btn-ghost btn-circle btn-xs min-h-[32px] min-w-[32px]"
-                onClick={() => (isFollowing ? onStopFollowing() : onFollowStart(activeTripId))}
-                title={isFollowing ? t('common.stopFollowingVehicle') : t('common.followVehicle')}
-              >
-                <Navigation className={`w-4 h-4${isFollowing ? ' text-info' : ''}`} />
-              </button>
-            )}
             <button
               className="btn btn-ghost btn-circle btn-xs min-h-[32px] min-w-[32px]"
               onClick={onExpand}
@@ -345,16 +339,27 @@ export function RouteVehiclePanel({
                     {t('routeBar.endsAt', { name: exceptionalEnd })}
                   </p>
                 )}
+                {/* Keyed by trip: another vehicle is a new itinerary, not this
+                    one advancing, so it mounts fresh instead of sliding over. */}
                 <FocusedVehicleCard
                   activeTripId={activeTripId}
                   clickedTripUpdate={clickedTripUpdate}
                   clickedVehicle={clickedVehicle}
                   clickedVehiclePos={clickedVehiclePos}
                   color={color}
+                  key={activeTripId}
                   routeTimetable={routeTimetable}
                   stopsById={stopsById}
                   timetableLoading={timetableLoading}
                 />
+                <button
+                  className="-mb-1 flex items-center gap-1 py-1 text-xs text-base-content/50 transition-colors hover:text-base-content/80"
+                  onClick={onShowLine}
+                  type="button"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  {t('routeBar.backToRouteOverview')}
+                </button>
               </>
             ) : (
               <>
@@ -381,7 +386,7 @@ export function RouteVehiclePanel({
                 {/* Capped well under the panel's own height so the banners, the
                     direction header and the departures below stay reachable
                     without the panel itself having to scroll. */}
-                <div className="max-h-[32vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-lg border border-base-300">
+                <div className="max-h-[32svh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-lg border border-base-300">
                   <RouteStopList
                     journeySegment={journeySegment}
                     onStopClick={onStopClick}
