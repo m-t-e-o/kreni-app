@@ -10,14 +10,6 @@ import { claimCamera, flyToVisible } from './mapCamera';
 import { MapOverlayAnchor } from './MapOverlayAnchor';
 import { MAP_LEAFLET_MAX_ZOOM } from './mapZoomConstants';
 
-const CYCLOSM_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://www.cyclosm.org/">CyclOSM</a>';
-
-const CYCLOSM_TILE = {
-  attribution: CYCLOSM_ATTRIBUTION,
-  url: 'https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png',
-} as const;
-
 /** Exposes the Leaflet map instance on window.__leafletMap for E2E tests. */
 function MapTestRef() {
   const map = useMap();
@@ -76,20 +68,16 @@ const TILE_PROVIDERS = {
 
 interface BaseMapProps extends MapContainerProps {
   children?: React.ReactNode;
-  /** When true, use CyclOSM full bike map tiles instead of theme-based CARTO basemap */
-  cyclosmBasemap?: boolean;
   userLocation?: null | { lat: number; lon: number };
 }
 
-export function BaseMap({ children, cyclosmBasemap, userLocation, ...mapProps }: BaseMapProps) {
+export function BaseMap({ children, userLocation, ...mapProps }: BaseMapProps) {
   const theme = useSettingsStore((state) => state.theme);
   const mapCenter = useSettingsStore((state) => state.mapCenter);
   const mapZoom = useSettingsStore((state) => state.mapZoom);
 
   const providerId: keyof typeof TILE_PROVIDERS = theme === 'dark' ? 'dark-matter' : 'positron';
-  const defaultTileConfig = TILE_PROVIDERS[providerId];
-  const tileConfig = cyclosmBasemap ? CYCLOSM_TILE : defaultTileConfig;
-  const tileLayerKey = cyclosmBasemap ? 'cyclosm' : providerId;
+  const tileConfig = TILE_PROVIDERS[providerId];
 
   return (
     <MapContainer
@@ -116,21 +104,18 @@ export function BaseMap({ children, cyclosmBasemap, userLocation, ...mapProps }:
         padding is per entry rather than per byte.
 
         Fetching in CORS mode makes the responses non-opaque and unpadded, so
-        the same tiles account for what they actually weigh. Both providers
-        (CARTO, CyclOSM) send `access-control-allow-origin: *`. If one
-        ever stops, its tiles fail to load rather than degrading quietly — the
-        `cacheableResponse` rule in vite.config refuses to cache opaque
+        the same tiles account for what they actually weigh. CARTO sends
+        `access-control-allow-origin: *`. If it ever stops, its tiles fail to
+        load rather than degrading quietly — the `cacheableResponse` rule in vite.config refuses to cache opaque
         responses at all now, so a regression shows up immediately instead of
         silently refilling the quota.
       */}
       <TileLayer
         attribution={tileConfig.attribution}
-        className={
-          providerId === 'dark-matter' && !cyclosmBasemap ? 'readable-dark-basemap' : undefined
-        }
+        className={providerId === 'dark-matter' ? 'readable-dark-basemap' : undefined}
         crossOrigin="anonymous"
         keepBuffer={3}
-        key={tileLayerKey}
+        key={providerId}
         updateWhenIdle={true}
         url={tileConfig.url}
       />

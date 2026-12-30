@@ -6,10 +6,10 @@ import { Bus, TrainFront } from 'lucide-react';
 
 import type { Route, Stop } from './gtfs';
 
-import { bearingToCompassKey, isRouteTypeBus, isRouteTypeRail, isRouteTypeTram } from './gtfs';
+import { bearingToCompassKey, isRouteTypeBus, isRouteTypeTram } from './gtfs';
 import { routeTypeColor } from './routeStyle';
 
-export type FilterType = 'bajs' | 'bus' | 'stanice' | 'trains' | 'tram';
+export type FilterType = 'bajs' | 'bus' | 'stanice' | 'tram';
 
 export type ParentStopGroup = {
   key: string;
@@ -56,7 +56,6 @@ export function filterRoutes(sourceRoutes: Route[], query: string): Route[] {
 /** Returns the badge background colour for a route-type filter tab. */
 export function getBadgeColor(filter: FilterType): string {
   if (filter === 'tram') return routeTypeColor(0);
-  if (filter === 'trains') return routeTypeColor(2);
   return routeTypeColor(3);
 }
 
@@ -140,9 +139,8 @@ export function mergeAndFilterRecents(
   if (filter === 'stanice') {
     return resolved.filter((x) => x.type === 'stop');
   }
-  if (filter === 'tram' || filter === 'bus' || filter === 'trains') {
-    const routeTypeMatch =
-      filter === 'tram' ? isRouteTypeTram : filter === 'bus' ? isRouteTypeBus : isRouteTypeRail;
+  if (filter === 'tram' || filter === 'bus') {
+    const routeTypeMatch = filter === 'tram' ? isRouteTypeTram : isRouteTypeBus;
     return resolved.filter((x) => x.type === 'route' && routeTypeMatch(x.data.type));
   }
   return resolved;

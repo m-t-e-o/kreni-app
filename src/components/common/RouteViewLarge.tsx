@@ -10,29 +10,17 @@
  */
 
 import { ArrowLeft, Bus, Train, X } from 'lucide-react';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Route, RouteTimetable, Stop } from '../../utils/gtfs';
+import type { Route, Stop } from '../../utils/gtfs';
 import type { VehiclePosition } from '../../utils/vehicles';
 
-import { useGTFSMode } from '../../contexts/GTFSModeContext';
-import { useCurrentTime } from '../../hooks/useCurrentTime';
-import { formatMinutes } from '../../utils/format';
 import { isNightRoute } from '../../utils/nightLines';
 import { routeBadgeColor } from '../../utils/routeStyle';
 import { NightMoon } from './NightMoon';
 import { RouteDirectionHeader } from './RouteDirectionHeader';
 import { RouteStopList } from './RouteStopList';
-
-/** A single scheduled run of the line in the active direction. */
-interface Departure {
-  /** Time (minutes from midnight) at the first served stop in display order. */
-  departureMin: number;
-  /** stopId → scheduled time (minutes from midnight) for this run. */
-  stopTimes: Map<string, number>;
-  tripId: string;
-}
 
 type DirectionFilter = 'A' | 'B';
 
@@ -53,10 +41,6 @@ interface RouteViewLargeProps {
   orderedStops?: Record<string, string[]>;
   route: Route;
   routeStops: string[];
-  /** Per-trip timed stop sequence for the line; drives the timetable strip. */
-  routeTimetable?: null | RouteTimetable;
-  /** Active service key (calendar[today]); trip ids are prefixed `{service}_`. */
-  serviceId?: null | string;
   stopsById: Map<string, Stop>;
   vehicles: VehiclePosition[];
 }
@@ -73,14 +57,10 @@ export const RouteViewLarge = memo(function RouteViewLarge({
   orderedStops,
   route,
   routeStops,
-  routeTimetable,
-  serviceId,
   stopsById,
   vehicles,
 }: RouteViewLargeProps) {
   const { t } = useTranslation();
-  const { hasRealtime } = useGTFSMode();
-  const nowMinutes = useCurrentTime();
 
   // Compute direction keys and labels from orderedStops
   const directionKeys = orderedStops
@@ -143,78 +123,6 @@ export const RouteViewLarge = memo(function RouteViewLarge({
     return { fromIdx, toIdx };
   }, [journeyFromParentId, journeyToParentId, orderedStopIds, stopsById]);
 
-  // Timetable strip — scheduled departures for the active direction (train mode).
-  // Each route in the HŽPP feed is single-direction, so we keep only runs whose
-  // calling times are non-decreasing along the displayed stop order; for ZET
-  // this naturally filters out the opposite-direction trips of a two-way line.
-  const showTimetable = !hasRealtime && !!routeTimetable;
-
-  const departures = useMemo<Departure[]>(() => {
-    if (!showTimetable || !routeTimetable) return [];
-    const orderIndex = new Map(orderedStopIds.map((id, i) => [id, i]));
-    const result: Departure[] = [];
-
-    for (const [tripId, stops] of Object.entries(routeTimetable)) {
-      if (serviceId && !tripId.startsWith(`${serviceId}_`)) continue;
-
-      // Times at the displayed stops, sorted by display order.
-      const onRoute = stops
-        .map(([stopId, , timeMin]) => ({ orderIdx: orderIndex.get(stopId), stopId, timeMin }))
-        .filter(
-          (s): s is { orderIdx: number; stopId: string; timeMin: number } =>
-            s.orderIdx !== undefined
-        )
-        .sort((a, b) => a.orderIdx - b.orderIdx);
-      if (onRoute.length < 2) continue;
-
-      // Drop runs that go the other way along the displayed order.
-      let monotonic = true;
-      for (let i = 1; i < onRoute.length; i++) {
-        if (onRoute[i].timeMin < onRoute[i - 1].timeMin) {
-          monotonic = false;
-          break;
-        }
-      }
-      if (!monotonic) continue;
-
-      result.push({
-        departureMin: onRoute[0].timeMin,
-        stopTimes: new Map(onRoute.map((s) => [s.stopId, s.timeMin])),
-        tripId,
-      });
-    }
-
-    result.sort((a, b) => a.departureMin - b.departureMin);
-    return result;
-  }, [showTimetable, routeTimetable, serviceId, orderedStopIds]);
-
-  // Default-select the next upcoming departure whenever the run set changes
-  // (route or direction switch). Read "now" via a ref so the 1-minute tick of
-  // useCurrentTime() doesn't clobber a manual selection.
-  const [selectedTripId, setSelectedTripId] = useState<null | string>(null);
-  const nowRef = useRef(nowMinutes);
-  nowRef.current = nowMinutes;
-  useEffect(() => {
-    if (departures.length === 0) {
-      setSelectedTripId(null);
-      return;
-    }
-    const now = nowRef.current;
-    const next = departures.find((d) => d.departureMin >= now) ?? departures[departures.length - 1];
-    setSelectedTripId(next.tripId);
-  }, [departures]);
-
-  const selectedStopTimes = useMemo(
-    () => departures.find((d) => d.tripId === selectedTripId)?.stopTimes ?? null,
-    [departures, selectedTripId]
-  );
-
-  // Scroll the active departure chip into view when it changes.
-  const selectedChipRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    selectedChipRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [selectedTripId]);
-
   if (!isOpen) return null;
 
   return (
@@ -275,38 +183,6 @@ export const RouteViewLarge = memo(function RouteViewLarge({
             label={directionLabels[directionIndex]?.label ?? ''}
             onSwitch={!journeySegment && directionLabels.length > 1 ? switchDirection : undefined}
           />
-
-          {/* Departures strip (train mode) — pick a run to see its calling times */}
-          {showTimetable && departures.length > 0 && (
-            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1 -mx-0.5 px-0.5">
-              <span className="text-[11px] font-semibold text-base-content/40 shrink-0 pr-0.5">
-                {t('routeModal.departures')}
-              </span>
-              {departures.map((d) => {
-                const isActive = d.tripId === selectedTripId;
-                const passed = d.departureMin < nowMinutes;
-                return (
-                  <button
-                    className={[
-                      'shrink-0 rounded-md px-2 py-1 text-xs font-bold tabular-nums transition-colors',
-                      isActive
-                        ? 'text-mode-ink'
-                        : passed
-                          ? 'bg-base-200 text-base-content/35 hover:bg-base-300'
-                          : 'bg-base-200 text-base-content/70 hover:bg-base-300',
-                    ].join(' ')}
-                    key={d.tripId}
-                    onClick={() => setSelectedTripId(d.tripId)}
-                    ref={isActive ? selectedChipRef : undefined}
-                    style={isActive ? { backgroundColor: color } : undefined}
-                    type="button"
-                  >
-                    {formatMinutes(d.departureMin)}
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
 
         {/* Scrollable body: metro diagram + stop list side-by-side */}
@@ -320,7 +196,6 @@ export const RouteViewLarge = memo(function RouteViewLarge({
             orderedStopIds={orderedStopIds}
             routeType={route.type}
             stopsById={stopsById}
-            stopTimes={showTimetable ? selectedStopTimes : null}
             vehicles={filteredVehicles}
           />
         </div>

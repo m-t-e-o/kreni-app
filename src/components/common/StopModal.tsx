@@ -70,7 +70,7 @@ export const StopModal = memo(function StopModal({
   stopsById,
 }: StopModalProps) {
   const { t } = useTranslation();
-  const { dataDir, hasRealtime, timetableLookaheadMinutes } = useGTFSMode();
+  const { dataDir, timetableLookaheadMinutes } = useGTFSMode();
   const bikes = useBikesNearStop(stop, 2, isOpen);
   const currentTime = useCurrentTime();
   const { dismissedGpsTip, favouriteStopIds, setDismissedGpsTip, toggleFavouriteStop } =
@@ -421,7 +421,7 @@ export const StopModal = memo(function StopModal({
             </div>
           )}
           {/* Keep arrivals visible; explanation is available on demand. */}
-          {hasRealtime && shownLiveCount > 0 && !dismissedGpsTip && (
+          {shownLiveCount > 0 && !dismissedGpsTip && (
             <details className="mx-4 my-2 rounded-lg border border-info/30 bg-info/5 p-2">
               <summary className="cursor-pointer text-xs text-base-content/70">
                 {t('stopView.gpsTipTitle')}

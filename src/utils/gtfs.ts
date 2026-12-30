@@ -267,8 +267,7 @@ export function findNearestStops(
 }
 
 // Data fetching helpers
-// All functions accept an optional `dataDir` parameter (default: 'data') so the
-// train view can point at a separate dataset ('data-train') without duplication.
+// All functions accept an optional `dataDir` parameter (default: 'data').
 
 export function formatTime24h(minutes: number): string {
   const hours = Math.floor(minutes / 60) % 24;

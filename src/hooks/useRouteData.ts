@@ -27,7 +27,7 @@ const EMPTY_ROUTE_STOPS: string[] = [];
 const EMPTY_SHAPES: Record<string, [number, number][]> = {};
 
 interface UseRouteDataOptions {
-  /** Data directory to load from (default: 'data'). Use 'data-train' for train mode. */
+  /** Data directory to load from (default: 'data'). */
   dataDir?: string;
 }
 

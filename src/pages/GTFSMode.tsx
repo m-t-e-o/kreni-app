@@ -1,13 +1,10 @@
 /**
- * Unified GTFS transit page, shared between Public-Transport (bus/tram) and
- * Train modes.  All mode-specific behaviour is controlled by the
- * GTFSModeConfig that is injected via props and published on GTFSModeContext
- * so that leaf components (StopInfoBar, StopModal) can read dataDir without
- * prop-drilling.
+ * The transit map. Its parameters are published on GTFSModeContext so that leaf
+ * components (StopInfoBar, StopModal) can read dataDir without prop-drilling.
  */
 
 // `Route` is aliased: the bare name is the GTFS domain type everywhere else.
-import { LocateFixed, Route as RouteIcon, Search, Star, Train, X } from 'lucide-react';
+import { LocateFixed, Route as RouteIcon, Search, Star, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -119,7 +116,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
     selectStop,
   } = useSelectionParams();
 
-  const showBikes = useSettingsStore((s) => s.showBikesOnTransitMap) && config.id === 'transit';
+  const showBikes = useSettingsStore((s) => s.showBikesOnTransitMap);
   const selectedBikeUid = showBikes ? bikeUidInUrl : null;
 
   const { locateError, userLocation } = useGeolocation();
@@ -228,8 +225,8 @@ export function GTFSMode({ config }: GTFSModeProps) {
 
   // Scheduled vehicle positions (transit only; null activeTripsData yields [])
   const vehicles = useVehiclePositions(
-    config.hasRealtime ? selectedRouteId : null,
-    config.hasRealtime ? activeTripsData : null,
+    selectedRouteId,
+    activeTripsData,
     serviceId,
     previousServiceId
   );
@@ -240,7 +237,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
     loading: realtimeLoading,
     nextPollAtMs,
     stats: realtimeStats,
-  } = useRealtimeData(config.hasRealtime);
+  } = useRealtimeData(true);
   const gtfsRtAlerts = useRealtimeStore((s) => s.serviceAlerts);
   const lastUpdate = useRealtimeStore((s) => s.lastUpdate);
   const workerTimestamp = useRealtimeStore((s) => s.workerTimestamp);
@@ -277,7 +274,6 @@ export function GTFSMode({ config }: GTFSModeProps) {
   );
 
   // Road closures overlay + list (transit view only; `enabled` gates the fetch)
-  const isTransit = config.id === 'transit';
   const {
     closures: roadClosures,
     loading: closuresLoading,
@@ -285,21 +281,17 @@ export function GTFSMode({ config }: GTFSModeProps) {
     manualRefreshSecondsLeft: closuresRefreshSecondsLeft,
     refetch: refetchClosures,
     refreshedAtMs: closuresRefreshedAtMs,
-  } = useRoadClosures(isTransit);
+  } = useRoadClosures(true);
 
   // Congestion heatmap (tram-only, transit mode only)
   const { congestionPoints } = useCongestionData({
-    enabled: config.hasRealtime && showCongestionHeatmap,
+    enabled: showCongestionHeatmap,
     routesById,
     stopsById,
   });
 
   // All-vehicles overlay (transit only)
-  const { vehicles: allVehicles } = useAllVehiclePositions(
-    config.hasRealtime,
-    serviceId,
-    routesById
-  );
+  const { vehicles: allVehicles } = useAllVehiclePositions(true, serviceId, routesById);
 
   const selectedRouteType = selectedRouteId
     ? (routesById.get(selectedRouteId)?.type ?? null)
@@ -609,7 +601,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
       <div className="min-h-svh flex items-center justify-center">
         <div className="text-center">
           <div className="loading loading-spinner loading-lg" />
-          <div className="mt-4">{t(`gtfs.${config.loadingI18nKey}`)}</div>
+          <div className="mt-4">{t('gtfs.loadingTransit')}</div>
         </div>
       </div>
     );
@@ -662,7 +654,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
           parentStations={parentStations}
           parentStationZoomTarget={parentStationZoomTarget}
           platformStops={platformStops}
-          roadClosures={isTransit ? roadClosures : undefined}
+          roadClosures={roadClosures}
           routesById={routesById}
           routeShapes={shapes}
           routeShortName={selectedRoute?.shortName}
@@ -674,7 +666,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
           selectedStop={selectedStop && !stopModalOpen && !selectedBikeUid ? selectedStop : null}
           selectedStopId={selectedStopId}
           serviceId={serviceId}
-          showCongestionHeatmap={config.hasRealtime && showCongestionHeatmap}
+          showCongestionHeatmap={showCongestionHeatmap}
           stopsById={stopsById}
           trackedOnMainShape={trackedOnMainShape}
           trackedTripId={trackedTripId}
@@ -695,40 +687,38 @@ export function GTFSMode({ config }: GTFSModeProps) {
           )}
 
         {/* Disruptions (service alerts + road closures) + realtime technical details (debug only); z above Leaflet bottom chrome */}
-        {isTransit && (
-          <div className="absolute bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] right-[max(1rem,env(safe-area-inset-right))] z-[1100] flex items-center justify-end gap-2">
-            <DisruptionsPanel
-              alerts={serviceAlerts}
-              closures={roadClosures}
-              onRefresh={refetchClosures}
-              onRouteClick={(routeId, routeType) => handleSelectRoute(routeId, routeType)}
-              onStopHighlight={handleAlertStopHighlight}
-              pastAlerts={pastAlerts}
-              refreshCooldownSecondsLeft={closuresRefreshSecondsLeft}
-              refreshedAtMs={closuresRefreshedAtMs}
-              refreshing={closuresLoading}
-              refreshLocked={closuresRefreshLocked}
-              routesById={routesById}
-              selectedRouteId={selectedRouteId}
+        <div className="absolute bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] right-[max(1rem,env(safe-area-inset-right))] z-[1100] flex items-center justify-end gap-2">
+          <DisruptionsPanel
+            alerts={serviceAlerts}
+            closures={roadClosures}
+            onRefresh={refetchClosures}
+            onRouteClick={(routeId, routeType) => handleSelectRoute(routeId, routeType)}
+            onStopHighlight={handleAlertStopHighlight}
+            pastAlerts={pastAlerts}
+            refreshCooldownSecondsLeft={closuresRefreshSecondsLeft}
+            refreshedAtMs={closuresRefreshedAtMs}
+            refreshing={closuresLoading}
+            refreshLocked={closuresRefreshLocked}
+            routesById={routesById}
+            selectedRouteId={selectedRouteId}
+          />
+          {realtimeStats && sandboxVisible && (
+            <RealtimeStatusPanel
+              cacheAgeSeconds={cacheAgeSeconds}
+              cacheStatus={cacheStatus}
+              fetchLatencyMs={fetchLatencyMs}
+              lastUpdate={lastUpdate}
+              nextPollAtMs={nextPollAtMs}
+              realtimeLoading={realtimeLoading}
+              realtimeStats={realtimeStats}
+              ref={realtimePanelRef}
+              workerTimestamp={workerTimestamp}
             />
-            {config.hasRealtime && realtimeStats && sandboxVisible && (
-              <RealtimeStatusPanel
-                cacheAgeSeconds={cacheAgeSeconds}
-                cacheStatus={cacheStatus}
-                fetchLatencyMs={fetchLatencyMs}
-                lastUpdate={lastUpdate}
-                nextPollAtMs={nextPollAtMs}
-                realtimeLoading={realtimeLoading}
-                realtimeStats={realtimeStats}
-                ref={realtimePanelRef}
-                workerTimestamp={workerTimestamp}
-              />
-            )}
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Low-zoom hint while stops are hidden (transit only) */}
-        {config.hasRealtime && mapZoom <= MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD && (
+        {mapZoom <= MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD && (
           <div className="absolute top-[calc(5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[1000]">
             <div className="badge badge-neutral gap-2 shadow text-xs sm:text-sm opacity-90 whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-amber-50 animate-ping" />
@@ -737,19 +727,9 @@ export function GTFSMode({ config }: GTFSModeProps) {
           </div>
         )}
 
-        {/* No-realtime notice (train mode) */}
-        {!config.hasRealtime && (
-          <div className="absolute bottom-6 right-4 z-[1000]">
-            <div className="badge badge-neutral gap-1.5 shadow text-[11px] opacity-80">
-              <Train className="w-3 h-3" />
-              {t('gtfs.trainNoLiveTracking')}
-            </div>
-          </div>
-        )}
-
         {/* Congestion summary badge */}
         {/* GUŽVE functionality hidden for now
-        {config.hasRealtime && showCongestionHeatmap && congestionSummary && (
+        {showCongestionHeatmap && congestionSummary && (
           <div className="absolute bottom-6 left-4 z-[1000]">
             <div className="bg-base-100/90 backdrop-blur-sm rounded-xl shadow-lg border border-base-200 px-3 py-2 text-xs space-y-1 max-w-52">
               <div className="font-bold flex items-center gap-1.5">
@@ -902,11 +882,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
             </div>
           ) : (
             <button
-              aria-label={
-                config.id === 'train'
-                  ? t('search.barPlaceholderTrains')
-                  : t('search.barPlaceholderLines')
-              }
+              aria-label={t('search.barPlaceholderLines')}
               className="btn btn-circle btn-gps-inactive p-0 min-h-0 w-10 h-10 min-h-10 sm:w-14 sm:h-14 sm:min-h-14 shadow-2xl transition-all duration-300 ring-2 ring-white/5"
               onClick={() => {
                 trackEvent('search_opened');
@@ -960,7 +936,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
         )}
 
         {/* Debug panel (transit only, requires sandbox mode enabled in Settings) */}
-        {config.hasRealtime && sandboxVisible && (
+        {sandboxVisible && (
           <DebugPanel
             routesById={routesById}
             selectedStopId={selectedStopId}
@@ -980,7 +956,6 @@ export function GTFSMode({ config }: GTFSModeProps) {
           isOpen={directionsModalOpen}
           onClose={() => setDirectionsModalOpen(false)}
           onSelectJourneyStop={handleSelectJourneyStop}
-          onSelectRoute={handleSelectRoute}
           routes={routes}
           stops={stops}
           stopsById={stopsById}
@@ -1028,8 +1003,6 @@ export function GTFSMode({ config }: GTFSModeProps) {
             orderedStops={orderedStops}
             route={selectedRoute}
             routeStops={routeStops}
-            routeTimetable={routeTimetable}
-            serviceId={serviceId}
             stopsById={stopsById}
             vehicles={vehicles}
           />
@@ -1072,7 +1045,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
         )}
 
         {/* Onboarding Wizard */}
-        <OnboardingWizard variant={config.onboardingVariant} />
+        <OnboardingWizard />
       </div>
     </GTFSModeProvider>
   );

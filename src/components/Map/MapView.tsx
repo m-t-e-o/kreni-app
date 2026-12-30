@@ -10,16 +10,15 @@ import type { RoadClosure } from '../../hooks/useRoadClosures';
 import type { Route, RouteTimetable, Stop } from '../../utils/gtfs';
 import type { AllVehiclePosition, VehiclePosition } from '../../utils/vehicles';
 
-import { useGTFSMode } from '../../contexts/GTFSModeContext';
 import { routeBadgeColor } from '../../utils/routeStyle';
 import { AllVehicleMarkers } from './AllVehicleMarkers';
 import { BaseMap } from './BaseMap';
 import { BikeStationLayer } from './BikeStationLayer';
 import { CongestionHeatmap } from './CongestionHeatmap';
 import { DevLocationPicker } from './DevLocationPicker';
-import { RoadClosures } from './modes/driving/RoadClosures';
 import { OffScreenStopIndicator } from './OffScreenStopIndicator';
 import { ParentStationZoomController } from './ParentStationZoomController';
+import { RoadClosures } from './RoadClosures';
 import { RouteShape } from './RouteShape';
 import { RouteZoomController } from './RouteZoomController';
 import { SpiderfierProvider } from './SpiderfierContext';
@@ -133,15 +132,9 @@ function MapViewImpl({
   vehicles,
   zoomTrigger,
 }: MapViewProps) {
-  const { initialZoom, minZoom } = useGTFSMode();
-
   return (
     <SpiderfierProvider>
-      <BaseMap
-        userLocation={userLocation}
-        {...(initialZoom !== undefined ? { zoom: initialZoom } : {})}
-        {...(minZoom !== undefined ? { minZoom } : {})}
-      >
+      <BaseMap userLocation={userLocation}>
         <SpiderfierManager />
         {import.meta.env.DEV && <DevLocationPicker />}
 

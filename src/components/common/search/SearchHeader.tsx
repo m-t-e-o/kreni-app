@@ -11,14 +11,8 @@ import { NightMoon } from '../NightMoon';
 import { CategoryPills } from './CategoryPills';
 import { SearchField } from './SearchField';
 
-interface GTFSModeConfig {
-  dataDir: string;
-  id: string;
-}
-
 interface SearchHeaderProps {
   badgeColor: string;
-  config: GTFSModeConfig;
   favRoutes: Route[];
   favStops: Stop[];
   filter: FilterType;
@@ -35,7 +29,6 @@ interface SearchHeaderProps {
 
 export function SearchHeader({
   badgeColor,
-  config,
   favRoutes,
   favStops,
   filter,
@@ -49,7 +42,7 @@ export function SearchHeader({
   showBikes,
 }: SearchHeaderProps) {
   const { t } = useTranslation();
-  const isRouteFilter = filter === 'tram' || filter === 'bus' || filter === 'trains';
+  const isRouteFilter = filter === 'tram' || filter === 'bus';
   const placeholder =
     filter === 'stanice'
       ? t('search.placeholder.stopName')
@@ -72,11 +65,7 @@ export function SearchHeader({
       </div>
 
       <CategoryPills
-        categories={
-          config.id === 'train'
-            ? ['trains', 'stanice']
-            : ['stanice', 'tram', 'bus', ...(showBikes ? (['bajs'] as const) : [])]
-        }
+        categories={['stanice', 'tram', 'bus', ...(showBikes ? (['bajs'] as const) : [])]}
         onSelect={setFilter}
         selected={filter}
       />

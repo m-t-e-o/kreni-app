@@ -29,7 +29,7 @@ const EMPTY_ROUTES: Route[] = [];
 const EMPTY_STOPS: Stop[] = [];
 
 interface UseInitialDataOptions {
-  /** Data directory to load from (default: 'data'). Use 'data-train' for train mode. */
+  /** Data directory to load from (default: 'data'). */
   dataDir?: string;
 }
 

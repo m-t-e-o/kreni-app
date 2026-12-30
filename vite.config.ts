@@ -7,17 +7,15 @@ import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json';
 
 /**
- * Which GTFS datasets to proxy to production, decided per dataset.
+ * Whether to proxy the GTFS data to production.
  *
  * The processed output comes from a private pipeline and is not committed (see
- * README), so a fresh checkout has neither directory and both fall through to
- * production — the UI runs with live data out of the box. Once a dataset has
- * been built locally it is served from disk instead, so a local pipeline run is
- * actually visible on the map. The two are independent: having `public/data`
- * but no `public/data-train` serves local transit data and proxied train data.
+ * README), so a fresh checkout has none and falls through to production — the UI
+ * runs with live data out of the box. Once it has been built locally it is served
+ * from disk instead, so a local pipeline run is actually visible on the map.
  *
- * Set VITE_REMOTE_DATA=1 to force the proxy for both, e.g. to compare against
- * production without deleting a local build.
+ * Set VITE_REMOTE_DATA=1 to force the proxy, e.g. to compare against production
+ * without deleting a local build.
  */
 const forceRemote = process.env.VITE_REMOTE_DATA === '1';
 
@@ -52,7 +50,7 @@ const realtimeProxy = {
 };
 
 const dataProxy = Object.fromEntries(
-  ['data', 'data-train']
+  ['data']
     .filter(
       (dataset) =>
         forceRemote || !existsSync(new URL(`./public/${dataset}/manifest.json`, import.meta.url))
@@ -84,7 +82,7 @@ export default defineConfig({
       manifest: {
         background_color: '#102a44',
         description:
-          'Zet uzivo na karti Zagreba — tramvaji, autobusi i vlakovi ZET-a uživo; parking, bicikli i ostale gradske usluge na jednoj karti.',
+          'ZET uživo na karti Zagreba — tramvaji i autobusi, stvarni polasci sa svake stanice i Bajs bicikli u blizini.',
         display: 'standalone',
         icons: [
           {
@@ -226,13 +224,12 @@ export default defineConfig({
             },
             urlPattern: /\/data\/.*\.json$/,
           },
-          // Runtime caching for map tiles (CartoCDN + CyclOSM)
+          // Runtime caching for map tiles (CartoCDN)
           // CacheFirst: serve from cache immediately, only fetch if not cached yet.
           // This is OSM-policy-compliant passive caching (no pre-fetching).
           //
-          // 600 entries each, down from 2000: at ~25-40 KB a tile that was a
-          // 100-160 MB ceiling across the two providers, for tiles nobody
-          // revisits — only one provider is active at a time. 600 still holds
+          // 600 entries, down from 2000: at ~25-40 KB a tile that was a
+          // 50-80 MB ceiling, for tiles nobody revisits. 600 still holds
           // Zagreb at several zoom levels, which is what panning around
           // actually reuses.
           {
@@ -263,27 +260,6 @@ export default defineConfig({
               },
             },
             urlPattern: /^https:\/\/(\w+\.)?basemaps\.cartocdn\.com\/.*/,
-          },
-          {
-            handler: 'CacheFirst',
-            options: {
-              // 200 only. A `0` here would re-admit opaque responses, which
-              // is the whole bug: they are padded to ~7 MB each in quota
-              // accounting regardless of the ~32 KB they actually weigh.
-              cacheableResponse: {
-                statuses: [200],
-              },
-              // `-v2` because `caches.match()` keys on URL, not request mode:
-              // an opaque entry left by an older build would otherwise be
-              // handed to a CORS-mode <img>, which refuses it and leaves a
-              // blank tile. `retireOldCaches` deletes the `-v1` names outright.
-              cacheName: 'map-tiles-cyclosm-v2',
-              expiration: {
-                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
-                maxEntries: 600,
-              },
-            },
-            urlPattern: /^https:\/\/(\w+\.)?tile-cyclosm\.openstreetmap\.fr\/.*/,
           },
         ],
       },

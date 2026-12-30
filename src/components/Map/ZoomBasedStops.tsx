@@ -7,7 +7,6 @@ import { useMap } from 'react-leaflet';
 
 import type { Route, Stop } from '../../utils/gtfs';
 
-import { useGTFSMode } from '../../contexts/GTFSModeContext';
 import { useMapBounds } from '../../hooks/useMapBounds';
 import { MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD } from './mapZoomConstants';
 import { StopMarkers } from './StopMarkers';
@@ -40,7 +39,6 @@ export const ZoomBasedStops = memo(function ZoomBasedStops({
   selectedStopId,
 }: ZoomBasedStopsProps) {
   const map = useMap();
-  const { alwaysShowStops } = useGTFSMode();
   const [zoom, setZoom] = useState(map.getZoom());
   const bounds = useMapBounds();
 
@@ -74,10 +72,9 @@ export const ZoomBasedStops = memo(function ZoomBasedStops({
   }, [highlightSet, platformStops]);
 
   // Transit: either full-opacity stops or none — same threshold as the
-  // "zoom in" badge (MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD). Train mode always shows stops.
+  // "zoom in" badge (MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD).
   // Also force opacity to 1 if a route is selected (routeParentIds is truthy) so the route's stops are always visible.
-  const opacityFactor =
-    alwaysShowStops || zoom > MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD || routeParentIds ? 1 : 0;
+  const opacityFactor = zoom > MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD || routeParentIds ? 1 : 0;
 
   let visiblePlatforms = platformStops.filter((s) => bounds.contains([s.lat, s.lon]));
   // When a route is selected, only show stops on that route (always keep the selected stop).

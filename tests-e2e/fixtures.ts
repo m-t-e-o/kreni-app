@@ -6,7 +6,7 @@
  *
  * Current fixtures:
  *   - `page` override: injects a localStorage init-script that marks all
- *     onboarding variants as completed, preventing the OnboardingWizard modal
+ *     onboarding as completed, preventing the OnboardingWizard modal
  *     (z-[9999]) from intercepting pointer events during every test.
  *
  * Adding a new fixture later is a one-liner:
@@ -31,13 +31,7 @@ export const test = base.extend<{ page: Page }>({
         const raw = localStorage.getItem('kreni-settings');
         const stored = raw ? JSON.parse(raw) : {};
         if (!stored.state) stored.state = {};
-        stored.state.onboardingCompleted = {
-          city: true,
-          cycling: true,
-          driving: true,
-          list: true,
-          transit: true,
-        };
+        stored.state.onboardingCompleted = { transit: true };
         localStorage.setItem('kreni-settings', JSON.stringify(stored));
       } catch {
         // ignore localStorage / JSON errors in the browser context

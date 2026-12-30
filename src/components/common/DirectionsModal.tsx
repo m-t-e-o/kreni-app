@@ -18,14 +18,6 @@ interface DirectionsModalProps {
   onClose: () => void;
   /** Transit results hand off to the boarding stop view, filtered to the journey. */
   onSelectJourneyStop: (childStopId: string, filter: JourneyStopFilter) => void;
-  onSelectRoute: (
-    routeId: string,
-    routeType: number,
-    directionFilter?: 'A' | 'B',
-    tripId?: null | string,
-    fromParentId?: null | string,
-    toParentId?: null | string
-  ) => void;
   routes: Route[];
   stops: Stop[];
   stopsById: Map<string, Stop>;
@@ -47,7 +39,6 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
     fromQuery,
     handleDirStopSelect,
     handleDirSwap,
-    handleSelectDirectionsRoute,
     setDirActiveField,
     setDirFromStop,
     setDirToQuery,
@@ -205,7 +196,6 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
               dirResultLabel={dirResultLabel}
               dirResults={dirResults}
               dirToStop={dirToStop}
-              onSelectDirectionsRoute={handleSelectDirectionsRoute}
               onSelectJourneyStop={props.onSelectJourneyStop}
               stopsById={props.stopsById}
               vehicles={vehicles}

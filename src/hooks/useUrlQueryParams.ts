@@ -4,63 +4,13 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { useSettingsStore } from '../stores/settingsStore';
 
 const LAYER_KEYS = {
-  animal_zones: 'showDomesticAnimalZones',
-  bike_parking: 'showBikeParkings',
-  bike_paths: 'showBikePaths',
-  bike_stations: 'showBikeStations',
-  cameras: 'showSurveillanceCameras',
   congestion: 'showCongestionHeatmap',
-  cultural: 'showCulturalInstitutions',
-  dog_parks: 'showDogParks',
-  ev: 'showElectricCharging',
-  evacuation: 'showEvacuationAreas',
-  fountains: 'showPublicFountains',
-  garages: 'showPublicGarages',
-  gardens: 'showPublicGardens',
-  gas_stations: 'showGasStations',
-  health_homes: 'showHealthHomes',
-  health_inst: 'showHealthInstitutions',
-  markets: 'showMarkets',
-  pedestrian: 'showPedestrianZones',
-  pharmacies: 'showPharmacies',
-  playgrounds: 'showPlaygrounds',
-  recycling: 'showRecyclingYards',
-  restaurants: 'showStudentRestaurants',
-  taxi: 'showTaxiStands',
-  toilets: 'showPublicToilets',
-  train_stations: 'showRailwayStations',
-  wifi: 'showFreeWifi',
-  zones: 'showParkingZones',
 } as const;
 
 type LayerKey = keyof typeof LAYER_KEYS;
 
 const ROUTE_LAYERS: Record<string, LayerKey[]> = {
   '/': ['congestion'],
-  '/city': [
-    'animal_zones',
-    'cameras',
-    'cultural',
-    'dog_parks',
-    'evacuation',
-    'fountains',
-    'gardens',
-    'gas_stations',
-    'health_homes',
-    'health_inst',
-    'markets',
-    'pedestrian',
-    'pharmacies',
-    'playgrounds',
-    'recycling',
-    'restaurants',
-    'taxi',
-    'toilets',
-    'wifi',
-  ],
-  '/cycling': ['bike_stations', 'bike_parking', 'bike_paths'],
-  '/driving': ['garages', 'ev', 'zones'],
-  '/train': ['train_stations'],
 };
 
 type StoreState = ReturnType<typeof useSettingsStore.getState>;

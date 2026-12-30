@@ -5,17 +5,17 @@ import { Fragment, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Marker, Pane, Polyline, Popup } from 'react-leaflet';
 
-import type { RoadClosure } from '../../../../hooks/useRoadClosures';
+import type { RoadClosure } from '../../hooks/useRoadClosures';
 
-import { useStaticLayerRenderGate } from '../../../../hooks/useStaticLayerRenderGate';
-import i18n from '../../../../i18n';
-import { useSettingsStore } from '../../../../stores/settingsStore';
-import { latLngPolylineIntersectsMapBounds } from '../../../../utils/geoViewportCulling';
+import { useStaticLayerRenderGate } from '../../hooks/useStaticLayerRenderGate';
+import i18n from '../../i18n';
+import { useSettingsStore } from '../../stores/settingsStore';
+import { latLngPolylineIntersectsMapBounds } from '../../utils/geoViewportCulling';
 import {
   formatRoadClosureInstant,
   roadClosureDirectionLabel,
   roadClosureReasonLabel,
-} from '../../../../utils/roadClosureDisplay';
+} from '../../utils/roadClosureDisplay';
 
 interface RoadClosuresProps {
   closures: RoadClosure[];
@@ -25,7 +25,7 @@ interface RoadClosuresProps {
 export function RoadClosures({ closures, show }: RoadClosuresProps) {
   const { t } = useTranslation();
   const theme = useSettingsStore((s) => s.theme);
-  const { bounds, shouldRenderDetail } = useStaticLayerRenderGate({ variant: 'driving' });
+  const { bounds, shouldRenderDetail } = useStaticLayerRenderGate();
 
   const visibleClosures = useMemo(() => {
     if (!shouldRenderDetail) return [];
@@ -42,7 +42,7 @@ export function RoadClosures({ closures, show }: RoadClosuresProps) {
   /**
    * Pane z-index for the closure layer. MUST stay below the Leaflet marker pane (600) and the
    * spiderfier panes (610 / 620) so stop, vehicle and spider-node clicks always win where they
-   * overlap a closure. Above overlayPane (400) so async path layers (parking polygons) stay under.
+   * overlap a closure. Above overlayPane (400), where the line shapes are drawn.
    */
   const closurePaneZ = 450;
   /** Debug: reveal the otherwise-invisible tap hitboxes. Flip to true to make them visible. */

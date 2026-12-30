@@ -58,8 +58,38 @@ describe('settingsStore migrations', () => {
     expect(state).not.toHaveProperty('detailedMap');
     expect(state.theme).toBe('light');
     expect(state.mapTileProvider).toBe('positron');
-    expect(state.cyclosmMapVariant).toBe('full');
+    expect(state).toHaveProperty('cyclosmMapVariant', 'full');
     expect(state.globalOnboardingCompleted).toBe(true);
     expect(state.reminders).toEqual([]);
+  });
+
+  it('keeps the Bajs stars and leaves what the former maps saved alone', async () => {
+    const bajs = {
+      id: 'cycling:nextbikeStations:src:42',
+      lat: 45.8,
+      layerId: 'nextbikeStations',
+      lng: 15.98,
+      scope: 'cycling' as const,
+      sourceId: '42',
+      title: 'Trg',
+    };
+    const garden = { ...bajs, id: 'city:gardens:src:7', layerId: 'gardens', scope: 'city' };
+    const state = await rehydrateFrom(13, {
+      mapPlaceFavouritesCity: [garden],
+      mapPlaceFavouritesCycling: [bajs],
+      showParkingZones: true,
+    });
+    expect(state.mapPlaceFavouritesCycling).toEqual([bajs]);
+
+    const { lat, layerId, lng, sourceId, title } = bajs;
+    expect(state.toggleMapPlaceFavourite({ lat, layerId, lng, sourceId, title })).toBe('removed');
+    expect(savedSettings().state).toMatchObject({
+      mapPlaceFavouritesCity: [garden],
+      mapPlaceFavouritesCycling: [],
+      showParkingZones: true,
+    });
+
+    expect(state.toggleMapPlaceFavourite({ lat, layerId, lng, sourceId, title })).toBe('added');
+    expect(useSettingsStore.getState().mapPlaceFavouritesCycling).toEqual([bajs]);
   });
 });
