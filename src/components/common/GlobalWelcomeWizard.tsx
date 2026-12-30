@@ -1,10 +1,11 @@
 import { Bike, Building2, Car, Moon, Sun, TramFront } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { getCurrentLanguage, setLanguage } from '../../i18n';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { isPublicPagePath } from '../../utils/publicPages';
 
 // ─── Static config ─────────────────────────────────────────────────────────────
 
@@ -55,6 +56,7 @@ const TINTS: Record<string, string> = {
 export function GlobalWelcomeWizard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const globalOnboardingCompleted = useSettingsStore((s) => s.globalOnboardingCompleted);
   const setGlobalOnboardingCompleted = useSettingsStore((s) => s.setGlobalOnboardingCompleted);
@@ -65,7 +67,9 @@ export function GlobalWelcomeWizard() {
 
   const finish = () => {
     setGlobalOnboardingCompleted(true);
-    navigate('/');
+    // A shared or searched link names what the visitor came for: `/?stop=…` and
+    // `/stanica/…` have to survive onboarding, or it opens on an empty map.
+    if (pathname !== '/' && !isPublicPagePath(pathname)) navigate('/');
   };
 
   // Esc skips the whole flow.
@@ -76,7 +80,7 @@ export function GlobalWelcomeWizard() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pathname]);
 
   if (globalOnboardingCompleted) return null;
 
