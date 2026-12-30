@@ -5,6 +5,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { getCurrentLanguage, setLanguage } from '../../i18n';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { trackEvent } from '../../utils/analytics';
+import { isNative } from '../../utils/platform';
 import { isPublicPagePath } from '../../utils/publicPages';
 
 // ─── Static config ─────────────────────────────────────────────────────────────
@@ -293,6 +295,41 @@ function PhoneShot({ alt, reverse, src }: { alt: string; reverse: boolean; src: 
   );
 }
 
+/** Google Play link for web visitors; the Android app shows this wizard too, without it. */
+function PlayStoreLink() {
+  const { t } = useTranslation();
+  if (isNative()) return null;
+  return (
+    <a
+      className="mt-4 inline-flex h-11 items-center gap-2.5 rounded-full bg-base-100/80 px-5 text-sm font-semibold text-base-content shadow-sm backdrop-blur transition-colors hover:bg-base-100"
+      href="https://play.google.com/store/apps/details?id=app.kreni"
+      onClick={() => trackEvent('play_store_clicked', { source: 'welcome_wizard' })}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      <svg aria-hidden className="h-5 w-5 shrink-0" viewBox="0 0 24 24">
+        <path
+          d="M1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924z"
+          fill="#4285f4"
+        />
+        <path
+          d="M13.544 10.989l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973z"
+          fill="#ea4335"
+        />
+        <path
+          d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594z"
+          fill="#fbbc04"
+        />
+        <path
+          d="M13.544 13.056l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"
+          fill="#34a853"
+        />
+      </svg>
+      {t('onboarding.getOnGooglePlay')}
+    </a>
+  );
+}
+
 /** Fades + rises its children the first time they scroll into view. */
 function Reveal({
   children,
@@ -485,6 +522,7 @@ function VideoHero({ onEnter, theme }: { onEnter: () => void; theme: 'dark' | 'l
         >
           {t('common.enterApp')}
         </button>
+        <PlayStoreLink />
       </div>
 
       {/* scroll cue */}

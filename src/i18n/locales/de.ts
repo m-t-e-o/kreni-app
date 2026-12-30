@@ -338,6 +338,7 @@ const de = {
       featuresTitle: 'Vier Wege durch die Stadt',
       featureTransitBody: 'Live-Fahrzeuge + Haltestellen auf der Karte.',
       featureTransitTitle: 'ÖPNV',
+      getOnGooglePlay: 'Jetzt bei Google Play',
       githubCta: 'GitHub',
       heroBullet0: 'Kein Tram verpassen — sieh Fahrzeuge live auf dem Weg zu deiner Haltestelle.',
       heroBullet1: 'Zwischen Modi wechseln: ÖPNV, Rad, Auto, Stadtleben.',

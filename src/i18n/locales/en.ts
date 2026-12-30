@@ -332,6 +332,7 @@ const en = {
       featuresTitle: 'Four ways to get around',
       featureTransitBody: 'Live vehicles + stops on the map.',
       featureTransitTitle: 'Transit',
+      getOnGooglePlay: 'Get it on Google Play',
       githubCta: 'GitHub',
       heroBullet0: 'Never miss the next tram — see vehicles moving toward your stop.',
       heroBullet1: 'Switch between modes: transit, cycling, driving, city life.',
