@@ -27,21 +27,6 @@ interface RecentItem {
 }
 
 /**
- * Filters canonical parent stops for the directions stop-picker.
- * Returns the first 20 alphabetically sorted matches with a hasMore flag.
- */
-export function filterParentStops(
-  parentStops: Stop[],
-  query: string
-): { hasMore: boolean; stops: Stop[] } {
-  const q = normalize(query.trim());
-  const source = q ? parentStops.filter((s) => normalize(s.name).includes(q)) : parentStops;
-  const sorted = source.slice().sort((a, b) => a.name.localeCompare(b.name));
-  const limit = 20;
-  return { hasMore: sorted.length > limit, stops: sorted.slice(0, limit) };
-}
-
-/**
  * Filters a source route list by the current search query.
  * Returns all routes when query is empty.
  */

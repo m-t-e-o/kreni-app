@@ -15,7 +15,19 @@ export function nextTransitJourney(
   calendar: Record<string, string>,
   nowMs: number
 ): null | TransitJourneyTime {
-  let best: null | TransitJourneyTime = null;
+  return transitJourneys(timetable, from, to, stopsById, calendar, nowMs)[0] ?? null;
+}
+
+/** All rides from one stop to another in the next 24 hours, by departure. */
+export function transitJourneys(
+  timetable: RouteTimetable,
+  from: string,
+  to: string,
+  stopsById: Map<string, Stop>,
+  calendar: Record<string, string>,
+  nowMs: number
+): TransitJourneyTime[] {
+  const journeys: TransitJourneyTime[] = [];
   const parent = (id: string) => stopsById.get(id)?.parentStation || id;
   for (const offset of [-1, 0, 1]) {
     const day = new Date(nowMs);
@@ -34,15 +46,9 @@ export function nextTransitJourney(
         if (!destination) continue;
         const arrivalMs = day.getTime() + destination[2] * 60_000;
         if (arrivalMs < departureMs) continue;
-        if (
-          !best ||
-          departureMs < best.departureMs ||
-          (departureMs === best.departureMs && arrivalMs < best.arrivalMs)
-        ) {
-          best = { arrivalMs, departureMs, tripId };
-        }
+        journeys.push({ arrivalMs, departureMs, tripId });
       }
     }
   }
-  return best;
+  return journeys.sort((a, b) => a.departureMs - b.departureMs || a.arrivalMs - b.arrivalMs);
 }

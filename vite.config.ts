@@ -58,6 +58,12 @@ const dataProxy = Object.fromEntries(
     .map((dataset) => [
       `/${dataset}`,
       {
+        // A single file put into public/data wins over production, so a new
+        // dataset can be tried before it is deployed.
+        bypass: (req: { url?: string }) => {
+          const path = req.url?.split('?')[0] ?? '';
+          return existsSync(new URL(`./public${path}`, import.meta.url)) ? path : undefined;
+        },
         changeOrigin: true,
         headers: { 'X-App-Request': '1' },
         target: 'https://kreni.app',

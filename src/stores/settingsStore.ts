@@ -16,6 +16,7 @@ interface RecentItem {
 type Theme = 'dark' | 'light';
 
 const MAX_RECENTS = 10;
+const MAX_RECENT_TRIP_POINTS = 5;
 
 export const MAX_MAP_PLACE_FAVOURITES = 28;
 
@@ -24,6 +25,7 @@ type MapPlaceFavouriteToggleResult = 'added' | 'at_cap' | 'removed';
 interface SettingsState {
   addRecentRoute: (id: string) => void;
   addRecentStop: (id: string) => void;
+  addRecentTripPoint: (id: string) => void;
   /** Add a recurring departure reminder; returns the created reminder. */
   addReminder: (input: Omit<DepartureReminder, 'id' | 'slot'>) => DepartureReminder;
   clearRecents: () => void;
@@ -48,6 +50,8 @@ interface SettingsState {
   recentRoutes: RecentItem[];
   /** Recently viewed stops (newest first, max 10) */
   recentStops: RecentItem[];
+  /** Stops, neighbourhoods and places last picked for a trip (newest first) */
+  recentTripPoints: string[];
   /** Recurring departure reminders (native local notifications) */
   reminders: DepartureReminder[];
   /** Remove specific route IDs from recents */
@@ -117,6 +121,13 @@ export const useSettingsStore = create<SettingsState>()(
               recentStops: [{ id, timestamp: Date.now() }, ...filtered].slice(0, MAX_RECENTS),
             };
           }),
+        addRecentTripPoint: (id) =>
+          set((s) => ({
+            recentTripPoints: [id, ...s.recentTripPoints.filter((other) => other !== id)].slice(
+              0,
+              MAX_RECENT_TRIP_POINTS
+            ),
+          })),
         addReminder: (input) => {
           // slot: smallest unused positive int → keeps derived notification ids compact.
           const used = new Set(get().reminders.map((r) => r.slot));
@@ -130,7 +141,7 @@ export const useSettingsStore = create<SettingsState>()(
           set((s) => ({ reminders: [...s.reminders, reminder] }));
           return reminder;
         },
-        clearRecents: () => set({ recentRoutes: [], recentStops: [] }),
+        clearRecents: () => set({ recentRoutes: [], recentStops: [], recentTripPoints: [] }),
         dismissedGpsTip: false,
 
         favouriteRouteIds: [],
@@ -144,6 +155,7 @@ export const useSettingsStore = create<SettingsState>()(
         onboardingStep: 0,
         recentRoutes: [],
         recentStops: [],
+        recentTripPoints: [],
         reminders: [],
         removeRecentRoutes: (ids) =>
           set((s) => ({
