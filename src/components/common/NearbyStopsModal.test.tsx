@@ -24,7 +24,11 @@ vi.mock('../../hooks/useStopDepartures', () => ({
   useStopDepartures: () => ({ departures: [], error: null, loading: false }),
 }));
 vi.mock('../../hooks/useStopTermini', () => ({
-  useStopTermini: (id: null | string) => ({ loading: false, termini: id ? [`to-${id}`] : [] }),
+  useStopTermini: (id: null | string) => ({
+    loading: false,
+    nextStops: id ? [`next-${id}`] : [],
+    termini: id ? [`to-${id}`] : [],
+  }),
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -144,6 +148,13 @@ describe('NearbyStopsModal', () => {
     expect(container.textContent).not.toContain('to-trg-arrivals');
     tap('Trg');
     expect(onSelectStop).toHaveBeenCalledWith('trg-east');
+  });
+
+  it('says which platform is which, unless there is only one', () => {
+    render(true);
+    expect(container.textContent).toContain('nearbyStops.nextStop:next-trg-east');
+    expect(container.textContent).toContain('nearbyStops.nextStop:next-trg-west');
+    expect(container.textContent).not.toContain('next-park-1');
   });
 
   it('says so when nothing is in range', () => {

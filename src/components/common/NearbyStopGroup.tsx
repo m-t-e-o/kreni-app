@@ -3,11 +3,12 @@
  * leaves next from each platform, every line and destination once.
  *
  * Rows are kept by platform, because that is what the rider has to pick: the
- * two sides of the street go in opposite directions.
+ * two sides of the street go in opposite directions. Where there is more than one,
+ * each says which it is: the pin it has on the map, and the stop that comes next.
  */
 
 import { Star } from 'lucide-react';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Route, Stop } from '../../utils/gtfs';
@@ -21,11 +22,14 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { formatRoughDistance } from '../../utils/format';
 import { compassLabelForBearing } from '../../utils/localizedCompass';
 import { groupByLine, walkMinutes } from '../../utils/nearbyStops';
-import { MARK_AMBER } from '../../utils/routeStyle';
+import { MARK_AMBER, routeTypeColor } from '../../utils/routeStyle';
+import { buildDirectionalPinPath } from '../../utils/stopMarkersMath';
 import { LineDeparturesRow } from './LineDeparturesRow';
 
 /** Usually the two directions; the rest of a terminal waits behind a button. */
 const PLATFORMS_SHOWN = 2;
+/** A platform with more ways on than this is described by its compass direction. */
+const NEXT_STOPS_SHOWN = 2;
 /** Further than this nobody is walking, so minutes on foot say nothing. */
 const WALKABLE_METERS = 3000;
 
@@ -47,6 +51,8 @@ interface PlatformRowProps {
   nowMs: number;
   onSelectStop: (stopId: string) => void;
   routesById: Map<string, Route>;
+  /** Say which platform this is; pointless when it is the only one. */
+  showHeading: boolean;
   stop: Stop;
   stopsById: Map<string, Stop>;
 }
@@ -119,6 +125,7 @@ export function NearbyStopGroup({
               nowMs={nowMs}
               onSelectStop={onSelectStop}
               routesById={routesById}
+              showHeading={platforms.length > 1}
               stop={platform}
               stopsById={stopsById}
             />
@@ -150,11 +157,29 @@ function DeparturesSkeleton({ rows }: { rows: number }) {
   );
 }
 
+/** The stop marker of the map, pointing the same way. */
+function PlatformPin({ stop }: { stop: Stop }) {
+  if (stop.bearing === undefined) return null;
+  return (
+    <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="4 4 24 24">
+      <path
+        d={buildDirectionalPinPath(16, 7)}
+        fill="none"
+        stroke={routeTypeColor(stop.routeType)}
+        strokeLinejoin="round"
+        strokeWidth="2.5"
+        transform={`rotate(${stop.bearing} 16 16)`}
+      />
+    </svg>
+  );
+}
+
 function PlatformRow({
   maxLines,
   nowMs,
   onSelectStop,
   routesById,
+  showHeading,
   stop,
   stopsById,
 }: PlatformRowProps) {
@@ -170,36 +195,69 @@ function PlatformRow({
   // which side of the street it is.
   // Asked for up front (same cached files as the departures), so an empty row
   // does not appear with a compass direction and then swap it for a name.
-  const { loading: terminiLoading, termini } = useStopTermini(stop.id, stopsById, routesById, {
+  const {
+    loading: terminiLoading,
+    nextStops,
+    termini,
+  } = useStopTermini(stop.id, stopsById, routesById, {
     dataDir,
   });
-  const heading =
-    termini.length > 0
-      ? termini.join(', ')
-      : stop.bearing !== undefined
-        ? compassLabelForBearing(stop.bearing, t)
-        : null;
+  const compass = stop.bearing !== undefined ? compassLabelForBearing(stop.bearing, t) : null;
+  const towards = termini.length > 0 ? termini.join(', ') : compass;
 
   if (loading || terminiLoading) return <DeparturesSkeleton rows={maxLines} />;
 
+  const label =
+    nextStops.length > 0 && nextStops.length <= NEXT_STOPS_SHOWN
+      ? t('nearbyStops.nextStop', { place: nextStops.join(', ') })
+      : compass && t('search.headingTowards', { place: compass });
+  const heading = showHeading && label && (
+    <p className="flex items-center gap-1.5 px-4 pt-1.5 text-xs text-base-content/70">
+      <PlatformPin stop={stop} />
+      <span className="truncate">{label}</span>
+    </p>
+  );
+
   if (lines.length === 0) {
     return (
-      <button
-        className="w-full min-h-[44px] px-4 py-1 text-left text-xs text-base-content/60 hover:bg-base-200 active:bg-base-300 transition-colors"
-        onClick={() => onSelectStop(stop.id)}
-        type="button"
-      >
-        {heading && <span className="block">{t('search.headingTowards', { place: heading })}</span>}
-        <span className="block">
-          {error
-            ? t('nearbyStops.departuresError')
-            : t('stopView.noDeparturesInMins', { minutes: timetableLookaheadMinutes })}
-        </span>
-      </button>
+      <PlatformRows heading={heading}>
+        <button
+          className="w-full min-h-[44px] px-4 py-1 text-left text-xs text-base-content/60 hover:bg-base-200 active:bg-base-300 transition-colors"
+          onClick={() => onSelectStop(stop.id)}
+          type="button"
+        >
+          {towards && (
+            <span className="block">{t('search.headingTowards', { place: towards })}</span>
+          )}
+          <span className="block">
+            {error
+              ? t('nearbyStops.departuresError')
+              : t('stopView.noDeparturesInMins', { minutes: timetableLookaheadMinutes })}
+          </span>
+        </button>
+      </PlatformRows>
     );
   }
 
-  return lines.map((line) => (
-    <LineDeparturesRow key={line.next.tripId} line={line} onSelect={() => onSelectStop(stop.id)} />
-  ));
+  return (
+    <PlatformRows heading={heading}>
+      {lines.map((line) => (
+        <LineDeparturesRow
+          key={line.next.tripId}
+          line={line}
+          onSelect={() => onSelectStop(stop.id)}
+        />
+      ))}
+    </PlatformRows>
+  );
+}
+
+/** One platform's rows, set off from the next platform by a line that starts at the text. */
+function PlatformRows({ children, heading }: { children: ReactNode; heading: ReactNode }) {
+  return (
+    <div className="relative not-first-of-type:before:absolute not-first-of-type:before:inset-x-4 not-first-of-type:before:top-0 not-first-of-type:before:border-t not-first-of-type:before:border-base-300/60">
+      {heading}
+      {children}
+    </div>
+  );
 }
