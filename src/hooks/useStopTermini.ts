@@ -1,5 +1,6 @@
 /**
- * Hook that resolves the terminus stop names for a given stop.
+ * Hook that resolves the terminus stop names for a given stop, and the stops its
+ * lines call at next (`nextStops`), which tell the sides of a street apart.
  *
  * For each route serving the stop, finds which direction of orderedStops
  * contains this stop, then reads the last stop in that direction list.
@@ -22,9 +23,10 @@ export function useStopTermini(
   /** routesById is accepted but not strictly needed — included for API symmetry */
   _routesById?: Map<string, Route>,
   options: { dataDir?: string } = {}
-): { loading: boolean; termini: string[] } {
+): { loading: boolean; nextStops: string[]; termini: string[] } {
   const { dataDir = 'data' } = options;
   const [termini, setTermini] = useState<string[]>([]);
+  const [nextStops, setNextStops] = useState<string[]>([]);
   const [resolvedKey, setResolvedKey] = useState<null | string>(null);
   const key = stopId === null ? null : `${stopId}|${dataDir}`;
 
@@ -34,6 +36,7 @@ export function useStopTermini(
   useEffect(() => {
     if (!stopId) {
       setTermini([]);
+      setNextStops([]);
       setResolvedKey(null);
       return;
     }
@@ -62,12 +65,15 @@ export function useStopTermini(
 
         const seenNames = new Set<string>();
         const names: string[] = [];
+        const nextNames = new Set<string>();
 
         for (const routeStopsData of settled) {
           if (!routeStopsData?.orderedStops) continue;
           for (const stopList of Object.values(routeStopsData.orderedStops)) {
             const idx = stopList.indexOf(stopId);
             if (idx === -1) continue;
+            const nextName = stopsById.get(stopList[idx + 1])?.name;
+            if (nextName) nextNames.add(nextName);
             // This direction contains our stop — grab the terminus (last stop)
             const terminusId = stopList[stopList.length - 1];
             if (!terminusId) continue;
@@ -82,11 +88,13 @@ export function useStopTermini(
 
         // If too many termini, return empty so callers fall back to compass direction
         setTermini(names.length > MAX_TERMINI ? [] : names);
+        setNextStops([...nextNames]);
         setResolvedKey(key);
       })
       .catch(() => {
         if (!cancelled) {
           setTermini([]);
+          setNextStops([]);
           setResolvedKey(key);
         }
       });
@@ -96,5 +104,5 @@ export function useStopTermini(
     };
   }, [key, stopId, stopsById, dataDir]);
 
-  return { loading, termini };
+  return { loading, nextStops, termini };
 }
