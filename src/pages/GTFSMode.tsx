@@ -954,11 +954,13 @@ export function GTFSMode({ config }: GTFSModeProps) {
             directionsRestore ? (stopsById.get(directionsRestore.toParentId) ?? null) : null
           }
           isOpen={directionsModalOpen}
+          locateError={locateError}
           onClose={() => setDirectionsModalOpen(false)}
           onSelectJourneyStop={handleSelectJourneyStop}
           routes={routes}
           stops={stops}
           stopsById={stopsById}
+          userLocation={userLocation}
           vehicles={allVehicles}
         />
 

@@ -65,6 +65,20 @@ export function PrivacyPage() {
             </section>
 
             <section>
+              <h3 className="font-bold mb-1 text-base-content">{t('privacyPage.placesTitle')}</h3>
+              <p>{t('privacyPage.placesBody')}</p>
+              <a
+                className="link link-primary inline-flex items-center gap-1"
+                href="https://data.zagreb.hr/organization/grad-zagreb"
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                data.zagreb.hr
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </section>
+
+            <section>
               <h3 className="font-bold mb-1 text-base-content">{t('privacyPage.licenseTitle')}</h3>
               <p>{t('privacyPage.licenseBody')}</p>
             </section>

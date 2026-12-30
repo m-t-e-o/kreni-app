@@ -102,6 +102,22 @@ export interface InitialData {
   stops: Stop[];
 }
 
+/** Names people know, and the parent stops they lead to. Built for Zagreb only. */
+export interface PlacesIndex {
+  districts: { aliases: string[]; name: string }[];
+  neighbourhoods: {
+    aliases: string[];
+    /** Index into `districts`. */
+    district: number;
+    /** Stops just over the border, whose home is another neighbourhood. */
+    edge: string[];
+    /** Every stop has at most one home. */
+    home: string[];
+    name: string;
+  }[];
+  places: { aliases: string[]; lat: number; lon: number; name: string; stops: string[] }[];
+}
+
 export interface Route {
   id: string;
   longName: string;
@@ -192,6 +208,10 @@ export function calculateDistance(lat1: number, lon1: number, lat2: number, lon2
 
 export async function fetchInitialData(dataDir = 'data'): Promise<InitialData> {
   return fetchDataFile(`${dataDir}/initial.json`, 'initial data');
+}
+
+export async function fetchPlaces(dataDir = 'data'): Promise<PlacesIndex> {
+  return fetchDataFile(`${dataDir}/places.json`, 'places');
 }
 
 export async function fetchRouteActiveTrips(
