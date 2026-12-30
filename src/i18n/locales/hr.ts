@@ -342,6 +342,7 @@ const hr = {
       featuresTitle: 'Četiri načina za kretanje gradom',
       featureTransitBody: 'Vozila uživo + stanice na karti.',
       featureTransitTitle: 'Javni prijevoz',
+      getOnGooglePlay: 'Preuzmi na Google Playu',
       githubCta: 'GitHub',
       heroBullet0: 'Nikad ne propusti tramvaj — vidi vozila kako se kreću prema tvojoj stanici.',
       heroBullet1: 'Prebaci se između načina: prijevoz, biciklizam, auto, gradski sadržaj.',
