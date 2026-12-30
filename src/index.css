@@ -311,6 +311,9 @@
 
   --accent: #2337ff;
   --accent-dark: #000d8a;
+  /* Welcome screen: the field behind the drawn city, and the buttons on it. */
+  --welcome-field: #2337ff;
+  --welcome-chip: #1929cc;
   --black: 15, 18, 25;
   --gray: 96, 115, 159;
   --gray-light: 229, 233, 240;
@@ -1305,5 +1308,24 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+[data-theme='dark'] {
+  --welcome-field: #070b30;
+  --welcome-chip: #1b2252;
+}
+
+/* Quiets the drawn city behind the welcome headline. */
+.welcome-calm {
+  background: linear-gradient(to top, var(--welcome-field) 40%, transparent 60%);
+}
+@media (orientation: landscape) {
+  .welcome-calm {
+    background: radial-gradient(
+      ellipse 66% 105% at 0 78%,
+      var(--welcome-field) 55%,
+      transparent 92%
+    );
   }
 }

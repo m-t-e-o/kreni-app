@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getCurrentLanguage, setLanguage } from '../../i18n';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { trackEvent } from '../../utils/analytics';
+import { type CityScene, DIVE_MS, startCityScene } from '../../utils/cityScene';
 import { isNative } from '../../utils/platform';
 import { isPublicPagePath } from '../../utils/publicPages';
 
@@ -94,11 +95,16 @@ export function GlobalWelcomeWizard() {
       role="dialog"
     >
       {/* ── Floating header: language · theme · skip ── */}
+      {/* The status bar icons stay light, so keep the hero's colour behind them. */}
+      <div
+        aria-hidden
+        className="fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-[var(--welcome-field)]"
+      />
       <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:px-8">
         <div className="flex items-center gap-2">
           <div
             aria-label={t('settings.languageTitle')}
-            className="inline-flex rounded-full bg-base-100/60 p-0.5 shadow-sm backdrop-blur"
+            className="inline-flex rounded-full bg-[var(--welcome-chip)] p-0.5"
             role="group"
           >
             {LANGUAGES.map(([lng, label]) => (
@@ -108,8 +114,8 @@ export function GlobalWelcomeWizard() {
                 className={[
                   'flex h-8 min-w-9 items-center justify-center rounded-full px-3 text-xs font-semibold transition-colors',
                   currentLang === lng
-                    ? 'bg-base-content text-base-100'
-                    : 'text-base-content/60 hover:text-base-content',
+                    ? 'bg-white text-[var(--welcome-field)]'
+                    : 'text-white/80 hover:text-white',
                 ].join(' ')}
                 key={lng}
                 onClick={() => setLanguage(lng)}
@@ -122,7 +128,7 @@ export function GlobalWelcomeWizard() {
 
           <button
             aria-label={t('onboarding.themeTitle')}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-base-100/60 text-base-content/70 shadow-sm backdrop-blur transition-colors hover:text-base-content"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--welcome-chip)] text-white/90 transition-colors hover:text-white"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             type="button"
           >
@@ -135,7 +141,7 @@ export function GlobalWelcomeWizard() {
         </div>
 
         <button
-          className="rounded-full bg-base-100/60 px-3 py-2 text-sm font-medium text-base-content/70 shadow-sm backdrop-blur transition-colors hover:text-base-content"
+          className="rounded-full bg-[var(--welcome-chip)] px-4 py-2 text-sm font-semibold text-white/90 transition-colors hover:text-white"
           onClick={finish}
           type="button"
         >
@@ -143,11 +149,128 @@ export function GlobalWelcomeWizard() {
         </button>
       </header>
 
-      <VideoHero onEnter={finish} theme={theme} />
+      <CityHero onEnter={finish} theme={theme} />
       <ShowcaseSection theme={theme} />
       <FeaturesSection />
       <ModesSection onEnter={finish} />
     </div>
+  );
+}
+
+/**
+ * Zagreb drawn by the recorded movement of its trams and buses. Entering the
+ * app dives into the picture; without motion or WebGL it is a still image.
+ */
+function CityHero({ onEnter, theme }: { onEnter: () => void; theme: 'dark' | 'light' }) {
+  const { t } = useTranslation();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const ctaRef = useRef<HTMLButtonElement>(null);
+  const sceneRef = useRef<CityScene | null>(null);
+  const themeRef = useRef(theme);
+  const [unavailable, setUnavailable] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const reduced = usePrefersReducedMotion();
+  const title = t('onboarding.welcomeTitle');
+
+  useEffect(() => {
+    // Ready for Enter, but without a focus ring nobody asked for.
+    ctaRef.current?.focus({ focusVisible: false } as FocusOptions);
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const abort = new AbortController();
+    void startCityScene(canvas, {
+      onLost: () => setUnavailable(true),
+      signal: abort.signal,
+      still: reduced,
+      theme: themeRef.current,
+    }).then((scene) => {
+      if (abort.signal.aborted) scene?.destroy();
+      else if (scene) sceneRef.current = scene;
+      else setUnavailable(true);
+    });
+    return () => {
+      abort.abort();
+      sceneRef.current?.destroy();
+      sceneRef.current = null;
+    };
+  }, [reduced]);
+
+  useEffect(() => {
+    themeRef.current = theme;
+    sceneRef.current?.setTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(onEnter, DIVE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving]);
+
+  const enter = () => {
+    if (reduced || unavailable || !sceneRef.current) {
+      onEnter();
+      return;
+    }
+    sceneRef.current.dive();
+    setLeaving(true);
+  };
+
+  return (
+    <section className="relative h-svh min-h-[560px] w-full overflow-hidden bg-[var(--welcome-field)] text-white">
+      {unavailable ? (
+        <img
+          alt=""
+          className="absolute inset-x-0 top-0 h-[68%] w-full object-cover object-[80%_50%] landscape:h-full landscape:object-center"
+          src="/onboarding_new/city-still.webp"
+        />
+      ) : (
+        <canvas
+          aria-hidden
+          className="absolute inset-0 h-full w-full cursor-grab touch-pan-y active:cursor-grabbing"
+          ref={canvasRef}
+        />
+      )}
+      <div
+        aria-hidden
+        className={`welcome-calm pointer-events-none absolute inset-0 transition-opacity duration-300 ${leaving ? 'opacity-0' : ''}`}
+      />
+
+      <div
+        className={`pointer-events-none absolute inset-x-5 bottom-[max(1.5rem,env(safe-area-inset-bottom))] transition-opacity duration-300 sm:inset-x-8 lg:inset-x-14 lg:bottom-13 ${leaving ? 'opacity-0' : ''}`}
+      >
+        <h1 className="-ml-[0.04em] text-balance text-[clamp(3.1rem,15.5vw,5.4rem)] leading-[0.9] font-extrabold tracking-[-0.05em] landscape:max-w-[8.4em] lg:text-[clamp(5.5rem,10.2vw,10.5rem)] [@media(max-height:500px)]:text-[3.2rem]">
+          {title.replace('?!', '')}
+          {title.endsWith('?!') && (
+            <span className="ml-[0.1em] text-[0.56em] tracking-[-0.02em]">?!</span>
+          )}
+        </h1>
+        <p className="mt-6 max-w-[34ch] text-[1.06rem] leading-snug text-white/80 lg:mt-8 lg:text-xl">
+          {t('onboarding.welcomeBody')}
+        </p>
+        <div className="pointer-events-auto mt-6 flex w-fit flex-wrap items-center gap-x-6 gap-y-2">
+          <button
+            className="h-14 rounded-full outline-offset-4 outline-white focus-visible:outline-2 bg-white px-8 text-[1.06rem] font-bold text-[#1423c9] transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none dark:text-[#0a1040]"
+            disabled={leaving}
+            onClick={enter}
+            ref={ctaRef}
+            type="button"
+          >
+            {t('common.enterApp')}
+          </button>
+          <PlayStoreLink />
+        </div>
+      </div>
+
+      {/* Fades to the app's own background, so the map does not cut in. */}
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute inset-0 bg-base-100 transition-opacity delay-600 duration-400 ${leaving ? 'opacity-100' : 'opacity-0'}`}
+      />
+    </section>
   );
 }
 
@@ -301,29 +424,17 @@ function PlayStoreLink() {
   if (isNative()) return null;
   return (
     <a
-      className="mt-4 inline-flex h-11 items-center gap-2.5 rounded-full bg-base-100/80 px-5 text-sm font-semibold text-base-content shadow-sm backdrop-blur transition-colors hover:bg-base-100"
+      className="inline-flex h-12 items-center gap-2.5 text-[0.95rem] font-semibold text-white underline-offset-4 hover:underline"
       href="https://play.google.com/store/apps/details?id=app.kreni"
       onClick={() => trackEvent('play_store_clicked', { source: 'welcome_wizard' })}
       rel="noopener noreferrer"
       target="_blank"
     >
-      <svg aria-hidden className="h-5 w-5 shrink-0" viewBox="0 0 24 24">
-        <path
-          d="M1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924z"
-          fill="#4285f4"
-        />
-        <path
-          d="M13.544 10.989l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973z"
-          fill="#ea4335"
-        />
-        <path
-          d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594z"
-          fill="#fbbc04"
-        />
-        <path
-          d="M13.544 13.056l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"
-          fill="#34a853"
-        />
+      <svg aria-hidden className="h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924z" />
+        <path d="M13.544 10.989l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973z" />
+        <path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594z" />
+        <path d="M13.544 13.056l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z" />
       </svg>
       {t('onboarding.getOnGooglePlay')}
     </a>
@@ -463,75 +574,4 @@ function usePrefersReducedMotion() {
     return () => mq.removeEventListener?.('change', update);
   }, []);
   return reduced;
-}
-
-/**
- * Full-bleed live-map hero. Theme-matched, de-paused seamless loop (transcoded
- * from the ZET live map). Bottom-up scrim + text-shadow keep the copy legible
- * over the moving vehicles without washing the whole frame.
- */
-function VideoHero({ onEnter, theme }: { onEnter: () => void; theme: 'dark' | 'light' }) {
-  const { t } = useTranslation();
-  const reduced = usePrefersReducedMotion();
-  const ctaRef = useRef<HTMLButtonElement>(null);
-  const s = theme === 'dark' ? 'dark' : 'light';
-  const tint = theme === 'dark' ? '0,0,0' : '255,255,255';
-
-  useEffect(() => {
-    ctaRef.current?.focus();
-  }, []);
-
-  return (
-    <section className="relative flex h-svh min-h-[560px] w-full items-center justify-center overflow-hidden">
-      <video
-        aria-hidden
-        autoPlay={!reduced}
-        className="absolute inset-0 h-full w-full object-cover"
-        key={s}
-        loop
-        muted
-        playsInline
-        poster={`/onboarding_new/hero-${s}-poster.jpg`}
-      >
-        <source src={`/onboarding_new/hero-${s}.webm`} type="video/webm" />
-        <source src={`/onboarding_new/hero-${s}.mp4`} type="video/mp4" />
-      </video>
-
-      {/* bottom-up scrim only — top & middle of the video stay clean */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background: `linear-gradient(0deg, rgba(${tint},0.52) 0%, rgba(${tint},0.20) 12%, rgba(${tint},0) 34%)`,
-        }}
-      />
-
-      <div className="relative z-[2] flex max-w-[860px] flex-col items-center px-6 text-center">
-        <h1
-          className="text-balance text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl md:text-7xl"
-          style={{ textShadow: `0 1px 1px rgba(${tint},0.85), 0 2px 14px rgba(${tint},0.7)` }}
-        >
-          {t('onboarding.welcomeTitle')}
-        </h1>
-
-        <button
-          className="mt-9 h-12 rounded-full bg-base-content px-8 text-base font-semibold text-base-100 shadow-lg transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] motion-reduce:transition-none"
-          onClick={onEnter}
-          ref={ctaRef}
-          type="button"
-        >
-          {t('common.enterApp')}
-        </button>
-        <PlayStoreLink />
-      </div>
-
-      {/* scroll cue */}
-      <div
-        aria-hidden
-        className="absolute inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] flex justify-center"
-      >
-        <span className="text-sm text-base-content/60 motion-safe:animate-bounce">↓</span>
-      </div>
-    </section>
-  );
 }

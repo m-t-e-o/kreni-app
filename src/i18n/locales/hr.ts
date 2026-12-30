@@ -383,10 +383,9 @@ const hr = {
       transitTitle1: 'Pregled stanice',
       transitTitle2: 'Precizan odabir',
       transitTitle3: 'Planiraj put',
-      welcomeBody:
-        'Tramvaji i autobusi Zagreba, uživo na karti. Plus biciklizam, vožnja auta i gradski sadržaj.',
+      welcomeBody: 'Prati ZET-ove tramvaje i autobuse uživo i vidi kad stižu na tvoju stanicu.',
       welcomeFooterNote: 'Bez prijave',
-      welcomeTitle: 'Dobrodošli u Kreni',
+      welcomeTitle: 'Gdje je taj tramvaj?!',
     },
     privacyPage: {
       analyticsBody:
