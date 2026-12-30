@@ -39,6 +39,8 @@ interface RealtimeState {
   clear: () => void;
   /** Error from the last failed fetch, null if last fetch succeeded */
   error: Error | null;
+  /** Failed fetches since the last successful one */
+  failedFetches: number;
   /** Fetch combined GTFS-RT feed once per poll; parse vehicles, trip updates, and alerts */
   fetchAll: () => Promise<void>;
   /** Last fetch round-trip time (ms) measured when contacting the proxy */
@@ -67,6 +69,7 @@ export const useRealtimeStore = create<RealtimeState>()((set) => ({
       cacheAgeSeconds: null,
       cacheStatus: null,
       error: null,
+      failedFetches: 0,
       fetchLatencyMs: null,
       lastUpdate: null,
       serviceAlerts: [],
@@ -77,6 +80,7 @@ export const useRealtimeStore = create<RealtimeState>()((set) => ({
     });
   },
   error: null,
+  failedFetches: 0,
   fetchAll: async () => {
     set({ loading: true });
 
@@ -145,6 +149,7 @@ export const useRealtimeStore = create<RealtimeState>()((set) => ({
         cacheAgeSeconds: metadata.cacheAgeSeconds,
         cacheStatus: metadata.cacheStatus,
         error: null,
+        failedFetches: 0,
         fetchLatencyMs: metadata.fetchTimeMs ?? null,
         lastUpdate: Date.now(),
         loading: false,
@@ -157,7 +162,7 @@ export const useRealtimeStore = create<RealtimeState>()((set) => ({
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
       console.error('[RealtimeStore] Fetch failed:', error.message);
-      set({ error, loading: false });
+      set((state) => ({ error, failedFetches: state.failedFetches + 1, loading: false }));
     }
   },
   fetchLatencyMs: null,
