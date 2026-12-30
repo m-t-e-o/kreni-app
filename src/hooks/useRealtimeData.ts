@@ -17,6 +17,19 @@ import { useRealtimeStore } from '../stores/realtimeStore';
 // a generous buffer prevents a HIT on the very next request in edge cases.
 const CACHE_POST_EXPIRY_BUFFER_MS = 1500;
 const MIN_RETRY_DELAY_MS = 1000;
+// After a failed poll: 2 s, 4 s, 8 s, then the normal interval.
+const FIRST_ERROR_RETRY_MS = 2000;
+
+/**
+ * How long to wait before the next poll. A failed one is repeated soon, because
+ * on a fresh start the map has no vehicles until a poll succeeds.
+ */
+export function getPollDelayMs(cacheAgeSeconds: null | number, failedFetches: number): number {
+  if (failedFetches > 0) {
+    return Math.min(FIRST_ERROR_RETRY_MS * 2 ** (failedFetches - 1), REALTIME_POLL_INTERVAL);
+  }
+  return getAdaptiveDelayMs(cacheAgeSeconds);
+}
 
 export function useRealtimeData(enabled: boolean = true) {
   // Sync downstream data from the Zustand cache (where fetchAll populates)
@@ -42,7 +55,8 @@ export function useRealtimeData(enabled: boolean = true) {
     },
     queryKey: queryKeys.realtime.all,
     // Dynamically adjust polling delay based on the server's cache age
-    refetchInterval: (query) => getAdaptiveDelayMs(query.state.data ?? null),
+    refetchInterval: (query) =>
+      getPollDelayMs(query.state.data ?? null, useRealtimeStore.getState().failedFetches),
     // Standard polling best-practices for battery/data saving:
     refetchIntervalInBackground: false,
     refetchOnReconnect: true,

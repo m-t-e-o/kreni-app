@@ -55,3 +55,19 @@ it('propagates worker metadata from fetchRealtimeFeed to the store', async () =>
   expect(typeof state.lastUpdate).toBe('number');
   expect(state.stats).not.toBeNull();
 });
+
+it('counts failed fetches until one succeeds', async () => {
+  const { fetchRealtimeFeed } = (await import('../utils/realtime')) as any;
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { fetchAll } = useRealtimeStore.getState();
+
+  fetchRealtimeFeed.mockRejectedValueOnce(new Error('502'));
+  fetchRealtimeFeed.mockRejectedValueOnce(new Error('502'));
+  await fetchAll();
+  await fetchAll();
+  expect(useRealtimeStore.getState().failedFetches).toBe(2);
+
+  fetchRealtimeFeed.mockResolvedValueOnce({ feed: { entity: [], header: {} }, metadata: {} });
+  await fetchAll();
+  expect(useRealtimeStore.getState().failedFetches).toBe(0);
+});
