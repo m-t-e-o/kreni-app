@@ -374,9 +374,9 @@ const de = {
       transitTitle2: 'Genaue Auswahl',
       transitTitle3: 'Route planen',
       welcomeBody:
-        'Straßenbahnen und Busse in Zagreb, live auf der Karte. Plus Radfahren, Autofahren und Stadtinfos.',
+        'Verfolge Zagrebs Trams und Busse live und sieh, wann sie an deiner Haltestelle sind.',
       welcomeFooterNote: 'Ohne Anmeldung',
-      welcomeTitle: 'Willkommen bei Kreni',
+      welcomeTitle: 'Wo bleibt die Tram?!',
     },
     privacyPage: {
       analyticsBody:

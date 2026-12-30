@@ -41,3 +41,13 @@ describe('Google Play link in the welcome wizard', () => {
     expect(await open(true)).toBeNull();
   });
 });
+
+describe('Welcome hero', () => {
+  it('opens the app at once when the city cannot be drawn', async () => {
+    await open(false);
+    expect(container.querySelector('img[src*="city-still"]')).not.toBeNull();
+    const enter = container.querySelector<HTMLButtonElement>('h1 ~ div button');
+    await act(async () => enter?.click());
+    expect(useSettingsStore.getState().globalOnboardingCompleted).toBe(true);
+  });
+});

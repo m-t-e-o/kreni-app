@@ -372,10 +372,9 @@ const en = {
       transitTitle1: 'Stop details',
       transitTitle2: 'Precise selection',
       transitTitle3: 'Plan a journey',
-      welcomeBody:
-        "Zagreb's trams and buses, live on the map. Plus cycling, driving, and city services.",
+      welcomeBody: 'Follow Zagreb’s trams and buses live and see when they reach your stop.',
       welcomeFooterNote: 'No sign-in required',
-      welcomeTitle: 'Welcome to Kreni',
+      welcomeTitle: 'Where is that tram?!',
     },
     privacyPage: {
       analyticsBody:
