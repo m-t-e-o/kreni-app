@@ -7,17 +7,18 @@ import type { Route, Stop } from '../../utils/gtfs';
 import { useNearbyList } from '../../hooks/useNearbyList';
 import { NearbyStopsModal } from './NearbyStopsModal';
 
-const line = (id: string): Route => ({ id, longName: id, shortName: id, type: 0 });
-const route = line('6');
-/** Lines per platform where it matters; everywhere else line 6 stops. */
-const linesAt = vi.hoisted(() => new Map<string, string[]>());
+const route: Route = { id: '6', longName: '6', shortName: '6', type: 0 };
+const bikeStations = vi.hoisted(() => [] as unknown[]);
 
 vi.mock('../../hooks/useSiblingPlatformRoutes', () => ({
   useSiblingPlatformRoutes: (ids: string[]) => ({
     loading: false,
-    routeMap: new Map(ids.map((id) => [id, linesAt.get(id)?.map(line) ?? [route]])),
+    routeMap: new Map(ids.map((id) => [id, [route]])),
     terminusSet: new Set(['trg-arrivals']),
   }),
+}));
+vi.mock('../../hooks/useBikeStations', () => ({
+  useBikeStations: () => ({ loading: false, stations: bikeStations }),
 }));
 vi.mock('../../hooks/useStopDepartures', () => ({
   useStopDepartures: () => ({ departures: [], error: null, loading: false }),
@@ -49,6 +50,7 @@ const stops = [
 ];
 
 const onListExpandedChange = vi.fn();
+const onSelectBikeStation = vi.fn();
 const onSelectStop = vi.fn();
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -69,7 +71,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
-  linesAt.clear();
+  bikeStations.length = 0;
   vi.unstubAllGlobals();
 });
 
@@ -96,6 +98,7 @@ function Page({
       listExpanded={listExpanded}
       onClose={list.reset}
       onListExpandedChange={onListExpandedChange}
+      onSelectBikeStation={onSelectBikeStation}
       onSelectStop={onSelectStop}
       routesById={new Map([[route.id, route]])}
       stops={platformStops}
@@ -150,15 +153,33 @@ describe('NearbyStopsModal', () => {
 });
 
 describe('a terminal with many platforms', () => {
-  it('names every departing line in the header, also of the platforms not shown', () => {
-    const terminal = Array.from({ length: 6 }, (_, i) => platform(`t${i}`, 1 + i, 'Terminal'));
-    ['2', '146', '11', '6', '11', '109'].forEach((id, i) => linesAt.set(`t${i}`, [id]));
-    render(true, terminal);
+  it('shows the first two and the rest on request', () => {
+    render(
+      true,
+      Array.from({ length: 6 }, (_, i) => platform(`t${i}`, 1 + i, 'Terminal'))
+    );
+    expect(container.textContent).not.toContain('to-t2');
+    tap('nearbyStops.morePlatforms');
+    expect(container.textContent).toContain('to-t5');
+  });
+});
 
-    const [header, ...rows] = container.querySelectorAll('li > button');
-    const badges = [...header.querySelectorAll('.badge')].map((b) => b.textContent);
-    expect(badges).toEqual(['2', '6', '11', '109', '146']);
-    expect(rows.map((r) => r.textContent).join()).not.toContain('to-t2');
+describe('bikes', () => {
+  const bajs = (uid: number, steps: number, count: number) => ({
+    bikes_available_to_rent: count,
+    lat: here.lat + steps * 0.0005,
+    lng: here.lon,
+    name: `BAJS ${uid}`,
+    uid,
+  });
+
+  it('offers the closest station that has any, folded or not', () => {
+    bikeStations.push(bajs(1, 1, 0), bajs(2, 3, 5), bajs(3, 5, 9));
+    render(true);
+    expect(container.textContent).not.toContain('Bajs 3');
+    render(false);
+    tap('Bajs 2');
+    expect(onSelectBikeStation).toHaveBeenCalledWith(bikeStations[1]);
   });
 });
 

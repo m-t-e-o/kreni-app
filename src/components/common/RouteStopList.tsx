@@ -12,7 +12,9 @@ import { useTranslation } from 'react-i18next';
 import type { Stop } from '../../utils/gtfs';
 import type { VehiclePosition } from '../../utils/vehicles';
 
+import { useBikesAtStops } from '../../hooks/useBikeStations';
 import { formatMinutes } from '../../utils/format';
+import { BikesAtStop } from './BikesAtStop';
 import {
   RouteLineDiagram,
   STOP_LIST_PADDING_LEFT,
@@ -53,6 +55,7 @@ export function RouteStopList({
   vehicles,
 }: RouteStopListProps) {
   const { t } = useTranslation();
+  const bikesAtStops = useBikesAtStops(orderedStopIds, stopsById);
 
   if (orderedStopIds.length === 0) {
     return (
@@ -112,6 +115,7 @@ export function RouteStopList({
                 />
               )}
               <span className="text-sm leading-tight line-clamp-1 flex-1 min-w-0">{name}</span>
+              <BikesAtStop count={bikesAtStops.get(stopId)} />
               {stopTime !== undefined && (
                 <span className="text-xs font-semibold tabular-nums text-base-content/60 shrink-0">
                   {formatMinutes(stopTime)}

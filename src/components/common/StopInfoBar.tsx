@@ -6,10 +6,12 @@ import { ArrowRight, Maximize2, Navigation2, Star, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { BajsStation } from '../../hooks/useNextbikeData';
 import type { Route, Stop } from '../../utils/gtfs';
 import type { ParsedServiceAlert } from '../../utils/realtime';
 
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
+import { useBikesNearStop } from '../../hooks/useBikeStations';
 import { useMapTopOverlay } from '../../hooks/useMapTopOverlay';
 import { useSiblingPlatformRoutes } from '../../hooks/useSiblingPlatformRoutes';
 import { useStopDepartures } from '../../hooks/useStopDepartures';
@@ -20,6 +22,7 @@ import { bearingToCompassKey } from '../../utils/gtfs';
 import { compassLabelForBearing } from '../../utils/localizedCompass';
 import { isNightRoute } from '../../utils/nightLines';
 import { MARK_AMBER, routeBadgeColor } from '../../utils/routeStyle';
+import { BikeOption } from './BikeOption';
 import { DepartureCard } from './DepartureCard';
 import { NightMoon } from './NightMoon';
 import { ServiceAlertBanner } from './ServiceAlertBanner';
@@ -27,6 +30,8 @@ import { ServiceAlertBanner } from './ServiceAlertBanner';
 interface StopInfoBarProps {
   /** When set, narrows the board to a planned trip's routes and shows a banner. */
   journeyFilter?: null | { fromName: string; routeIds: string[]; toName: string };
+  /** Open the Bajs station offered in the footer. */
+  onBikeStationSelect?: (station: BajsStation) => void;
   onClearJourneyFilter?: () => void;
   onClose: () => void;
   onExpand: (stopId: string) => void;
@@ -49,6 +54,7 @@ interface StopInfoBarProps {
 
 export function StopInfoBar({
   journeyFilter,
+  onBikeStationSelect,
   onClearJourneyFilter,
   onClose,
   onExpand,
@@ -172,6 +178,9 @@ export function StopInfoBar({
   const topDepartures = relevantDepartures.slice(0, 4);
 
   const { routes: stopRoutes } = useStopRoutes(stop.id, routesById, { dataDir });
+  const [bikes] = useBikesNearStop(stop, 1, !!onBikeStationSelect);
+  const hasMoreDepartures = relevantDepartures.length > topDepartures.length;
+
   const { termini } = useStopTermini(stop.id, stopsById, routesById, { dataDir });
 
   return (
@@ -318,9 +327,20 @@ export function StopInfoBar({
             {topDepartures.map((dep) => (
               <DepartureCard departure={dep} key={dep.tripId} onRouteClick={onRouteClick} />
             ))}
-            {relevantDepartures.length > topDepartures.length && (
+          </div>
+        )}
+
+        {/* The way on from here: a bike, or the rest of the departures. */}
+        {(bikes || hasMoreDepartures) && (
+          <div className="-mb-3 mt-1 flex items-center gap-3">
+            {bikes && onBikeStationSelect && (
+              <BikeOption bikes={bikes} onSelect={onBikeStationSelect} />
+            )}
+            {hasMoreDepartures && (
               <button
-                className="w-full text-xs text-base-content/50 hover:text-base-content/80 py-1 text-center transition-colors"
+                className={`min-h-11 text-xs text-base-content/60 hover:text-base-content/80 transition-colors ${
+                  bikes ? 'ml-auto shrink-0' : 'w-full text-center'
+                }`}
                 onClick={() => onExpand(stop.id)}
                 type="button"
               >

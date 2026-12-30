@@ -5,16 +5,20 @@
  * here" without a tap and leaves the map in view. Expanding it lists the rest.
  */
 
-import { ChevronDown, ChevronUp, Navigation, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { NearbyList } from '../../hooks/useNearbyList';
+import type { BajsStation } from '../../hooks/useNextbikeData';
 import type { Route, Stop } from '../../utils/gtfs';
 
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
+import { useBikeStations } from '../../hooks/useBikeStations';
 import { useMapTopOverlay } from '../../hooks/useMapTopOverlay';
-import { groupNearbyStops } from '../../utils/nearbyStops';
+import { BIKES_ALTERNATIVE_METERS, nearestBikes } from '../../utils/nearbyBikes';
+import { groupNearbyStops, walkMinutes } from '../../utils/nearbyStops';
+import { BikeOption } from './BikeOption';
 import { NearbyStopGroup } from './NearbyStopGroup';
 
 const MAX_GROUPS = 12;
@@ -23,12 +27,16 @@ const FIRST_GROUPS = 4;
 /** Departures count in whole minutes; no need to recompute every second. */
 const TICK_MS = 10_000;
 
+const FOOTER_BUTTON_CLASS =
+  'min-h-[44px] flex-1 px-2 text-sm font-semibold hover:bg-base-200 active:bg-base-300 transition-colors';
+
 interface NearbyStopsModalProps {
   /** Outlives this card, which unmounts while a stop is open over it. */
   list: NearbyList;
   listExpanded: boolean;
   onClose: () => void;
   onListExpandedChange: (expanded: boolean) => void;
+  onSelectBikeStation: (station: BajsStation) => void;
   onSelectStop: (stopId: string) => void;
   routesById: Map<string, Route>;
   /** Platform stops only (locationType === 0) to search against */
@@ -41,6 +49,7 @@ export function NearbyStopsModal({
   listExpanded,
   onClose,
   onListExpandedChange,
+  onSelectBikeStation,
   onSelectStop,
   routesById,
   stops,
@@ -74,6 +83,25 @@ export function NearbyStopsModal({
         : [],
     [stops, position, nearbyRadiusKm]
   );
+  const { stations } = useBikeStations(true);
+  const bikes = useMemo(
+    () =>
+      position
+        ? nearestBikes(stations, position, { limit: 1, radiusMeters: BIKES_ALTERNATIVE_METERS })[0]
+        : undefined,
+    [position, stations]
+  );
+  const bikeRow = bikes && (
+    <div className="shrink-0 border-t border-base-300 px-4">
+      <BikeOption
+        bikes={bikes}
+        distanceLabel={t('nearbyStops.walk', { minutes: walkMinutes(bikes.distanceMeters) })}
+        onSelect={onSelectBikeStation}
+        wide
+      />
+    </div>
+  );
+
   const visibleCount = !listExpanded ? 1 : showAll ? MAX_GROUPS : FIRST_GROUPS;
   const visibleGroups = groups.slice(0, visibleCount);
   const hiddenCount = groups.length - visibleGroups.length;
@@ -92,25 +120,7 @@ export function NearbyStopsModal({
       >
         {/* Header */}
         <div className="flex items-center gap-2 pl-4 pr-2 py-1 border-b border-base-300 shrink-0">
-          <Navigation className="w-4 h-4 text-primary shrink-0" />
           <h2 className="text-base font-bold flex-1 min-w-0 truncate">{t('nearbyStops.title')}</h2>
-          {groups.length > 1 && (
-            <button
-              aria-expanded={listExpanded}
-              aria-label={
-                listExpanded ? t('nearbyStops.collapseList') : t('nearbyStops.expandList')
-              }
-              className="btn btn-ghost btn-circle btn-sm min-h-[44px] min-w-[44px]"
-              onClick={() => onListExpandedChange(!listExpanded)}
-              type="button"
-            >
-              {listExpanded ? (
-                <ChevronUp className="w-5 h-5" />
-              ) : (
-                <ChevronDown className="w-5 h-5" />
-              )}
-            </button>
-          )}
           <button
             aria-label={t('common.close')}
             className="btn btn-ghost btn-circle btn-sm min-h-[44px] min-w-[44px]"
@@ -135,9 +145,9 @@ export function NearbyStopsModal({
               {visibleGroups.map((group) => (
                 <NearbyStopGroup
                   allPlatforms={openStations.includes(group.key)}
-                  departuresPerPlatform={listExpanded ? 2 : 1}
                   group={group}
                   key={group.key}
+                  linesPerPlatform={listExpanded ? 2 : 1}
                   nowMs={nowMs}
                   onSelectStop={onSelectStop}
                   onShowAllPlatforms={() => list.openStation(group.key)}
@@ -148,16 +158,34 @@ export function NearbyStopsModal({
               ))}
             </ul>
           )}
+          {listExpanded && bikeRow}
         </div>
 
-        {hiddenCount > 0 && (
-          <button
-            className="w-full min-h-[44px] shrink-0 border-t border-base-300 text-sm font-medium text-primary hover:bg-base-200 active:bg-base-300 transition-colors"
-            onClick={() => (listExpanded ? list.showAllStops() : onListExpandedChange(true))}
-            type="button"
-          >
-            {t('nearbyStops.moreStops', { count: hiddenCount })}
-          </button>
+        {!listExpanded && bikeRow}
+
+        {groups.length > 1 && (
+          <div className="flex shrink-0 divide-x divide-base-300 border-t border-base-300">
+            {listExpanded && (
+              <button
+                aria-expanded
+                className={FOOTER_BUTTON_CLASS}
+                onClick={() => onListExpandedChange(false)}
+                type="button"
+              >
+                {t('nearbyStops.collapseList')}
+              </button>
+            )}
+            {hiddenCount > 0 && (
+              <button
+                aria-expanded={listExpanded ? undefined : false}
+                className={FOOTER_BUTTON_CLASS}
+                onClick={() => (listExpanded ? list.showAllStops() : onListExpandedChange(true))}
+                type="button"
+              >
+                {t('nearbyStops.moreStops', { count: hiddenCount })}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </section>

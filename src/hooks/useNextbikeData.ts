@@ -103,6 +103,35 @@ const NEXTBIKE_MANUAL_REFETCH_COOLDOWN_MS = 20 * 1000;
 
 const NEXTBIKE_ENDPOINT = 'nextbike';
 
+export async function fetchNextbikeFromNetwork(): Promise<BajsStation[]> {
+  if (!GTFS_PROXY_URL) {
+    throw new Error('GTFS proxy URL is not configured. Set VITE_GTFS_PROXY_URL in your .env file.');
+  }
+
+  const nextbikeUrl = `${GTFS_PROXY_URL}/?endpoint=${NEXTBIKE_ENDPOINT}`;
+  const headers: Record<string, string> = {};
+  if (GTFS_API_KEY) {
+    headers['X-API-Key'] = GTFS_API_KEY;
+  }
+
+  // API sends Cache-Control: max-age=86400; without this, the browser disk cache
+  // can serve stale JSON and polls never see live updates.
+  const response = await fetch(nextbikeUrl, { cache: 'no-store', headers });
+  if (!response.ok) {
+    throw new Error(`Failed to fetch nextbike data: ${response.status}`);
+  }
+
+  const payload = await response.json();
+
+  let newStations: BajsStation[] = [];
+  if (payload.countries?.[0]?.cities?.[0]) {
+    const places = payload.countries[0].cities[0].places || [];
+    newStations = places.map((p: Record<string, unknown>) => normalizeBajsPlace(p));
+  }
+
+  return newStations;
+}
+
 export function useNextbikeData(enabled: boolean) {
   const prevSnapshotRef = useRef<Map<number, StationCounts> | null>(null);
 
@@ -169,35 +198,6 @@ export function useNextbikeData(enabled: boolean) {
     refetchManual,
     stations,
   };
-}
-
-async function fetchNextbikeFromNetwork(): Promise<BajsStation[]> {
-  if (!GTFS_PROXY_URL) {
-    throw new Error('GTFS proxy URL is not configured. Set VITE_GTFS_PROXY_URL in your .env file.');
-  }
-
-  const nextbikeUrl = `${GTFS_PROXY_URL}/?endpoint=${NEXTBIKE_ENDPOINT}`;
-  const headers: Record<string, string> = {};
-  if (GTFS_API_KEY) {
-    headers['X-API-Key'] = GTFS_API_KEY;
-  }
-
-  // API sends Cache-Control: max-age=86400; without this, the browser disk cache
-  // can serve stale JSON and polls never see live updates.
-  const response = await fetch(nextbikeUrl, { cache: 'no-store', headers });
-  if (!response.ok) {
-    throw new Error(`Failed to fetch nextbike data: ${response.status}`);
-  }
-
-  const payload = await response.json();
-
-  let newStations: BajsStation[] = [];
-  if (payload.countries?.[0]?.cities?.[0]) {
-    const places = payload.countries[0].cities[0].places || [];
-    newStations = places.map((p: Record<string, unknown>) => normalizeBajsPlace(p));
-  }
-
-  return newStations;
 }
 
 function normalizeBajsPlace(raw: Record<string, unknown>): BajsStation {

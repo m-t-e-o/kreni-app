@@ -23,19 +23,20 @@ const MAP_ZOOM_STATIC_LAYERS_MIN = MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD;
 export const MAP_ZOOM_CITY_STATIC_LAYERS_MIN = MAP_ZOOM_STATIC_LAYERS_MIN - 4;
 
 /**
- * Vehicles are grouped into counted bubbles ({@link VehicleClusterLayer}) at or
- * below this zoom and drawn individually ({@link AllVehicleMarkers}) above it.
+ * Vehicles are dots on one canvas ({@link VehicleDotLayer}) at or below this zoom
+ * and full markers ({@link AllVehicleMarkers}), an HTML element each, above it.
  *
- * One level further out than {@link MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD}: at
- * zoom 15 vehicles are already individual while stops are still hidden, and the
- * hint badge there promises only stops.
- *
- * Lowering this is not free — one zoom step out roughly quadruples the viewport
- * area, and with the whole fleet inside it the marker count (and its per-poll DOM
- * churn) is what makes low zoom levels stutter. Bubbles are bounded by cluster
- * count rather than fleet size and so avoid that.
+ * Lowering this is not free: one zoom step out roughly quadruples the viewport
+ * area, and with the whole fleet inside it the DOM work of the markers is what
+ * makes low zoom levels stutter.
  */
-export const MAP_ZOOM_VEHICLES_CLUSTER_MAX = MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD - 1;
+export const MAP_ZOOM_VEHICLE_DOTS_MAX = MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD - 1;
 
 /** All-vehicles layer: fully opaque at or above this zoom. */
-export const MAP_ZOOM_VEHICLES_FADE_MAX = MAP_ZOOM_VEHICLES_CLUSTER_MAX + 1;
+export const MAP_ZOOM_VEHICLES_FADE_MAX = MAP_ZOOM_VEHICLE_DOTS_MAX + 1;
+
+/** Bajs stations on the transit map appear together with the stops. */
+export const MAP_ZOOM_BIKE_STATIONS_MIN = MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD + 1;
+
+/** From here the number of bikes stands next to the bike. */
+export const MAP_ZOOM_BIKE_COUNTS_MIN = MAP_ZOOM_BIKE_STATIONS_MIN + 1;

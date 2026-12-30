@@ -38,6 +38,8 @@ export interface SpiderfierEntry {
   onClick: () => void;
   /** Optional: Resolve a more descriptive label on-demand (e.g. including route info). */
   resolveLabel?: () => Promise<string>;
+  /** How many pixels further than a round mark this one reaches to either side. */
+  wideBy?: number;
 }
 
 interface SpiderfiedGroup {
@@ -139,7 +141,8 @@ export function SpiderfierProvider({ children }: { children: ReactNode }) {
       const nearby: SpiderfierEntry[] = [];
       registry.forEach((entry) => {
         const px = map.latLngToContainerPoint([entry.lat, entry.lon]);
-        const dx = px.x - clickedPx.x;
+        const reach = Math.max(entry.wideBy ?? 0, clicked.wideBy ?? 0);
+        const dx = Math.max(0, Math.abs(px.x - clickedPx.x) - reach);
         const dy = px.y - clickedPx.y;
         if (Math.sqrt(dx * dx + dy * dy) <= OVERLAP_PX) {
           nearby.push(entry);
@@ -156,8 +159,8 @@ export function SpiderfierProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        // Large cluster – zoom in instead of spiderfying
-        if (nearby.length > MAX_SPIDER_FAN) {
+        // Large cluster – zoom in instead of spiderfying, while there is zoom left
+        if (nearby.length > MAX_SPIDER_FAN && map.getZoom() < map.getMaxZoom()) {
           const targetZoom = map.getZoom() + 1;
           map.setView(
             holdInView(map, [clicked.lat, clicked.lon], targetZoom, ANTICIPATE_PANEL),

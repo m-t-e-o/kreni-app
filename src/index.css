@@ -6,9 +6,10 @@
 /*@custom-variant dark (&:where(.dark, .dark *));*/
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* Filter dark raster tiles only; preserve controls and other map layers. */
+/* Dark raster tiles only: streets and buildings step back, so that the marks on
+   top stand out as they do on the light map. */
 .readable-dark-basemap {
-  filter: brightness(1.45) contrast(0.95);
+  filter: saturate(0.4) brightness(0.5);
 }
 
 @theme {
@@ -889,6 +890,66 @@ body {
 }
 
 /* Parent station label, shown at max zoom */
+/* A Bajs station on the transit map: neutral on purpose, so that only vehicles
+   and stops carry colour. */
+.bike-mark-hit {
+  display: flex;
+  width: 48px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+}
+
+.bike-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--mode-outline);
+  color: var(--color-base-content);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-base-content) 60%, var(--mode-outline));
+}
+
+.bike-mark svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bike-mark b {
+  font:
+    700 12px/1 system-ui,
+    sans-serif;
+  padding-right: 3px;
+}
+
+.bike-mark.is-empty {
+  color: color-mix(in srgb, var(--color-base-content) 48%, var(--mode-outline));
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-base-content) 28%, var(--mode-outline));
+}
+
+/* The dark basemap's buildings are as light as the faded frame would be. */
+[data-theme='dark'] .bike-mark.is-empty:not(.is-selected) {
+  color: color-mix(in srgb, var(--color-base-content) 62%, var(--mode-outline));
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-base-content) 46%, var(--mode-outline));
+}
+
+.bike-mark.is-selected {
+  height: 30px;
+  padding: 0 6px;
+  background: var(--color-base-content);
+  color: var(--mode-outline);
+  box-shadow: 0 0 0 3px var(--mode-outline);
+}
+
 .parent-station-label {
   position: absolute;
   left: 50%;

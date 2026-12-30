@@ -5,6 +5,7 @@
 import { memo } from 'react';
 
 import type { CongestionPoint } from '../../hooks/useCongestionData';
+import type { BajsStation } from '../../hooks/useNextbikeData';
 import type { RoadClosure } from '../../hooks/useRoadClosures';
 import type { Route, RouteTimetable, Stop } from '../../utils/gtfs';
 import type { AllVehiclePosition, VehiclePosition } from '../../utils/vehicles';
@@ -13,7 +14,9 @@ import { useGTFSMode } from '../../contexts/GTFSModeContext';
 import { routeBadgeColor } from '../../utils/routeStyle';
 import { AllVehicleMarkers } from './AllVehicleMarkers';
 import { BaseMap } from './BaseMap';
+import { BikeStationLayer } from './BikeStationLayer';
 import { CongestionHeatmap } from './CongestionHeatmap';
+import { DevLocationPicker } from './DevLocationPicker';
 import { RoadClosures } from './modes/driving/RoadClosures';
 import { OffScreenStopIndicator } from './OffScreenStopIndicator';
 import { ParentStationZoomController } from './ParentStationZoomController';
@@ -22,7 +25,7 @@ import { RouteZoomController } from './RouteZoomController';
 import { SpiderfierProvider } from './SpiderfierContext';
 import { SpiderfierManager } from './SpiderfierManager';
 import { TrackedRouteAhead } from './TrackedRouteAhead';
-import { VehicleClusterLayer } from './VehicleClusterLayer';
+import { VehicleDotLayer } from './VehicleDotLayer';
 import { VehicleFollower } from './VehicleFollower';
 import { VehicleMarkers } from './VehicleMarkers';
 import { ZoomBasedStops } from './ZoomBasedStops';
@@ -47,6 +50,8 @@ interface MapViewProps {
   highlightStopIds?: string[];
   /** Shape of the direction being shown; the selected route's other lines are drawn softer. */
   mainShapeId?: string;
+  /** A Bajs station tapped on the map. */
+  onBikeStationClick?: (station: BajsStation) => void;
   onFlyToStop?: () => void;
   /** Called when user drags the map while following — parent should clear follow state */
   onFollowDisengage?: () => void;
@@ -68,6 +73,8 @@ interface MapViewProps {
   /** Per-trip stop sequences of the selected route. */
   routeTimetable?: null | RouteTimetable;
   routeType: null | number;
+  /** Uid of the open Bajs station. */
+  selectedBikeUid?: null | number;
   selectedRouteId: null | string;
   /** Stop object for off-screen directional indicator */
   selectedStop?: null | Stop;
@@ -76,6 +83,8 @@ interface MapViewProps {
   /** Whether to show the congestion heatmap overlay */
   showCongestionHeatmap?: boolean;
   stopsById?: Map<string, Stop>;
+  /** Whether the tracked vehicle runs along `mainShapeId`. */
+  trackedOnMainShape?: boolean;
   /** Trip the route panel is showing, followed by the camera or not: its way ahead is lit. */
   trackedTripId?: null | string;
   userLocation?: null | { lat: number; lon: number };
@@ -92,6 +101,7 @@ function MapViewImpl({
   followedVehiclePos,
   highlightStopIds,
   mainShapeId,
+  onBikeStationClick,
   onFlyToStop,
   onFollowDisengage,
   onStopClick,
@@ -111,11 +121,13 @@ function MapViewImpl({
   routeStops,
   routeTimetable,
   routeType,
+  selectedBikeUid = null,
   selectedRouteId,
   selectedStop,
   selectedStopId,
   showCongestionHeatmap = false,
   stopsById,
+  trackedOnMainShape,
   trackedTripId,
   userLocation,
   vehicles,
@@ -131,6 +143,7 @@ function MapViewImpl({
         {...(minZoom !== undefined ? { minZoom } : {})}
       >
         <SpiderfierManager />
+        {import.meta.env.DEV && <DevLocationPicker />}
 
         <ParentStationZoomController
           onZoomComplete={onZoomComplete}
@@ -149,6 +162,12 @@ function MapViewImpl({
         {selectedStop && onFlyToStop && (
           <OffScreenStopIndicator onFlyTo={onFlyToStop} stop={selectedStop} />
         )}
+
+        <BikeStationLayer
+          browsable={!selectedRouteId}
+          onBikeStationClick={onBikeStationClick}
+          selectedUid={selectedBikeUid}
+        />
 
         <ZoomBasedStops
           alertStopIds={alertStopIds}
@@ -173,7 +192,10 @@ function MapViewImpl({
 
         {/* Takes over below the zoom where AllVehicleMarkers fades out. Same
             gating on selectedRouteId so the two never disagree. */}
-        <VehicleClusterLayer vehicles={selectedRouteId ? [] : allVehicles} />
+        <VehicleDotLayer
+          onVehicleClick={onVehicleClick}
+          vehicles={selectedRouteId ? [] : allVehicles}
+        />
 
         <CongestionHeatmap points={congestionPoints} show={showCongestionHeatmap} />
 
@@ -189,6 +211,7 @@ function MapViewImpl({
               routeShortName={routeShortName}
               routeType={routeType}
               shapes={routeShapes}
+              tracked={trackedOnMainShape}
             />
             <VehicleMarkers
               onVehicleSelect={onVehicleSelect}

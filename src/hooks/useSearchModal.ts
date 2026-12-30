@@ -148,7 +148,6 @@ export function useSearchModal({
 
   return {
     badgeColor,
-    buses,
     config,
     expandedStopKeys,
     favouriteRouteIds,
@@ -175,7 +174,5 @@ export function useSearchModal({
     stopsById,
     toggleFavouriteRoute,
     toggleFavouriteStop,
-    trainRoutes,
-    trams,
   };
 }

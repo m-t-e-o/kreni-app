@@ -3,12 +3,18 @@
  * in what order, and how far away they are on foot.
  */
 
+import type { StopDeparture } from '../hooks/useStopDepartures';
 import type { Route, Stop } from './gtfs';
 
 import { haversineMeters } from './format';
 import { findNearestStops } from './gtfs';
-import { isNightRoute } from './nightLines';
 import { stopGroupKey } from './searchUtils';
+
+export interface LineDepartures {
+  /** The one after `next`, when there is one. */
+  following?: StopDeparture;
+  next: StopDeparture;
+}
 
 export interface NearbyStopGroup {
   /** Straight-line metres to the closest platform. */
@@ -33,27 +39,22 @@ const WALK_METERS_PER_MINUTE = 80;
 /** Streets are longer than the straight line we measure. */
 const WALK_DETOUR = 1.3;
 
-/** 360 px less the card's margins (16), its padding (32) and the badges' indent (24). */
-const BADGE_ROW_PX = 288;
-const BADGE_GAP_PX = 4;
-/** "+20" and the gap before it. */
-const OVERFLOW_COUNT_PX = 28;
-
 const collator = new Intl.Collator('hr', { numeric: true });
 
 /**
- * How many of the lines' badges fit on one line of the card on a 360 px screen,
- * with room left for the "+N" when some do not. Estimated from the text rather
- * than measured, so the first paint is already right.
+ * Departures of one platform with each line and destination once, in the order
+ * they leave. Vehicles that have already gone are left out.
  */
-export function badgesOnOneLine(routes: Route[]): number {
-  let used = 0;
-  let fitting = 0;
-  for (const route of routes) {
-    used += (used > 0 ? BADGE_GAP_PX : 0) + badgeWidthPx(route);
-    if (used <= BADGE_ROW_PX - OVERFLOW_COUNT_PX) fitting += 1;
+export function groupByLine(departures: StopDeparture[], limit: number): LineDepartures[] {
+  const lines = new Map<string, LineDepartures>();
+  for (const departure of departures) {
+    if (departure.passedStop) continue;
+    const key = `${departure.routeId}|${departure.tripDestinationName}`;
+    const line = lines.get(key);
+    if (!line) lines.set(key, { next: departure });
+    else line.following ??= departure;
   }
-  return used <= BADGE_ROW_PX ? routes.length : fitting;
+  return [...lines.values()].slice(0, limit);
 }
 
 /**
@@ -107,9 +108,4 @@ export function settlePosition(settled: Position, latest: Position): Position {
 /** Rough minutes on foot, rounded up: better early at the stop than late. */
 export function walkMinutes(distanceMeters: number): number {
   return Math.max(1, Math.ceil((distanceMeters * WALK_DETOUR) / WALK_METERS_PER_MINUTE));
-}
-
-/** A `badge-xs`: 8 px either side of bold 10 px digits, and the moon on a night line. */
-function badgeWidthPx(route: Route): number {
-  return 16 + route.shortName.length * 6.5 + (isNightRoute(route) ? 22 : 0);
 }

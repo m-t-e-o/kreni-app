@@ -12,7 +12,7 @@
 
 import type { TFunction } from 'i18next';
 
-import { Navigation } from 'lucide-react';
+import { ChevronRight, Navigation } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { StopDeparture } from '../../hooks/useStopDepartures';
@@ -204,8 +204,12 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
 
   return (
     <div
-      className={`card relative transition-colors ${
-        isAtStop ? 'bg-success/10' : 'bg-base-200 has-[button:active]:bg-base-300'
+      className={`card relative transition-colors ${isAtStop ? 'bg-success/10' : 'bg-base-200'} ${
+        onRouteClick
+          ? isAtStop
+            ? 'hover:bg-success/20 has-[button:active]:bg-success/25'
+            : 'hover:bg-base-300 has-[button:active]:bg-base-300'
+          : ''
       } ${dimClass}`}
     >
       <div className="card-body p-3 gap-0">
@@ -216,6 +220,10 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
             {subtitle !== null && <div className="mt-0.5">{subtitle}</div>}
           </div>
           {rightBlock}
+          {/* The row opens the vehicle on its line. */}
+          {onRouteClick && (
+            <ChevronRight aria-hidden className="w-4 h-4 -mr-1 shrink-0 text-base-content/40" />
+          )}
         </div>
       </div>
     </div>

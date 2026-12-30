@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { MapPlaceFavourite } from '../types/mapPlaceFavourite';
 import type { Route, Stop } from './gtfs';
 
 import { resolveFavourites } from './favourites';
@@ -51,5 +52,25 @@ describe('resolveFavourites', () => {
     const saved = ['11', '6'];
     resolveFavourites(saved, [], routesById, stopsById);
     expect(saved).toEqual(['11', '6']);
+  });
+
+  it('takes the Bajs stations out of the saved cycling places', () => {
+    const place = (layerId: 'bikeParkings' | 'nextbikeStations', sourceId: string, title: string) =>
+      ({
+        id: title,
+        lat: 45.8,
+        layerId,
+        lng: 16,
+        scope: 'cycling',
+        sourceId,
+        title,
+      }) as MapPlaceFavourite;
+    const { bikes, count } = resolveFavourites([], [], routesById, stopsById, [
+      place('nextbikeStations', '7', 'ZAPADNI KOLODVOR'),
+      place('bikeParkings', '3', 'Parking'),
+      place('nextbikeStations', '9', 'ČRNOMEREC'),
+    ]);
+    expect(bikes.map((b) => b.uid)).toEqual([9, 7]);
+    expect(count).toBe(2);
   });
 });
