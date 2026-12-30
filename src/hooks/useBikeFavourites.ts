@@ -7,10 +7,7 @@ import type { BikePlace } from '../utils/nearbyBikes';
 import { MAX_MAP_PLACE_FAVOURITES, useSettingsStore } from '../stores/settingsStore';
 import { trackEvent } from '../utils/analytics';
 
-/**
- * Starred Bajs stations. They are the cycling map's saved places, so a star set
- * on either map is there on the other.
- */
+/** Starred Bajs stations. */
 export function useBikeFavourites(): {
   isFavourite: (uid: number) => boolean;
   toggle: (place: BikePlace) => void;
@@ -30,7 +27,6 @@ export function useBikeFavourites(): {
         lat,
         layerId: 'nextbikeStations',
         lng,
-        scope: 'cycling',
         sourceId: String(uid),
         title: name,
       });

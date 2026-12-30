@@ -1,26 +1,14 @@
-import {
-  Coffee,
-  GitMerge,
-  Layers,
-  Map,
-  MapPin,
-  MousePointerClick,
-  Navigation,
-  X,
-} from 'lucide-react';
+import { MapPin, MousePointerClick, Navigation, X } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSettingsStore } from '../../stores/settingsStore';
 import { trackEvent } from '../../utils/analytics';
 
-type OnboardingVariant = 'city' | 'cycling' | 'driving' | 'train' | 'transit';
+/** The intro's key in the settings; older versions kept one per map. */
+const VARIANT = 'transit';
 
-interface OnboardingWizardProps {
-  variant: OnboardingVariant;
-}
-
-export function OnboardingWizard({ variant }: OnboardingWizardProps) {
+export function OnboardingWizard() {
   const { t } = useTranslation();
   const onboardingCompleted = useSettingsStore((s) => s.onboardingCompleted);
   const setOnboardingCompleted = useSettingsStore((s) => s.setOnboardingCompleted);
@@ -59,89 +47,37 @@ export function OnboardingWizard({ variant }: OnboardingWizardProps) {
 
   // Treat undefined as 'completed' or 'ignored' so it doesn't auto-popup.
   // It will only show if explicitly set to false (via the Help button).
-  if (onboardingCompleted[variant] !== false) return null;
+  if (onboardingCompleted[VARIANT] !== false) return null;
 
-  const getStepsForVariant = (): Array<{
+  const steps: Array<{
     body: string;
     icon: React.ReactNode;
     image?: string;
     title: string;
     video?: string;
-  }> => {
-    const modeSwitchStep = {
-      body: t('onboarding.modeSwitchBody'),
-      icon: <Layers className="w-6 h-6 text-primary" />,
-      title: t('onboarding.modeSwitchTitle'),
-      video: '/onboarding/switch_views.webm',
-    };
-    switch (variant) {
-      case 'city':
-        return [
-          {
-            body: t('onboarding.cityBody0'),
-            icon: <Coffee className="w-6 h-6 text-primary" />,
-            title: t('onboarding.cityTitle0'),
-          },
-          modeSwitchStep,
-        ];
-      case 'cycling':
-        return [
-          {
-            body: t('onboarding.cyclingBody0'),
-            icon: <GitMerge className="w-6 h-6 text-primary" />,
-            title: t('onboarding.cyclingTitle0'),
-          },
-          modeSwitchStep,
-        ];
-      case 'driving':
-        return [
-          {
-            body: t('onboarding.drivingBody0'),
-            icon: <Map className="w-6 h-6 text-primary" />,
-            title: t('onboarding.drivingTitle0'),
-          },
-          modeSwitchStep,
-        ];
-      case 'train':
-        return [
-          {
-            body: t('onboarding.trainBody0'),
-            icon: <Navigation className="w-6 h-6 text-primary" />,
-            title: t('onboarding.trainTitle0'),
-          },
-          modeSwitchStep,
-        ];
-      case 'transit':
-        return [
-          {
-            body: t('onboarding.transitBody0'),
-            icon: <Navigation className="w-6 h-6 text-primary" />,
-            title: t('onboarding.transitTitle0'),
-          },
-          {
-            body: t('onboarding.transitBody1'),
-            icon: <MapPin className="w-6 h-6 text-primary" />,
-            title: t('onboarding.transitTitle1'),
-            video: '/onboarding/station_view.webm',
-          },
-          {
-            body: t('onboarding.transitBody2'),
-            icon: <MousePointerClick className="w-6 h-6 text-primary" />,
-            title: t('onboarding.transitTitle2'),
-            video: '/onboarding/spider_selector.webm',
-          },
-          modeSwitchStep,
-        ];
-      default:
-        return [modeSwitchStep];
-    }
-  };
-
-  const steps = getStepsForVariant();
+  }> = [
+    {
+      body: t('onboarding.transitBody0'),
+      icon: <Navigation className="w-6 h-6 text-primary" />,
+      title: t('onboarding.transitTitle0'),
+    },
+    {
+      body: t('onboarding.transitBody1'),
+      icon: <MapPin className="w-6 h-6 text-primary" />,
+      title: t('onboarding.transitTitle1'),
+      video: '/onboarding/station_view.webm',
+    },
+    {
+      body: t('onboarding.transitBody2'),
+      icon: <MousePointerClick className="w-6 h-6 text-primary" />,
+      title: t('onboarding.transitTitle2'),
+      video: '/onboarding/spider_selector.webm',
+    },
+  ];
 
   const handleClose = () => {
-    trackEvent('onboarding_completed', { variant });
-    setOnboardingCompleted(variant, true);
+    trackEvent('onboarding_completed', { variant: VARIANT });
+    setOnboardingCompleted(VARIANT, true);
     setOnboardingStep(0);
   };
 

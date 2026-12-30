@@ -22,7 +22,6 @@ const CATEGORIES = {
   bajs: { active: NEUTRAL, Icon: Bike, label: 'search.tabs.bikes' },
   bus: { active: mode(3), Icon: Bus, label: 'search.tabs.buses' },
   stanice: { active: NEUTRAL, Icon: MapPin, label: 'search.tabs.stations' },
-  trains: { active: mode(2), Icon: TrainFront, label: 'search.tabs.trains' },
   tram: { active: mode(0), Icon: TrainFront, label: 'search.tabs.trams' },
 } as const;
 

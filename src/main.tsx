@@ -11,14 +11,10 @@ import { SettingsPage } from './components/Settings/SettingsPage.tsx';
 import { DebugProvider } from './contexts/DebugContext.tsx';
 import { GeolocationProvider } from './contexts/GeolocationProvider.tsx';
 import { AppLayout } from './layouts/AppLayout.tsx';
-import { CityLifeMode } from './pages/CityLifeMode.tsx';
-import { CyclingMode } from './pages/CyclingMode.tsx';
-import { DrivingMode } from './pages/DrivingMode.tsx';
 import { PrivacyPage } from './pages/PrivacyPage.tsx';
 import { LinePageRedirect, StationPageRedirect } from './pages/PublicPageRedirect.tsx';
 import { PublicTransportMode } from './pages/PublicTransportMode.tsx';
 import { TallyFeedbackPage } from './pages/TallyFeedbackPage.tsx';
-import { TrainMode } from './pages/TrainMode.tsx';
 import { isNative } from './utils/platform.ts';
 import { retireOldCaches } from './utils/retireCaches.ts';
 import { startSwUpdateChecks } from './utils/swUpdate.ts';
@@ -71,14 +67,11 @@ createRoot(document.getElementById('root')!).render(
               }
             >
               <Route element={<PublicTransportMode />} path="/" />
-              <Route element={<TrainMode />} path="/train" />
-              <Route element={<CyclingMode />} path="/cycling" />
-              <Route element={<DrivingMode />} path="/driving" />
-              <Route element={<CityLifeMode />} path="/city" />
               <Route element={<SettingsPage />} path="/settings" />
               <Route element={<StationPageRedirect />} path="/stanica/:slug" />
               <Route element={<LinePageRedirect />} path="/linija/:line" />
-              {/* The Android app is handed every kreni.app link, known to it or not. */}
+              {/* The Android app is handed every kreni.app link, known to it or not. Old links to
+                  the train, cycling, driving and city maps end up here too. */}
               <Route element={<Navigate replace to="/" />} path="*" />
             </Route>
           </Routes>

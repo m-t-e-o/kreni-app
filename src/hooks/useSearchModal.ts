@@ -5,7 +5,7 @@ import type { Route, Stop } from '../utils/gtfs';
 import { useGTFSMode } from '../contexts/GTFSModeContext';
 import { useSettingsStore } from '../stores/settingsStore';
 import { trackEvent } from '../utils/analytics';
-import { isRouteTypeBus, isRouteTypeRail, isRouteTypeTram } from '../utils/gtfs';
+import { isRouteTypeBus, isRouteTypeTram } from '../utils/gtfs';
 import {
   filterRoutes,
   type FilterType,
@@ -34,7 +34,7 @@ export function useSearchModal({
   stopsById,
 }: SearchModalProps) {
   const config = useGTFSMode();
-  const [filter, setFilter] = useState<FilterType>(config.id === 'train' ? 'trains' : 'stanice');
+  const [filter, setFilter] = useState<FilterType>('stanice');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedStopKeys, setExpandedStopKeys] = useState<Set<string>>(new Set());
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -64,16 +64,15 @@ export function useSearchModal({
     setExpandedStopKeys(new Set());
   }, [filter, searchQuery]);
 
-  const { buses, trainRoutes, trams } = useMemo(
+  const { buses, trams } = useMemo(
     () =>
       routes.reduce(
         (acc, route) => {
           if (isRouteTypeTram(route.type)) acc.trams.push(route);
           else if (isRouteTypeBus(route.type)) acc.buses.push(route);
-          else if (isRouteTypeRail(route.type)) acc.trainRoutes.push(route);
           return acc;
         },
-        { buses: [] as Route[], trainRoutes: [] as Route[], trams: [] as Route[] }
+        { buses: [] as Route[], trams: [] as Route[] }
       ),
     [routes]
   );
@@ -83,11 +82,11 @@ export function useSearchModal({
   const platformStops = useMemo(() => stops.filter((s) => s.locationType === 0), [stops]);
 
   const favRoutes = useMemo(() => {
-    const source = filter === 'tram' ? trams : filter === 'trains' ? trainRoutes : buses;
+    const source = filter === 'tram' ? trams : buses;
     return favouriteRouteIds
       .map((id) => source.find((r) => r.id === id))
       .filter((r): r is Route => r !== undefined);
-  }, [filter, trams, buses, trainRoutes, favouriteRouteIds]);
+  }, [filter, trams, buses, favouriteRouteIds]);
 
   const favStops = useMemo(
     () => favouriteStopIds.map((id) => stopsById.get(id)).filter((s): s is Stop => s !== undefined),
@@ -99,7 +98,7 @@ export function useSearchModal({
     [recentRoutes, recentStops, routesById, stopsById, filter]
   );
 
-  const sourceRoutes = filter === 'tram' ? trams : filter === 'trains' ? trainRoutes : buses;
+  const sourceRoutes = filter === 'tram' ? trams : buses;
   const filteredRoutes = useMemo(
     () => filterRoutes(sourceRoutes, searchQuery),
     [sourceRoutes, searchQuery]
@@ -117,9 +116,7 @@ export function useSearchModal({
       ? 'tram'
       : isRouteTypeBus(route.type)
         ? 'bus'
-        : isRouteTypeRail(route.type)
-          ? 'train'
-          : 'other';
+        : 'other';
     trackEvent('route_selected', {
       route_id: route.id,
       route_name: route.shortName,
@@ -142,7 +139,7 @@ export function useSearchModal({
     if (stopIds.length > 0) removeRecentStops(stopIds);
   };
 
-  const isRouteFilter = filter === 'tram' || filter === 'bus' || filter === 'trains';
+  const isRouteFilter = filter === 'tram' || filter === 'bus';
   const badgeColor = getBadgeColor(filter);
   const hasRecents = recentItemsMerged.length > 0;
 

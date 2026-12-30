@@ -92,7 +92,7 @@ const SHOTS = [
  * this through migrate() and the flags would not survive.
  */
 const SETTINGS_VERSION = 12;
-const MODES = ['transit', 'city', 'cycling', 'driving', 'train'];
+const MODES = ['transit'];
 
 /**
  * Tap a live vehicle on the route diagram to open its itinerary card.
@@ -174,7 +174,9 @@ async function main() {
           const file = path.join(OUT_DIR, `${label}.png`);
           await page.screenshot({ path: file, scale: 'device' });
           captured += 1;
-          console.log(`✓ ${file}  (${device.width * device.scale}×${device.height * device.scale})`);
+          console.log(
+            `✓ ${file}  (${device.width * device.scale}×${device.height * device.scale})`
+          );
         }
 
         await context.close();

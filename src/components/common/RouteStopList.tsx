@@ -13,7 +13,6 @@ import type { Stop } from '../../utils/gtfs';
 import type { VehiclePosition } from '../../utils/vehicles';
 
 import { useBikesAtStops } from '../../hooks/useBikeStations';
-import { formatMinutes } from '../../utils/format';
 import { BikesAtStop } from './BikesAtStop';
 import {
   RouteLineDiagram,
@@ -36,8 +35,6 @@ interface RouteStopListProps {
   orderedStopIds: string[];
   routeType: number;
   stopsById: Map<string, Stop>;
-  /** Calling times (stopId → minutes from midnight) of the selected run, if any. */
-  stopTimes?: Map<string, number> | null;
   /** Realtime vehicles already filtered to the active direction. */
   vehicles: VehiclePosition[];
 }
@@ -51,7 +48,6 @@ export function RouteStopList({
   orderedStopIds,
   routeType,
   stopsById,
-  stopTimes,
   vehicles,
 }: RouteStopListProps) {
   const { t } = useTranslation();
@@ -95,7 +91,6 @@ export function RouteStopList({
             ? idx === journeySegment.fromIdx || idx === journeySegment.toIdx
             : false;
           const name = stopsById.get(stopId)?.name ?? stopId;
-          const stopTime = stopTimes?.get(stopId);
           return (
             <button
               className={[
@@ -116,11 +111,6 @@ export function RouteStopList({
               )}
               <span className="text-sm leading-tight line-clamp-1 flex-1 min-w-0">{name}</span>
               <BikesAtStop count={bikesAtStops.get(stopId)} />
-              {stopTime !== undefined && (
-                <span className="text-xs font-semibold tabular-nums text-base-content/60 shrink-0">
-                  {formatMinutes(stopTime)}
-                </span>
-              )}
             </button>
           );
         })}

@@ -1,17 +1,5 @@
-import {
-  Bike,
-  Building2,
-  Car,
-  Download,
-  LocateFixed,
-  MessageSquare,
-  Moon,
-  Sun,
-  Train,
-  TramFront,
-  X,
-} from 'lucide-react';
-import { type ReactNode, useState, useTransition } from 'react';
+import { Download, LocateFixed, Menu, MessageSquare, Moon, Sun, X } from 'lucide-react';
+import { useState, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 
@@ -22,33 +10,6 @@ import { hapticImpact } from '../../utils/haptics';
 import { isNative } from '../../utils/platform';
 import { shareCurrentView } from '../../utils/share';
 import { SpiderActionRow } from './SpiderActionRow';
-import { SpiderRouteList } from './SpiderRouteList';
-
-const ROUTE_COUNT = 5;
-const ACTIONS_BASE_DELAY = ROUTE_COUNT * 50 + 100;
-const DIVIDER_DELAY = ROUTE_COUNT * 50;
-
-const routeIcons: Record<string, ReactNode> = {
-  '/': <TramFront className="w-5 h-5 sm:w-6 sm:h-6" />,
-  '/city': <Building2 className="w-5 h-5 sm:w-6 sm:h-6" />,
-  '/cycling': <Bike className="w-5 h-5 sm:w-6 sm:h-6" />,
-  '/driving': <Car className="w-5 h-5 sm:w-6 sm:h-6" />,
-  '/train': <Train className="w-5 h-5 sm:w-6 sm:h-6" />,
-};
-
-/**
- * Icon color for the hub button — matches each route's accent color.
- * These sit on a near-black `bg-neutral` pill, so every entry has to be a light
- * enough shade to read against it. `text-primary` (daisyUI's dark-theme indigo)
- * was not, hence the explicit blue for transit — the same hue as trams on the map.
- */
-const routeIconColors: Record<string, string> = {
-  '/': 'text-blue-400',
-  '/city': 'text-purple-500',
-  '/cycling': 'text-success',
-  '/driving': 'text-orange-500',
-  '/train': 'text-red-500',
-};
 
 export function SpiderMenu() {
   const [isOpen, setIsOpen] = useState(false);
@@ -77,13 +38,9 @@ export function SpiderMenu() {
    */
   const triggerSizeClass = 'w-10 h-10 min-h-10 sm:w-14 sm:h-14 sm:min-h-14';
 
-  const currentIcon = routeIcons[location.pathname] ?? routeIcons['/'];
-  const currentIconColor = routeIconColors[location.pathname] ?? 'text-white';
-
   const handleHelp = () => {
-    const variant = location.pathname === '/' ? 'transit' : location.pathname.substring(1);
     setOnboardingStep(0);
-    setOnboardingCompleted(variant, false);
+    setOnboardingCompleted('transit', false);
     closeMenu();
   };
 
@@ -186,9 +143,9 @@ export function SpiderMenu() {
               onClick={toggleMenu}
             >
               <div
-                className={`absolute transition-all duration-300 ${isOpen ? 'rotate-180 scale-0 opacity-0' : `rotate-0 scale-100 opacity-100 ${currentIconColor}`}`}
+                className={`absolute transition-all duration-300 ${isOpen ? 'rotate-180 scale-0 opacity-0' : 'rotate-0 scale-100 opacity-100 text-white'}`}
               >
-                {currentIcon}
+                <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
               <div
                 className={`absolute text-white transition-all duration-300 ${isOpen ? 'rotate-0 scale-100 opacity-100' : '-rotate-180 scale-0 opacity-0'}`}
@@ -206,15 +163,7 @@ export function SpiderMenu() {
                 closeMenu();
               }}
             >
-              <SpiderRouteList />
-
-              <div
-                className="h-px w-12 bg-white/20 my-1 mr-2 animate-spider-reveal"
-                style={{ animationDelay: `${DIVIDER_DELAY}ms` }}
-              />
-
               <SpiderActionRow
-                animationBaseDelay={ACTIONS_BASE_DELAY}
                 onHelp={handleHelp}
                 onSettings={handleSettings}
                 onShare={handleShare}

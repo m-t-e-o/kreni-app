@@ -77,7 +77,6 @@ export const SearchModal = memo(function SearchModal(props: SearchModalProps) {
       >
         <SearchHeader
           badgeColor={badgeColor}
-          config={config}
           favRoutes={favRoutes}
           favStops={favStops}
           filter={filter}

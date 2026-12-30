@@ -1,43 +1,16 @@
 ---
 tags: [area/ux-ui, type/reference]
 status: current
-updated: 2026-07-04
+updated: 2026-12-30
 ---
 
 # Navigation & modes
 
-## The shared `GTFSMode` engine
+Kreni is one map: ZET trams and buses at `/`, rendered by `GTFSMode` (`src/pages/GTFSMode.tsx`). Its parameters live in `src/config/modes.ts` and reach leaf components through `GTFSModeContext`.
 
-Both ZET transit and HŽPP train views are rendered by the **same** page component (`GTFSMode`), parameterized by a single typed config object (`src/config/modes.ts`) rather than scattering `data`/`data-train` string checks across hooks and components:
+The train, cycling, driving and city maps were removed after 3.8.0. Their old addresses (`/train`, `/cycling`, `/driving`, `/city`) redirect to `/`, like every unknown path. Bajs stations stayed, on the transit map: see [[map-and-navigation]].
 
-```ts
-export interface GTFSModeConfig {
-  alwaysShowStops: boolean;
-  dataDir: 'data' | 'data-train';
-  hasRealtime: boolean;
-  id: 'train' | 'transit';
-  initialZoom?: number;
-  loadingI18nKey: 'loadingTrain' | 'loadingTransit';
-  minZoom?: number;
-  onboardingVariant: 'train' | 'transit';
-  stopZoom: number;
-  timetableLookaheadMinutes: number;
-}
-```
+- The settings those maps kept (`showParkingZones`, `mapPlaceFavouritesCity`, …) are no longer read, but stay in a user's `kreni-settings` untouched. `mapPlaceFavouritesCycling` is still in use: it holds the starred Bajs stations.
+- `/data-train` and `/static_data` are still published, because installed Android versions up to 3.8.0 load them from the web.
 
-| Field                       | `TRANSIT_MODE` (ZET)        | `TRAIN_MODE` (HŽPP)                                                 |
-| --------------------------- | --------------------------- | ------------------------------------------------------------------- |
-| `alwaysShowStops`           | `false`                     | `true` (sparse rail network needs stations visible at country zoom) |
-| `dataDir`                   | `data`                      | `data-train`                                                        |
-| `hasRealtime`               | `true`                      | `false` — see [[train-mode-roadmap]]                                |
-| `stopZoom`                  | 17                          | 15                                                                  |
-| `timetableLookaheadMinutes` | 60                          | 300                                                                 |
-| `initialZoom` / `minZoom`   | (BaseMap defaults: 13 / 11) | 9 / 7                                                               |
-
-Beyond ZET/train, the map also has **city / cycling / driving** modes with their own layer panels (`src/components/Map/layerPanels/`, `src/components/Map/modes/`) for the non-transit service layers — see [[city-services]] and [[map-and-navigation]].
-
-## Spider menu navigation
-
-The primary in-app navigation is the "spider" popup menu (`src/components/Navigation/`) — `SpiderMenu.tsx` expands into route search results (`SpiderRouteList.tsx`), quick actions (`SpiderActionRow.tsx`), and filters (`SpiderFilterBar.tsx`). This replaced the old map-tools FAB menu (removed in commit `05e79c8`, which also surfaced [[service-alerts]] directly rather than hiding it behind a menu tap).
-
-See [[map-and-navigation]] for the full map-layer component inventory this navigation controls.
+Saved state: `src/stores/settingsStore.ts` (theme, favourites, recents, reminders) and the URL (`?route=`, `?stop=`, `?bajs=`), see `useSelectionParams`.

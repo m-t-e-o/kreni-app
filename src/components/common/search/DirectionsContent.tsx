@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,7 +8,6 @@ import type { AllVehiclePosition } from '../../../utils/vehicles';
 
 import { useGTFSMode } from '../../../contexts/GTFSModeContext';
 import { useCurrentTime } from '../../../hooks/useCurrentTime';
-import { useJourneyDepartures } from '../../../hooks/useJourneyDepartures';
 import { useRouteTripDirections } from '../../../hooks/useRouteTripDirections';
 import { useTransitJourneyTimes } from '../../../hooks/useTransitJourneyTimes';
 import { fetchRouteStops } from '../../../utils/gtfs';
@@ -54,12 +53,6 @@ interface DirectionsContentProps {
   dirResultLabel: string;
   dirResults: DirectionResult[];
   dirToStop: null | Stop;
-  onSelectDirectionsRoute: (
-    routeId: string,
-    routeType: number,
-    direction: 'A' | 'B',
-    tripId?: null | string
-  ) => void;
   /** Tapping a transit result jumps to the boarding platform's stop view, filtered to the journey. */
   onSelectJourneyStop: (childStopId: string, filter: JourneyStopFilter) => void;
   stopsById: Map<string, Stop>;
@@ -72,13 +65,12 @@ export function DirectionsContent({
   dirResultLabel,
   dirResults,
   dirToStop,
-  onSelectDirectionsRoute,
   onSelectJourneyStop,
   stopsById,
   vehicles,
 }: DirectionsContentProps) {
   const { t } = useTranslation();
-  const { dataDir, hasRealtime } = useGTFSMode();
+  const { dataDir } = useGTFSMode();
 
   // Night lines are always offered — planning tomorrow's way home is a daytime
   // activity — but during the day they are dimmed so they don't read as an
@@ -92,32 +84,10 @@ export function DirectionsContent({
     [dirResults]
   );
 
-  // Train mode: show a chronological A→B departures board (times + duration)
-  // instead of a bare list of connecting lines.
-  const showDepartureBoard = !hasRealtime;
-  const { directionByRoute, routeIds, routesById } = useMemo(() => {
-    const ids = new Set<string>();
-    const byId = new Map<string, Route>();
-    const dir = new Map<string, 'A' | 'B'>();
-    for (const r of dirResults) {
-      ids.add(r.route.id);
-      byId.set(r.route.id, r.route);
-      if (!dir.has(r.route.id)) dir.set(r.route.id, r.directionFilter);
-    }
-    return { directionByRoute: dir, routeIds: [...ids], routesById: byId };
-  }, [dirResults]);
-
-  const { departures: journeyDepartures, loading: journeyLoading } = useJourneyDepartures(
-    showDepartureBoard ? (dirFromStop?.id ?? null) : null,
-    showDepartureBoard ? (dirToStop?.id ?? null) : null,
-    routeIds,
-    routesById,
-    dataDir
-  );
   const { loading: timesLoading, times } = useTransitJourneyTimes(
-    hasRealtime ? routeIds : [],
-    hasRealtime ? (dirFromStop?.id ?? null) : null,
-    hasRealtime ? (dirToStop?.id ?? null) : null,
+    journeyRouteIds,
+    dirFromStop?.id ?? null,
+    dirToStop?.id ?? null,
     stopsById,
     dataDir
   );
@@ -126,64 +96,6 @@ export function DirectionsContent({
       (times.get(a.route.id)?.departureMs ?? Infinity) -
       (times.get(b.route.id)?.departureMs ?? Infinity)
   );
-
-  if (dirFromStop && dirToStop && showDepartureBoard) {
-    const loading = dirLoading || journeyLoading;
-    return (
-      <div className="p-4 space-y-3">
-        <div aria-live="polite" className="text-xs text-base-content/60 px-1">
-          {loading
-            ? t('search.searchingDirectRoutes')
-            : journeyDepartures.length === 0
-              ? t('search.noDirectTrains')
-              : t('search.trainsFound', { count: journeyDepartures.length })}
-        </div>
-        {loading && (
-          <div className="flex items-center gap-2 text-sm text-base-content/60 px-1">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            {t('search.loading')}
-          </div>
-        )}
-        {!loading && journeyDepartures.length > 0 && (
-          <div className="divide-y divide-base-300 border border-base-300 rounded-xl overflow-hidden">
-            {journeyDepartures.map((d) => {
-              const direction = directionByRoute.get(d.route.id) ?? 'A';
-              return (
-                <button
-                  className="w-full px-3 py-3 text-left hover:bg-base-200 transition-colors flex items-center gap-3"
-                  key={d.instanceId}
-                  onClick={() =>
-                    onSelectDirectionsRoute(d.route.id, d.route.type, direction, d.instanceId)
-                  }
-                  type="button"
-                >
-                  <div className="flex items-center gap-1.5 font-bold tabular-nums shrink-0">
-                    <span>{fmtTime(d.depMin)}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-base-content/40" />
-                    <span>{fmtTime(d.arrMin)}</span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs text-base-content/60 truncate">{d.route.longName}</div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-base-content/50 tabular-nums">
-                      {fmtDuration(d.durationMin)}
-                    </span>
-                    <RouteBadge
-                      className="badge-sm"
-                      dimmed={dimNightLines && isNightRoute(d.route)}
-                      label={d.trainNumber || undefined}
-                      route={d.route}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    );
-  }
 
   if (dirFromStop && dirToStop) {
     return (
@@ -365,19 +277,6 @@ function DirectionResultRow({
       )}
     </div>
   );
-}
-
-/** Format a duration in minutes as e.g. "2h 15m" or "45m". */
-function fmtDuration(min: number): string {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
-
-/** Format minutes-from-midnight as HH:MM (wraps past-midnight times). */
-function fmtTime(min: number): string {
-  const w = ((min % 1440) + 1440) % 1440;
-  return `${String(Math.floor(w / 60)).padStart(2, '0')}:${String(w % 60).padStart(2, '0')}`;
 }
 
 /**

@@ -1,10 +1,10 @@
 <div align="center">
 
-# Kreni — Zagreb's All-In-One Mobility & City Service Map
+# Kreni — Zagreb's Trams and Buses, Live
 
   <img src="docs/readme-assets/banner.png" alt="Kreni Banner" width="100%">
 
-**All on one map: track ZET trams and buses live, find free parking spots, public garages, Nextbike bicycles, and cycling paths in Zagreb. Also includes locations of public water fountains, EV charging stations, and student cafeterias.**
+**ZET trams and buses live on one map of Zagreb, with real arrivals at every stop, trip planning, service notices and road closures. Bajs (Nextbike) stations are shown next to the stops.**
 
 [![License](https://img.shields.io/badge/license-PolyForm_Noncommercial_1.0.0-blue.svg?style=flat-square)](LICENSE)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/m-t-e-o/kreni-app/deploy.yml?branch=master&style=flat-square)](https://github.com/m-t-e-o/kreni-app/actions)
@@ -19,7 +19,7 @@
 
 ## ✨ Overview
 
-Kreni is a high-performance, **completely static** urban mobility dashboard for Zagreb. Unlike traditional city apps that rely on heavy backend databases, Kreni pre-processes massive datasets (GTFS transit feeds, city infrastructure, and real-time APIs) into hyper-optimized JSON shards.
+Kreni is a high-performance, **completely static** live transit map for Zagreb. Unlike traditional city apps that rely on heavy backend databases, Kreni pre-processes massive datasets (GTFS transit feeds and real-time APIs) into hyper-optimized JSON shards.
 
 Served directly from a global CDN, it provides sub-second load times and seamless offline support, making it the most reliable way to navigate the city.
 
@@ -29,25 +29,25 @@ Served directly from a global CDN, it provides sub-second load times and seamles
   <tr>
     <td width="33%" valign="top">
       <h4>🚋 Transit Tracking</h4>
-      Live positional updates for <b>ZET</b> buses/trams and <b>HŽPP</b> trains with smooth map interpolations.
+      Live positional updates for <b>ZET</b> buses and trams, moving smoothly along the map.
     </td>
     <td width="33%" valign="top">
-      <h4>🅿️ Smart Parking</h4>
-      Find free parking spots and public garages with real-time availability across the city.
+      <h4>🚏 Arrivals</h4>
+      Departure boards that combine the timetable with the live position of each vehicle.
     </td>
     <td width="33%" valign="top">
-      <h4>🚲 Cycling & Micro-mobility</h4>
-      Integration with <b>Nextbike</b> stations and detailed maps of Zagreb's cycling paths.
+      <h4>🚲 Bajs</h4>
+      <b>Nextbike</b> stations and free bikes near every stop.
     </td>
   </tr>
   <tr>
     <td width="33%" valign="top">
-      <h4>🚰 Public Utilities</h4>
-      Locate public water fountains (česme) and <b>EV charging stations</b> near you.
+      <h4>🚧 Disruptions</h4>
+      ZET service notices and road closures, on the map and in one list.
     </td>
     <td width="33%" valign="top">
-      <h4>🎓 Student Life</h4>
-      Essential map of student cafeterias (<b>menze</b>) for the ZG student community.
+      <h4>🔔 Reminders</h4>
+      Recurring reminders for your departure in the Android app.
     </td>
     <td width="33%" valign="top">
       <h4>⚡ Edge Computing</h4>
@@ -60,7 +60,7 @@ Served directly from a global CDN, it provides sub-second load times and seamles
 
 <div align="center">
   <img src="public/screenshot-wide.png" width="800px" alt="Desktop Live Map"/><br/>
-  <i>Integrated City Dashboard View</i>
+  <i>Live map</i>
 </div>
 
 ---
@@ -85,7 +85,7 @@ The power of Kreni lies in its automated data ingestion pipelines:
 
 ### 1. The Slicing Engine (`deploy.yml`)
 
-At build time, the CI downloads 114+ MB of raw GTFS archives and city-level GeoJSONs. It then "slices" them into thousands of minimal, pre-calculated JSON files.
+At build time, the CI downloads 114+ MB of raw GTFS archives. It then "slices" them into thousands of minimal, pre-calculated JSON files.
 
 - **`initial.json`**: Core app state.
 - **`shapes/`**: High-precision vector paths.

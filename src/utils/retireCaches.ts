@@ -23,7 +23,8 @@
  * same situation as above, so the same fix.
  *
  * `map-tiles-osm-v2` held the OSM HOT tiles of the "Detailed map" setting, which
- * no longer exists, so nothing reads or writes that cache any more.
+ * no longer exists, so nothing reads or writes that cache any more. The same goes
+ * for `map-tiles-cyclosm-v2`, the bike map of the former cycling view.
  */
 const RETIRED_CACHES = [
   'map-tiles-osm',
@@ -31,6 +32,7 @@ const RETIRED_CACHES = [
   'map-tiles-cyclosm',
   'map-tiles-carto-v2',
   'map-tiles-osm-v2',
+  'map-tiles-cyclosm-v2',
 ];
 
 /**

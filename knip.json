@@ -2,7 +2,6 @@
   "ignore": [
     "src/utils/gtfs.ts",
     "src/utils/realtime.ts",
-    "src/components/Map/RailwayStationsMap.tsx",
     "src/components/common/DirectionsPanel.tsx",
     "src/components/common/ParentStopInput.tsx",
     "src/hooks/useParentStopSearch.ts",

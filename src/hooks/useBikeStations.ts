@@ -5,7 +5,6 @@ import type { Stop } from '../utils/gtfs';
 import type { NearbyBikes } from '../utils/nearbyBikes';
 
 import { queryKeys } from '../api/queryKeys';
-import { useGTFSMode } from '../contexts/GTFSModeContext';
 import { useSettingsStore } from '../stores/settingsStore';
 import {
   BIKES_AT_STOP_METERS,
@@ -50,10 +49,9 @@ export function useBikesAtStops(
   }, [idKey, stations, stopsById]);
 }
 
-/** Whether Bajs belongs on this screen at all: transit mode, and not switched off. */
+/** Whether Bajs belongs on the map at all (it can be switched off in Settings). */
 export function useBikesEnabled(): boolean {
-  const isTransit = useGTFSMode().id === 'transit';
-  return useSettingsStore((s) => s.showBikesOnTransitMap) && isTransit;
+  return useSettingsStore((s) => s.showBikesOnTransitMap);
 }
 
 /** The closest stations with bikes around a stop. */

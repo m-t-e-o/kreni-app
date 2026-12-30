@@ -6,7 +6,6 @@ import type { AllVehiclePosition } from '../utils/vehicles';
 
 import { useGTFSMode } from '../contexts/GTFSModeContext';
 import { useSettingsStore } from '../stores/settingsStore';
-import { trackEvent } from '../utils/analytics';
 import { filterParentStops } from '../utils/searchUtils';
 import { useDirections } from './useDirections';
 
@@ -16,15 +15,6 @@ interface DirectionsModalProps {
   /** When opening, pre-fill the "to" field. */
   initialToStop?: null | Stop;
   isOpen: boolean;
-  onClose: () => void;
-  onSelectRoute: (
-    routeId: string,
-    routeType: number,
-    directionFilter?: 'A' | 'B',
-    tripId?: null | string,
-    fromParentId?: null | string,
-    toParentId?: null | string
-  ) => void;
   routes: Route[];
   stops: Stop[];
   stopsById: Map<string, Stop>;
@@ -35,8 +25,6 @@ export function useDirectionsModal({
   initialFromStop,
   initialToStop,
   isOpen,
-  onClose,
-  onSelectRoute,
   routes,
   stops,
   stopsById,
@@ -147,24 +135,6 @@ export function useDirectionsModal({
     setDirToQuery(newTo ? '' : fromQuery);
   };
 
-  const handleSelectDirectionsRoute = (
-    routeId: string,
-    routeType: number,
-    direction: 'A' | 'B',
-    tripId?: null | string
-  ) => {
-    trackEvent('directions_route_selected', { direction, route_id: routeId });
-    onSelectRoute(
-      routeId,
-      routeType,
-      direction,
-      tripId ?? null,
-      dirFromStop?.id ?? null,
-      dirToStop?.id ?? null
-    );
-    onClose();
-  };
-
   return {
     dirFromStop,
     dirLoading,
@@ -178,7 +148,6 @@ export function useDirectionsModal({
     fromQuery,
     handleDirStopSelect,
     handleDirSwap,
-    handleSelectDirectionsRoute,
     setDirActiveField,
     setDirFromStop,
     setDirToQuery,

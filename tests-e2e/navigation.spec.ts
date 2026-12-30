@@ -8,9 +8,7 @@ import { expect, test } from './fixtures';
  * Selectors are the ACTUAL page content, not the wizard overlay.
  *
  *   /         → buttons "Pretraži linije..." + "Moja lokacija" always present
- *   /cycling  → URL confirms routing; no static badge without data (no heading)
- *   /driving  → badge "Auto Način" always rendered by DrivingMode
- *   /city     → badge "Gradski Način" always rendered by CityLifeMode
+ *   /train, /cycling, /driving, /city → removed maps, redirected to /
  *   /settings → h1 "Postavke" + h2 sections
  */
 
@@ -23,43 +21,14 @@ test.describe('navigation', () => {
     await expect(page.getByRole('button', { name: 'Moja lokacija' })).toBeVisible();
   });
 
-  test('cycling route (/cycling) shows Biciklizam mode', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(err.message));
+  for (const path of ['/train', '/cycling?layers=bike_stations', '/driving', '/city']) {
+    test(`the former map ${path} opens the transit map`, async ({ page }) => {
+      await page.goto(path);
 
-    await page.goto('/cycling');
-    await page.waitForLoadState('networkidle');
-
-    // CyclingMode has no always-visible static heading (the "Biciklizam" heading
-    // was from the OnboardingWizard, now dismissed by fixture).
-    // Confirm routing succeeded and no JS errors occurred.
-    expect(new URL(page.url()).pathname).toBe('/cycling');
-    expect(errors).toHaveLength(0);
-  });
-
-  test('driving route (/driving) shows V\u017enja Auta mode', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(err.message));
-
-    await page.goto('/driving');
-    await page.waitForLoadState('networkidle');
-
-    // DrivingMode always renders an "Auto Način" mode badge
-    await expect(page.getByText('Auto Na\u010din')).toBeVisible();
-    expect(errors).toHaveLength(0);
-  });
-
-  test('city route (/city) shows Gradski \u017divot mode', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(err.message));
-
-    await page.goto('/city');
-    await page.waitForLoadState('networkidle');
-
-    // CityLifeMode always renders a "Gradski Način" mode badge
-    await expect(page.getByText('Gradski Na\u010din')).toBeVisible();
-    expect(errors).toHaveLength(0);
-  });
+      await expect(page.getByRole('button', { name: /Pretra\u017ei linije/ })).toBeVisible();
+      await expect(page).toHaveURL('/');
+    });
+  }
 });
 
 test.describe('settings', () => {

@@ -1,8 +1,8 @@
 /**
  * Mobile navigation tests — Pixel 5 (393×851, touch)
  *
- * Checks that all four app modes and the settings page load correctly on a
- * mobile viewport without JS errors, and that navigation between them works.
+ * Checks that the map and the settings page load correctly on a
+ * mobile viewport.
  */
 
 import { expect, test } from '../fixtures';
@@ -12,24 +12,6 @@ test.describe('mobile navigation', () => {
     await page.goto('/');
     await expect(page.getByRole('button', { name: /Pretraži linije/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Moja lokacija' })).toBeVisible();
-  });
-
-  test('cycling route (/cycling) loads without JS errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(err.message));
-    await page.goto('/cycling');
-    await expect(page).toHaveURL('/cycling');
-    expect(errors).toHaveLength(0);
-  });
-
-  test('driving route (/driving) shows Vožnja Auta mode', async ({ page }) => {
-    await page.goto('/driving');
-    await expect(page.getByText('Auto Način')).toBeVisible();
-  });
-
-  test('city route (/city) shows Gradski Život mode', async ({ page }) => {
-    await page.goto('/city');
-    await expect(page.getByText('Gradski Način')).toBeVisible();
   });
 });
 
