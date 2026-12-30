@@ -2,7 +2,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 
 import './index.css';
@@ -15,6 +15,7 @@ import { CityLifeMode } from './pages/CityLifeMode.tsx';
 import { CyclingMode } from './pages/CyclingMode.tsx';
 import { DrivingMode } from './pages/DrivingMode.tsx';
 import { PrivacyPage } from './pages/PrivacyPage.tsx';
+import { LinePageRedirect, StationPageRedirect } from './pages/PublicPageRedirect.tsx';
 import { PublicTransportMode } from './pages/PublicTransportMode.tsx';
 import { TallyFeedbackPage } from './pages/TallyFeedbackPage.tsx';
 import { TrainMode } from './pages/TrainMode.tsx';
@@ -75,6 +76,10 @@ createRoot(document.getElementById('root')!).render(
               <Route element={<DrivingMode />} path="/driving" />
               <Route element={<CityLifeMode />} path="/city" />
               <Route element={<SettingsPage />} path="/settings" />
+              <Route element={<StationPageRedirect />} path="/stanica/:slug" />
+              <Route element={<LinePageRedirect />} path="/linija/:line" />
+              {/* The Android app is handed every kreni.app link, known to it or not. */}
+              <Route element={<Navigate replace to="/" />} path="*" />
             </Route>
           </Routes>
         </BrowserRouter>

@@ -103,6 +103,10 @@ export function useUrlQueryParams() {
 
   // 2. Sync Store -> URL on store changes + route changes
   useEffect(() => {
+    // Screens without layers have nothing to write. Rewriting their address anyway
+    // would undo a redirect that is leaving them in the same render.
+    if (!(location.pathname in ROUTE_LAYERS)) return;
+
     const syncUrl = () => {
       const state = useSettingsStore.getState();
       const activeRouteLayers = ROUTE_LAYERS[location.pathname] || [];
