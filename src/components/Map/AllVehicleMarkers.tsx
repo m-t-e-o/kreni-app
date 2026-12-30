@@ -15,7 +15,7 @@ import { isNightRoute } from '../../utils/nightLines';
 import { routeBadgeColor } from '../../utils/routeStyle';
 import { makeVehicleIcon } from '../../utils/vehicleIcon';
 import { MARKER_Z_VEHICLE } from './mapMarkerZIndex';
-import { MAP_ZOOM_VEHICLES_CLUSTER_MAX, MAP_ZOOM_VEHICLES_FADE_MAX } from './mapZoomConstants';
+import { MAP_ZOOM_VEHICLE_DOTS_MAX, MAP_ZOOM_VEHICLES_FADE_MAX } from './mapZoomConstants';
 import { useSpiderfierContext } from './SpiderfierContext';
 
 // ── Spiderfied sub-component for all-vehicles view ───────────────────────
@@ -174,7 +174,7 @@ export function AllVehicleMarkers({ onVehicleClick, vehicles }: AllVehicleMarker
     };
   }, [map]);
 
-  const FADE_MIN = MAP_ZOOM_VEHICLES_CLUSTER_MAX;
+  const FADE_MIN = MAP_ZOOM_VEHICLE_DOTS_MAX;
   const FADE_MAX = MAP_ZOOM_VEHICLES_FADE_MAX;
   const opacityFactor =
     zoom >= FADE_MAX ? 1 : zoom <= FADE_MIN ? 0 : (zoom - FADE_MIN) / (FADE_MAX - FADE_MIN);

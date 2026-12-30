@@ -13,6 +13,19 @@ const en = {
     appUpdated: {
       toast: 'App updated to v{{version}}',
     },
+    bikes: {
+      about: 'about {{distance}}',
+      bikes_one: 'bike',
+      bikes_other: 'bikes',
+      freeRacks_one: 'free dock',
+      freeRacks_other: 'free docks',
+      listUnavailable: 'Bajs data is not available right now.',
+      nearestWithBikes: 'Nearest bikes: {{name}}',
+      station: 'Bajs station',
+      unavailable: 'No data for this Bajs station right now.',
+      withChildSeat_one: '{{count}} with a child seat',
+      withChildSeat_other: '{{count}} with a child seat',
+    },
     cityLayers: {
       animalZones: {
         desc: 'Zones where domestic animals (livestock) are permitted in the city.',
@@ -266,6 +279,7 @@ const en = {
       },
     },
     favouritesModal: {
+      bikes: 'Bajs',
       lines: 'Lines',
       stops: 'Stops',
       title: 'Favourites',
@@ -288,7 +302,6 @@ const en = {
       loadingTransit: 'Loading data…',
       trainNoLiveTracking: 'Live train tracking is not available',
       zoomForStops: 'Zoom in to show stops',
-      zoomForStopsAndVehicles: 'Zoom in to show stops and individual vehicles',
     },
     map: {
       zoomForLayers: 'Zoom in to show map layers',
@@ -305,17 +318,16 @@ const en = {
       starSave: 'Save place',
     },
     nearbyStops: {
-      collapseList: 'Hide stop list',
+      collapseList: 'Show less',
       departuresError: 'Departures cannot be loaded right now',
       empty: 'No stops within {{km}} km',
-      expandList: 'Show stop list',
       favourite: 'Favourite',
       morePlatforms_one: '{{count}} more platform',
       morePlatforms_other: '{{count}} more platforms',
-      moreStops_one: '{{count}} more stop nearby',
-      moreStops_other: '{{count}} more stops nearby',
-      title: 'Nearby stops',
-      walk: '{{distance}} · {{minutes}} min walk',
+      moreStops_one: '{{count}} more stop',
+      moreStops_other: '{{count}} more stops',
+      title: 'Nearby',
+      walk: '{{minutes}} min walk',
     },
     offline: {
       message: 'You are offline — showing cached data.',
@@ -532,6 +544,7 @@ const en = {
       barPlaceholderLines: 'Search lines…',
       barPlaceholderTrains: 'Search trains…',
       browseStops: 'Browse stops',
+      clearQuery: 'Clear text',
       clearSelectionAria: 'Clear selection',
       compass: {
         e: 'east',
@@ -568,6 +581,7 @@ const en = {
       noLinesForStop: 'No lines to show',
       noLiveVehiclesHint: 'No live vehicles right now',
       placeholder: {
+        bikeStation: 'Bajs station name...',
         fromWhere: 'From where?',
         routeQuery: 'Line number or name…',
         stopName: 'Stop name…',
@@ -589,13 +603,11 @@ const en = {
       suspendedUntil: 'Not running until {{date}}',
       swapStopsAria: 'Swap origin and destination',
       tabs: {
-        buses: 'Buses ({{count}})',
-        busesShort: 'Bus ({{count}})',
+        bikes: 'Bajs',
+        buses: 'Bus',
         stations: 'Stops',
-        trains: 'Trains ({{count}})',
-        trainsShort: 'Train ({{count}})',
-        trams: 'Trams ({{count}})',
-        tramsShort: 'Tram ({{count}})',
+        trains: 'Train',
+        trams: 'Tram',
       },
       terminalsCount_one: '{{count}} platform',
       terminalsCount_other: '{{count}} platforms',
@@ -653,6 +665,9 @@ const en = {
       licenseTitle: 'Licence',
       mapAttributionLink: '© OpenStreetMap contributors',
       mapAttributionTitle: 'Map',
+      mapBikesHint: 'Show Bajs stations and their bikes next to tram and bus stops.',
+      mapBikesToggle: 'Bajs on the transit map',
+      mapTitle: 'Map',
       privacyBody:
         'Kreni does not collect, store or share your GPS location. All location (GPS) processing happens only on your device.',
       privacyPolicyAction: 'Read policy',

@@ -13,6 +13,8 @@ interface RouteShapeProps {
   routeShortName?: string;
   routeType: null | number;
   shapes: Record<string, [number, number][]>;
+  /** Whether the tracked vehicle runs along the main shape, which is then drawn thicker. */
+  tracked?: boolean;
 }
 
 export const RouteShape = memo(function RouteShape({
@@ -20,6 +22,7 @@ export const RouteShape = memo(function RouteShape({
   routeShortName = '',
   routeType,
   shapes,
+  tracked = false,
 }: RouteShapeProps) {
   const route = { shortName: routeShortName, type: routeType };
   const hasMain = mainShapeId !== undefined && mainShapeId in shapes;
@@ -35,6 +38,7 @@ export const RouteShape = memo(function RouteShape({
           // places is added again.
           key={`${shapeId}-${isMain(shapeId) ? 'main' : 'soft'}`}
           positions={shapes[shapeId]}
+          tracked={tracked && hasMain && isMain(shapeId)}
         />
       ))}
     </>

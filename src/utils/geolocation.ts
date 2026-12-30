@@ -1,5 +1,6 @@
 import { Geolocation } from '@capacitor/geolocation';
 
+import { getDevLocation, subscribeDevLocation } from './devLocation';
 import { isNative } from './platform';
 
 /**
@@ -25,12 +26,17 @@ interface GeoWatchOptions {
 type OnError = (error: unknown) => void;
 type OnPosition = (position: GeoPosition) => void;
 
+/** Development only: the watches that also listen for a made-up position. */
+const devUnsubscribers = new Map<GeoWatchId, () => void>();
+
 /** Stop a watch started by {@link watchPosition}. Safe to call with any id. */
 export function clearWatch(id: GeoWatchId): void {
   if (isNative()) {
     if (id !== '') void Geolocation.clearWatch({ id: String(id) });
     return;
   }
+  devUnsubscribers.get(id)?.();
+  devUnsubscribers.delete(id);
   navigator.geolocation.clearWatch(id as number);
 }
 
@@ -82,10 +88,25 @@ export async function watchPosition(
     }
   }
 
-  return navigator.geolocation.watchPosition(
-    (pos) =>
-      onPosition({ coords: { latitude: pos.coords.latitude, longitude: pos.coords.longitude } }),
-    (err) => onError(err),
+  // A made-up position, once there is one, replaces what the browser reports.
+  const isFaked = () => import.meta.env.DEV && getDevLocation() !== null;
+  const id = navigator.geolocation.watchPosition(
+    (pos) => {
+      if (isFaked()) return;
+      onPosition({ coords: { latitude: pos.coords.latitude, longitude: pos.coords.longitude } });
+    },
+    (err) => {
+      if (!isFaked()) onError(err);
+    },
     options
   );
+  if (import.meta.env.DEV) {
+    devUnsubscribers.set(
+      id,
+      subscribeDevLocation((coords) => onPosition({ coords }))
+    );
+    const coords = getDevLocation();
+    if (coords) onPosition({ coords });
+  }
+  return id;
 }

@@ -105,6 +105,7 @@ export function TrackedRouteAhead({
     <RouteLine
       color={routeBadgeColor({ shortName: routeShortName, type: routeType })}
       positions={shape}
+      tracked
     />
   );
 }

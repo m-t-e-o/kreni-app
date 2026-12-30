@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import type { StopDeparture } from '../hooks/useStopDepartures';
 import type { Route, Stop } from './gtfs';
 
 import {
-  badgesOnOneLine,
+  groupByLine,
   groupNearbyStops,
   mergeRoutes,
   settlePosition,
@@ -67,19 +68,30 @@ describe('groupNearbyStops', () => {
   });
 });
 
-describe('badgesOnOneLine', () => {
-  const routes = (...names: string[]): Route[] =>
-    names.map((id) => ({ id, longName: id, shortName: id, type: 0 }));
+describe('groupByLine', () => {
+  const departure = (tripId: string, routeId: string, to: string, passedStop = false) =>
+    ({ passedStop, routeId, tripDestinationName: to, tripId }) as StopDeparture;
+  const departures = [
+    departure('gone', '6', 'Sopot', true),
+    departure('a', '6', 'Sopot'),
+    departure('b', '11', 'Dubec'),
+    departure('c', '6', 'Sopot'),
+    departure('d', '6', 'Sopot'),
+    departure('e', '6', 'Ljubljanica'),
+  ];
+  const trips = (limit: number) =>
+    groupByLine(departures, limit).map((l) => [l.next.tripId, l.following?.tripId]);
 
-  it('shows every line when they fit', () => {
-    expect(badgesOnOneLine([])).toBe(0);
-    expect(badgesOnOneLine(routes('1', '6', '11', '12', '13', '14', '17'))).toBe(7);
+  it('gives each line and destination one entry with its next two departures', () => {
+    expect(trips(5)).toEqual([
+      ['a', 'c'],
+      ['b', undefined],
+      ['e', undefined],
+    ]);
   });
 
-  it('leaves room for the count when they do not', () => {
-    const buses = Array.from({ length: 20 }, (_, i) => String(109 + i));
-    expect(badgesOnOneLine(routes('2', '6', '11', '31', ...buses))).toBe(7);
-    expect(badgesOnOneLine(routes(...buses))).toBe(6);
+  it('limits the lines, not the departures', () => {
+    expect(trips(1)).toEqual([['a', 'c']]);
   });
 });
 

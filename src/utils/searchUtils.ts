@@ -9,7 +9,7 @@ import type { Route, Stop } from './gtfs';
 import { bearingToCompassKey, isRouteTypeBus, isRouteTypeRail, isRouteTypeTram } from './gtfs';
 import { routeTypeColor } from './routeStyle';
 
-export type FilterType = 'bus' | 'stanice' | 'trains' | 'tram';
+export type FilterType = 'bajs' | 'bus' | 'stanice' | 'trains' | 'tram';
 
 export type ParentStopGroup = {
   key: string;
@@ -136,6 +136,7 @@ export function mergeAndFilterRecents(
     })
     .filter((x): x is RecentMergedItem => x !== null);
 
+  if (filter === 'bajs') return [];
   if (filter === 'stanice') {
     return resolved.filter((x) => x.type === 'stop');
   }
@@ -147,9 +148,9 @@ export function mergeAndFilterRecents(
   return resolved;
 }
 
-/** Lowercase + strip diacritics so "crnomerec" matches "Črnomerec". */
+/** Lowercase + strip diacritics so "crnomerec" matches "Črnomerec" and "zaprude" "Zapruđe". */
 export function normalize(str: string): string {
-  return str.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  return str.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/đ/g, 'd');
 }
 
 /** Platforms sharing this key are one station: same parent, or same name when GTFS gives none. */

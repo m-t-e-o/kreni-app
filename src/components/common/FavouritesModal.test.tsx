@@ -48,6 +48,7 @@ function Harness() {
     <FavouritesModal
       favourites={resolveFavourites(routeIds, stopIds, routesById, stopsById)}
       onClose={onClose}
+      onSelectBikeStation={() => {}}
       onSelectRoute={onSelectRoute}
       onSelectStop={onSelectStop}
       routesById={routesById}

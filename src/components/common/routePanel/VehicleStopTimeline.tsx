@@ -12,8 +12,11 @@ import type { VehicleStopPreview } from '../../../hooks/useVehicleStopPreview';
 
 import { VEHICLE_EASE_MS } from '../../../hooks/vehicleAnimationTicker';
 import { formatDistance } from '../../../utils/format';
+import { BikesAtStop } from '../BikesAtStop';
 
 interface VehicleStopTimelineProps {
+  /** Bikes to rent at the stops that have a Bajs station (stopId → bikes). */
+  bikesAtStops?: Map<string, number>;
   color: string;
   /** Whether a live GPS position exists (drives the no-stop-data fallback copy). */
   gpsActive: boolean;
@@ -73,6 +76,7 @@ const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
  * into the last stop and coming to rest there.
  */
 export function VehicleStopTimeline({
+  bikesAtStops,
   color,
   gpsActive,
   onStopClick,
@@ -286,11 +290,14 @@ export function VehicleStopTimeline({
               <span className="font-semibold text-sm leading-snug text-base-content truncate">
                 {stopDetail}
               </span>
-              {primaryStopTime && (
-                <span className="text-xs font-medium tabular-nums text-base-content/70 shrink-0">
-                  {primaryStopTime}
-                </span>
-              )}
+              <span className="flex shrink-0 items-center gap-2">
+                {primaryStopId && <BikesAtStop count={bikesAtStops?.get(primaryStopId)} />}
+                {primaryStopTime && (
+                  <span className="text-xs font-medium tabular-nums text-base-content/70">
+                    {primaryStopTime}
+                  </span>
+                )}
+              </span>
             </div>
             {primaryLabel && (
               <div className="mt-0.5 text-xs text-base-content/50">{primaryLabel}</div>
@@ -393,7 +400,10 @@ export function VehicleStopTimeline({
                 {t('routeBar.lastStopTag')}
               </span>
             )}
-            <span className="ml-auto shrink-0 tabular-nums text-base-content/50">{s.time}</span>
+            <span className="ml-auto flex shrink-0 items-center gap-2 pl-2">
+              {s.stopId && <BikesAtStop count={bikesAtStops?.get(s.stopId)} />}
+              <span className="tabular-nums text-base-content/50">{s.time}</span>
+            </span>
             <StopButton
               gapBelow={i < upcomingStops.length - 1}
               name={s.name}

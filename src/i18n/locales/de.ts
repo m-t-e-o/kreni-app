@@ -13,6 +13,19 @@ const de = {
     appUpdated: {
       toast: 'App auf v{{version}} aktualisiert',
     },
+    bikes: {
+      about: 'ca. {{distance}}',
+      bikes_one: 'Fahrrad',
+      bikes_other: 'Fahrräder',
+      freeRacks_one: 'freier Stellplatz',
+      freeRacks_other: 'freie Stellplätze',
+      listUnavailable: 'Bajs-Daten sind gerade nicht verfügbar.',
+      nearestWithBikes: 'Nächste Fahrräder: {{name}}',
+      station: 'Bajs-Station',
+      unavailable: 'Für diese Bajs-Station sind gerade keine Daten verfügbar.',
+      withChildSeat_one: '{{count}} mit Kindersitz',
+      withChildSeat_other: '{{count}} mit Kindersitz',
+    },
     cityLayers: {
       animalZones: {
         desc: 'Zonen, in denen Nutztiere in der Stadt erlaubt sind.',
@@ -269,6 +282,7 @@ const de = {
       },
     },
     favouritesModal: {
+      bikes: 'Bajs',
       lines: 'Linien',
       stops: 'Haltestellen',
       title: 'Favoriten',
@@ -292,7 +306,6 @@ const de = {
       loadingTransit: 'Daten werden geladen…',
       trainNoLiveTracking: 'Live-Zugverfolgung ist nicht verfügbar',
       zoomForStops: 'Hineinzoomen, um Haltestellen anzuzeigen',
-      zoomForStopsAndVehicles: 'Hineinzoomen, um Haltestellen und einzelne Fahrzeuge anzuzeigen',
     },
     map: {
       zoomForLayers: 'Hineinzoomen, um Kartenebenen anzuzeigen',
@@ -311,17 +324,16 @@ const de = {
       starSave: 'Ort speichern',
     },
     nearbyStops: {
-      collapseList: 'Liste ausblenden',
+      collapseList: 'Weniger',
       departuresError: 'Abfahrten können derzeit nicht geladen werden',
       empty: 'Keine Haltestellen im Umkreis von {{km}} km',
-      expandList: 'Liste anzeigen',
       favourite: 'Favorit',
       morePlatforms_one: '{{count}} weiterer Bahnsteig',
       morePlatforms_other: '{{count}} weitere Bahnsteige',
-      moreStops_one: '{{count}} weitere Haltestelle in der Nähe',
-      moreStops_other: '{{count}} weitere Haltestellen in der Nähe',
-      title: 'Haltestellen in der Nähe',
-      walk: '{{distance}} · {{minutes}} Min. zu Fuß',
+      moreStops_one: '{{count}} weitere Haltestelle',
+      moreStops_other: '{{count}} weitere Haltestellen',
+      title: 'In der Nähe',
+      walk: '{{minutes}} Min. zu Fuß',
     },
     offline: {
       message: 'Sie sind offline — zwischengespeicherte Daten werden angezeigt.',
@@ -535,6 +547,7 @@ const de = {
     search: {
       barPlaceholderLines: 'Linien suchen…',
       barPlaceholderTrains: 'Züge suchen…',
+      clearQuery: 'Eingabe löschen',
       clearSelectionAria: 'Auswahl löschen',
       compass: {
         e: 'Osten',
@@ -569,6 +582,7 @@ const de = {
       noLinesForStop: 'Keine Linien',
       noLiveVehiclesHint: 'Derzeit keine Live-Fahrzeuge',
       placeholder: {
+        bikeStation: 'Name der Bajs-Station...',
         fromWhere: 'Von wo?',
         routeQuery: 'Liniennummer oder Name…',
         stopName: 'Haltestellenname…',
@@ -589,13 +603,11 @@ const de = {
       suspendedUntil: 'Fährt nicht bis {{date}}',
       swapStopsAria: 'Start und Ziel tauschen',
       tabs: {
-        buses: 'Busse ({{count}})',
-        busesShort: 'Bus ({{count}})',
+        bikes: 'Bajs',
+        buses: 'Bus',
         stations: 'Haltestellen',
-        trains: 'Züge ({{count}})',
-        trainsShort: 'Zug ({{count}})',
-        trams: 'Straßenbahnen ({{count}})',
-        tramsShort: 'Tram ({{count}})',
+        trains: 'Zug',
+        trams: 'Tram',
       },
       terminalsCount_one: '{{count}} Bahnsteig',
       terminalsCount_other: '{{count}} Bahnsteige',
@@ -653,6 +665,9 @@ const de = {
       licenseTitle: 'Lizenz',
       mapAttributionLink: '© OpenStreetMap-Mitwirkende',
       mapAttributionTitle: 'Karte',
+      mapBikesHint: 'Bajs-Stationen und ihre Fahrräder neben den Haltestellen anzeigen.',
+      mapBikesToggle: 'Bajs auf der ÖPNV-Karte',
+      mapTitle: 'Karte',
       privacyBody:
         'Kreni erfasst, speichert oder teilt Ihren GPS-Standort nicht. Die Standortverarbeitung (GPS) erfolgt ausschließlich auf Ihrem Gerät.',
       privacyPolicyAction: 'Richtlinie lesen',

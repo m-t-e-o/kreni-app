@@ -82,6 +82,7 @@ interface SettingsState {
   setServiceAlertPush: (enabled: boolean) => void;
   setShowBikeParkings: (show: boolean) => void;
   setShowBikePaths: (show: boolean) => void;
+  setShowBikesOnTransitMap: (show: boolean) => void;
   setShowBikeStations: (show: boolean) => void;
   setShowCongestionHeatmap: (show: boolean) => void;
   setShowCulturalInstitutions: (show: boolean) => void;
@@ -116,6 +117,8 @@ interface SettingsState {
   setTheme: (theme: Theme) => void;
   showBikeParkings: boolean;
   showBikePaths: boolean;
+  /** Bajs stations on the transit map (separate from the cycling map's layer) */
+  showBikesOnTransitMap: boolean;
   showBikeStations: boolean;
   /** Show tram congestion heatmap overlay */
   showCongestionHeatmap: boolean;
@@ -308,6 +311,7 @@ export const useSettingsStore = create<SettingsState>()(
         setServiceAlertPush: (enabled) => set({ serviceAlertPush: enabled }),
         setShowBikeParkings: (show) => set({ showBikeParkings: show }),
         setShowBikePaths: (show) => set({ showBikePaths: show }),
+        setShowBikesOnTransitMap: (show) => set({ showBikesOnTransitMap: show }),
         setShowBikeStations: (show) => set({ showBikeStations: show }),
         setShowCongestionHeatmap: (show) => set({ showCongestionHeatmap: show }),
         setShowCulturalInstitutions: (show) => set({ showCulturalInstitutions: show }),
@@ -352,6 +356,7 @@ export const useSettingsStore = create<SettingsState>()(
         },
         showBikeParkings: false,
         showBikePaths: false,
+        showBikesOnTransitMap: true,
         showBikeStations: true,
         showCongestionHeatmap: false,
         showCulturalInstitutions: true,

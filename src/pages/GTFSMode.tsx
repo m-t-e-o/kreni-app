@@ -13,9 +13,12 @@ import { useTranslation } from 'react-i18next';
 
 import type { RealtimeStatusPanelHandle } from '../components/common/RealtimeStatusPanel';
 import type { GTFSModeConfig } from '../config/modes';
+import type { BajsStation } from '../hooks/useNextbikeData';
 import type { DirectionFilter } from '../hooks/useSelectionParams';
+import type { BikePlace } from '../utils/nearbyBikes';
 import type { ParsedServiceAlert } from '../utils/realtime';
 
+import { BikeStationBar } from '../components/common/BikeStationBar';
 import { DebugPanel } from '../components/common/DebugPanel';
 import { DirectionsModal } from '../components/common/DirectionsModal';
 import { DisruptionsPanel } from '../components/common/disruptions/DisruptionsPanel';
@@ -30,10 +33,7 @@ import { SearchModal } from '../components/common/SearchModal';
 import { StopInfoBar } from '../components/common/StopInfoBar';
 import { StopModal } from '../components/common/StopModal';
 import { MapView } from '../components/Map/MapView';
-import {
-  MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD,
-  MAP_ZOOM_VEHICLES_CLUSTER_MAX,
-} from '../components/Map/mapZoomConstants';
+import { MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD } from '../components/Map/mapZoomConstants';
 import { GTFSModeProvider } from '../contexts/GTFSModeContext';
 import { useAlertIndexes } from '../hooks/useAlertIndexes';
 import { useAllVehiclePositions } from '../hooks/useAllVehiclePositions';
@@ -50,6 +50,7 @@ import { useRouteData } from '../hooks/useRouteData';
 import { useRouteTimetable } from '../hooks/useRouteTimetable';
 import { useRssServiceAlerts } from '../hooks/useRssServiceAlerts';
 import { useSelectionParams } from '../hooks/useSelectionParams';
+import { useStaticTripResolver } from '../hooks/useStaticTripResolver';
 import { useVehicleFollow } from '../hooks/useVehicleFollow';
 import { useVehiclePositions } from '../hooks/useVehiclePositions';
 import { useNavigationStore } from '../stores/navigationStore';
@@ -110,17 +111,22 @@ export function GTFSMode({ config }: GTFSModeProps) {
     clearRoute,
     clearStop,
     directionFilter,
+    selectBikeStation,
+    selectedBikeUid: bikeUidInUrl,
     selectedRouteId,
     selectedStopId,
     selectRoute,
     selectStop,
   } = useSelectionParams();
 
+  const showBikes = useSettingsStore((s) => s.showBikesOnTransitMap) && config.id === 'transit';
+  const selectedBikeUid = showBikes ? bikeUidInUrl : null;
+
   const { locateError, userLocation } = useGeolocation();
 
   // A stop or line opened over the nearby stops hides them; what the user had
   // unfolded there waits here for when it closes.
-  const nearbyUncovered = nearbyOpen && !selectedRouteId && !selectedStopId;
+  const nearbyUncovered = nearbyOpen && !selectedRouteId && !selectedStopId && !selectedBikeUid;
   const nearbyList = useNearbyList(userLocation, nearbyUncovered);
   const { reset: resetNearbyList } = nearbyList;
 
@@ -140,6 +146,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
   const { addRecentRoute, addRecentStop } = useSettingsStore();
   const favouriteRouteIds = useSettingsStore((s) => s.favouriteRouteIds);
   const favouriteStopIds = useSettingsStore((s) => s.favouriteStopIds);
+  const cyclingPlaces = useSettingsStore((s) => s.mapPlaceFavouritesCycling);
 
   const showCongestionHeatmap = false; // useSettingsStore((s) => s.showCongestionHeatmap);
 
@@ -155,8 +162,15 @@ export function GTFSMode({ config }: GTFSModeProps) {
   } = useInitialData({ dataDir: config.dataDir });
 
   const favourites = useMemo(
-    () => resolveFavourites(favouriteRouteIds, favouriteStopIds, routesById, stopsById),
-    [favouriteRouteIds, favouriteStopIds, routesById, stopsById]
+    () =>
+      resolveFavourites(
+        favouriteRouteIds,
+        favouriteStopIds,
+        routesById,
+        stopsById,
+        showBikes ? cyclingPlaces : []
+      ),
+    [cyclingPlaces, favouriteRouteIds, favouriteStopIds, routesById, showBikes, stopsById]
   );
   const closeFavourites = useCallback(() => setFavouritesOpen(false), []);
 
@@ -208,6 +222,9 @@ export function GTFSMode({ config }: GTFSModeProps) {
     selectedRouteId,
     config.dataDir
   );
+
+  const timetableTripIds = useMemo(() => Object.keys(routeTimetable ?? {}), [routeTimetable]);
+  const tripResolver = useStaticTripResolver(timetableTripIds, { dataDir: config.dataDir });
 
   // Scheduled vehicle positions (transit only; null activeTripsData yields [])
   const vehicles = useVehiclePositions(
@@ -323,6 +340,12 @@ export function GTFSMode({ config }: GTFSModeProps) {
     prevNearbyListExpandedRef.current = nearbyStopsListExpanded;
   }, [nearbyOpen, nearbyStopsListExpanded, userLocation, triggerLocate]);
 
+  const aimAtBikeStation = useCallback(
+    ({ lat, lng }: BikePlace) =>
+      setParentStationZoomTarget({ lat, lon: lng, zoom: config.stopZoom }),
+    [config.stopZoom, setParentStationZoomTarget]
+  );
+
   // ── Handlers ──────────────────────────────────────────────────────────────
 
   const handleSelectRoute = (
@@ -428,6 +451,24 @@ export function GTFSMode({ config }: GTFSModeProps) {
   const handleCloseRoute = () => setRouteViewLargeOpen(false);
   const handleClearRoute = () => clearRoute();
 
+  /** A Bajs station picked off the map or a list: it stands on its own, nothing underneath. */
+  const handleSelectBikeStation = useCallback(
+    (station: BikePlace) => {
+      closeLegendAndDetails();
+      setNearbyPanelOpen(false);
+      selectBikeStation(station.uid);
+      aimAtBikeStation(station);
+    },
+    [aimAtBikeStation, closeLegendAndDetails, selectBikeStation, setNearbyPanelOpen]
+  );
+
+  /** A Bajs station picked from a stop or the nearby list: Back returns there. */
+  const handleBikeStationClickFromStop = (station: BajsStation) => {
+    setStopModalOpen(false);
+    selectBikeStation(station.uid, { keepStop: true });
+    aimAtBikeStation(station);
+  };
+
   const handleCloseStop = () => {
     setStopModalOpen(false);
     setStopJourneyFilter(null);
@@ -453,11 +494,6 @@ export function GTFSMode({ config }: GTFSModeProps) {
   };
 
   // ── Derived ───────────────────────────────────────────────────────────────
-
-  const activeHighlightStopIds = useMemo(
-    () => (selectedRouteId && routeStops ? routeStops : []),
-    [selectedRouteId, routeStops]
-  );
 
   // Cross-link from the disruptions panel: pan + pulse the map to an alert's
   // affected stops (they are already amber-badged by the marker layer).
@@ -500,7 +536,8 @@ export function GTFSMode({ config }: GTFSModeProps) {
 
   // The nearby stops lie underneath: a stop or line opened over them takes the
   // same place on screen, and closing it brings them back.
-  const nearbyVisible = nearbyOpen && !!userLocation && !selectedRoute && !selectedStop;
+  const nearbyVisible =
+    nearbyOpen && !!userLocation && !selectedRoute && !selectedStop && !selectedBikeUid;
   useLocateWhileTracking({
     hasLocation: !!userLocation,
     lineOpen: !!selectedRoute,
@@ -512,7 +549,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
   // was made for, and only while that panel is what the user is looking at.
   // With a stop open instead, the camera belongs to the stop.
   const routePanelVisible =
-    !!selectedRoute && !routeViewLargeOpen && !stopModalOpen && !selectedStopId;
+    !!selectedRoute && !routeViewLargeOpen && !stopModalOpen && !selectedStopId && !selectedBikeUid;
   const focusedTripId =
     vehicleFocus && vehicleFocus.routeId === selectedRouteId ? vehicleFocus.tripId : null;
   const trackedTripId = routePanelVisible ? focusedTripId : null;
@@ -528,6 +565,32 @@ export function GTFSMode({ config }: GTFSModeProps) {
       )?.shapeId,
     [activeTripsData, shapes, shownDirection]
   );
+  const staticTrackedTripId = trackedTripId ? tripResolver.resolve(trackedTripId) : undefined;
+  // A trip that leaves the usual way (to the depot, a short turn) gets a line of
+  // its own from TrackedRouteAhead; then the usual one is not what it runs along.
+  const trackedShapeId = useMemo(
+    () => activeTripsData?.trips.find((trip) => trip.id === staticTrackedTripId)?.shapeId,
+    [activeTripsData, staticTrackedTripId]
+  );
+  const trackedOnMainShape =
+    !!trackedTripId && (trackedShapeId === undefined || trackedShapeId in shapes);
+  // A tracked vehicle narrows the line's stops to the ones on its way.
+  const activeHighlightStopIds = useMemo(() => {
+    if (!selectedRouteId) return [];
+    if (!trackedTripId) return routeStops;
+    const tripStops = staticTrackedTripId && routeTimetable?.[staticTrackedTripId];
+    if (tripStops) return tripStops.map(([stopId]) => stopId);
+    const directionKey = Object.keys(orderedStops).sort()[shownDirection];
+    return orderedStops[directionKey] ?? routeStops;
+  }, [
+    orderedStops,
+    routeStops,
+    routeTimetable,
+    selectedRouteId,
+    shownDirection,
+    staticTrackedTripId,
+    trackedTripId,
+  ]);
   const isFollowing = !!focusedTripId && !!vehicleFocus?.isFollowing;
   const followCameraActive = routePanelVisible && isFollowing && !!followedVehiclePos;
   // Following was paused by a drag and the vehicle is still out there: offer the way back.
@@ -579,6 +642,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
           followedVehiclePos={followCameraActive ? followedVehiclePos : null}
           highlightStopIds={activeHighlightStopIds}
           mainShapeId={mainShapeId}
+          onBikeStationClick={handleSelectBikeStation}
           onFlyToStop={
             selectedStop
               ? () =>
@@ -605,12 +669,14 @@ export function GTFSMode({ config }: GTFSModeProps) {
           routeStops={routeStops}
           routeTimetable={routeTimetable}
           routeType={selectedRouteType}
+          selectedBikeUid={selectedBikeUid}
           selectedRouteId={selectedRouteId}
-          selectedStop={selectedStop && !stopModalOpen ? selectedStop : null}
+          selectedStop={selectedStop && !stopModalOpen && !selectedBikeUid ? selectedStop : null}
           selectedStopId={selectedStopId}
           serviceId={serviceId}
           showCongestionHeatmap={config.hasRealtime && showCongestionHeatmap}
           stopsById={stopsById}
+          trackedOnMainShape={trackedOnMainShape}
           trackedTripId={trackedTripId}
           userLocation={userLocation}
           vehicles={vehicles}
@@ -661,16 +727,12 @@ export function GTFSMode({ config }: GTFSModeProps) {
           </div>
         )}
 
-        {/* Low-zoom hint while stops are hidden, and further out vehicles grouped (transit only) */}
+        {/* Low-zoom hint while stops are hidden (transit only) */}
         {config.hasRealtime && mapZoom <= MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD && (
           <div className="absolute top-[calc(5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[1000]">
             <div className="badge badge-neutral gap-2 shadow text-xs sm:text-sm opacity-90 whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-amber-50 animate-ping" />
-              {t(
-                mapZoom <= MAP_ZOOM_VEHICLES_CLUSTER_MAX
-                  ? 'gtfs.zoomForStopsAndVehicles'
-                  : 'gtfs.zoomForStops'
-              )}
+              {t('gtfs.zoomForStops')}
             </div>
           </div>
         )}
@@ -766,14 +828,32 @@ export function GTFSMode({ config }: GTFSModeProps) {
           </div>
         )}
 
+        {/* Bajs station, in the stop bar's place and over it */}
+        {selectedBikeUid && (
+          <BikeStationBar
+            fromStop={selectedStop ?? null}
+            key={selectedBikeUid}
+            onClose={handleCloseStopInfo}
+            onSelectStation={(station) => {
+              selectBikeStation(station.uid, { keepStop: true });
+              aimAtBikeStation(station);
+            }}
+            onSelectStop={handleSelectStop}
+            platformStops={platformStops}
+            routesById={routesById}
+            uid={selectedBikeUid}
+          />
+        )}
+
         {/* Stop Info Bar */}
-        {selectedStop && !stopModalOpen && (
+        {selectedStop && !stopModalOpen && !selectedBikeUid && (
           <StopInfoBar
             journeyFilter={
               stopJourneyFilter && stopJourneyFilter.stopId === selectedStopId
                 ? stopJourneyFilter
                 : null
             }
+            onBikeStationSelect={handleBikeStationClickFromStop}
             onClearJourneyFilter={() => setStopJourneyFilter(null)}
             onClose={handleCloseStopInfo}
             onExpand={handleExpandStop}
@@ -911,6 +991,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
         <SearchModal
           isOpen={searchModalOpen}
           onClose={() => setSearchModalOpen(false)}
+          onSelectBikeStation={handleSelectBikeStation}
           onSelectRoute={handleSelectRoute}
           onSelectStop={handleSelectStop}
           routes={routes}
@@ -923,6 +1004,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
           <FavouritesModal
             favourites={favourites}
             onClose={closeFavourites}
+            onSelectBikeStation={handleSelectBikeStation}
             onSelectRoute={handleSelectRoute}
             onSelectStop={handleSelectStop}
             routesById={routesById}
@@ -962,6 +1044,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
                 ? stopJourneyFilter
                 : null
             }
+            onBikeStationSelect={handleBikeStationClickFromStop}
             onClearJourneyFilter={() => setStopJourneyFilter(null)}
             onClose={handleCloseStop}
             onRouteClick={handleRouteClickFromStop}
@@ -980,6 +1063,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
             listExpanded={nearbyStopsListExpanded}
             onClose={() => setNearbyPanelOpen(false)}
             onListExpandedChange={setNearbyStopsListExpanded}
+            onSelectBikeStation={handleBikeStationClickFromStop}
             onSelectStop={handleSelectStopFromNearby}
             routesById={routesById}
             stops={platformStops}

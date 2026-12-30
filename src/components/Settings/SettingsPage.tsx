@@ -4,6 +4,7 @@
 
 import {
   ArrowLeft,
+  Bike,
   Database,
   Download,
   ExternalLink,
@@ -44,6 +45,8 @@ export function SettingsPage() {
   const theme = useSettingsStore((state) => state.theme);
   const setTheme = useSettingsStore((state) => state.setTheme);
   const sandboxVisible = useSettingsStore((state) => state.sandboxVisible);
+  const setShowBikesOnTransitMap = useSettingsStore((state) => state.setShowBikesOnTransitMap);
+  const showBikesOnTransitMap = useSettingsStore((state) => state.showBikesOnTransitMap);
   const setSandboxVisible = useSettingsStore((state) => state.setSandboxVisible);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
 
@@ -266,6 +269,30 @@ export function SettingsPage() {
                 <Moon className="w-4 h-4" />
               </label>
             </div>
+          </div>
+        </div>
+
+        {/* Map Section */}
+        <div className="card bg-base-100 shadow-sm">
+          <div className="card-body">
+            <h2 className="card-title text-lg flex items-center gap-2">
+              <Bike className="w-5 h-5" />
+              {t('settings.mapTitle')}
+            </h2>
+            <label className="flex items-start justify-between gap-4 cursor-pointer">
+              <span className="flex-1">
+                <span className="block font-medium">{t('settings.mapBikesToggle')}</span>
+                <span className="block text-sm text-base-content/70">
+                  {t('settings.mapBikesHint')}
+                </span>
+              </span>
+              <input
+                checked={showBikesOnTransitMap}
+                className="toggle toggle-primary mt-1"
+                onChange={(e) => setShowBikesOnTransitMap(e.target.checked)}
+                type="checkbox"
+              />
+            </label>
           </div>
         </div>
 

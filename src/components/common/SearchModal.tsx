@@ -6,8 +6,11 @@
 import { memo } from 'react';
 
 import type { Route, Stop } from '../../utils/gtfs';
+import type { BikePlace } from '../../utils/nearbyBikes';
 
+import { useBikesEnabled } from '../../hooks/useBikeStations';
 import { useSearchModal } from '../../hooks/useSearchModal';
+import { BikeStationList } from './search/BikeStationList';
 import { RecentsBar } from './search/RecentsBar';
 import { RouteList } from './search/RouteList';
 import { SearchHeader } from './search/SearchHeader';
@@ -16,6 +19,7 @@ import { StopGroupList } from './search/StopGroupList';
 interface SearchModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSelectBikeStation: (place: BikePlace) => void;
   onSelectRoute: (routeId: string, routeType: number, directionFilter?: 'A' | 'B') => void;
   onSelectStop: (stopId: string) => void;
   routes: Route[];
@@ -26,7 +30,6 @@ interface SearchModalProps {
 export const SearchModal = memo(function SearchModal(props: SearchModalProps) {
   const {
     badgeColor,
-    buses,
     config,
     expandedStopKeys,
     favouriteRouteIds,
@@ -53,9 +56,8 @@ export const SearchModal = memo(function SearchModal(props: SearchModalProps) {
     stopsById,
     toggleFavouriteRoute,
     toggleFavouriteStop,
-    trainRoutes,
-    trams,
   } = useSearchModal(props);
+  const showBikes = useBikesEnabled();
 
   if (!props.isOpen) return null;
 
@@ -75,7 +77,6 @@ export const SearchModal = memo(function SearchModal(props: SearchModalProps) {
       >
         <SearchHeader
           badgeColor={badgeColor}
-          buses={buses}
           config={config}
           favRoutes={favRoutes}
           favStops={favStops}
@@ -87,8 +88,7 @@ export const SearchModal = memo(function SearchModal(props: SearchModalProps) {
           searchQuery={searchQuery}
           setFilter={setFilter}
           setSearchQuery={setSearchQuery}
-          trainRoutes={trainRoutes}
-          trams={trams}
+          showBikes={showBikes}
         />
 
         {/* Content list */}
@@ -116,6 +116,16 @@ export const SearchModal = memo(function SearchModal(props: SearchModalProps) {
               setExpandedStopKeys={setExpandedStopKeys}
               stopsById={stopsById}
               toggleFavouriteStop={toggleFavouriteStop}
+            />
+          )}
+
+          {filter === 'bajs' && (
+            <BikeStationList
+              onSelect={(place) => {
+                props.onClose();
+                props.onSelectBikeStation(place);
+              }}
+              searchQuery={searchQuery}
             />
           )}
         </div>

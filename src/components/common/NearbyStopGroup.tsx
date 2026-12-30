@@ -1,12 +1,12 @@
 /**
- * One station in the nearby-stops card: name, how far it is on foot, the lines
- * that stop there, and the next departures of each platform.
+ * One station in the nearby-stops card: name, how far it is on foot, and what
+ * leaves next from each platform, every line and destination once.
  *
- * A row is a platform, not a station, because that is what the rider has to
- * pick: the two sides of the street go in opposite directions.
+ * Rows are kept by platform, because that is what the rider has to pick: the
+ * two sides of the street go in opposite directions.
  */
 
-import { ChevronRight, MapPin, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,10 +20,9 @@ import { useStopTermini } from '../../hooks/useStopTermini';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { formatRoughDistance } from '../../utils/format';
 import { compassLabelForBearing } from '../../utils/localizedCompass';
-import { badgesOnOneLine, mergeRoutes, walkMinutes } from '../../utils/nearbyStops';
+import { groupByLine, walkMinutes } from '../../utils/nearbyStops';
 import { MARK_AMBER } from '../../utils/routeStyle';
-import { DepartureCard } from './DepartureCard';
-import { RouteBadge } from './RouteBadge';
+import { LineDeparturesRow } from './LineDeparturesRow';
 
 /** Usually the two directions; the rest of a terminal waits behind a button. */
 const PLATFORMS_SHOWN = 2;
@@ -32,8 +31,8 @@ const WALKABLE_METERS = 3000;
 
 interface NearbyStopGroupProps {
   allPlatforms: boolean;
-  departuresPerPlatform: number;
   group: StopGroup;
+  linesPerPlatform: number;
   nowMs: number;
   onSelectStop: (stopId: string) => void;
   onShowAllPlatforms: () => void;
@@ -44,7 +43,7 @@ interface NearbyStopGroupProps {
 }
 
 interface PlatformRowProps {
-  maxDepartures: number;
+  maxLines: number;
   nowMs: number;
   onSelectStop: (stopId: string) => void;
   routesById: Map<string, Route>;
@@ -54,8 +53,8 @@ interface PlatformRowProps {
 
 export function NearbyStopGroup({
   allPlatforms,
-  departuresPerPlatform,
   group,
+  linesPerPlatform,
   nowMs,
   onSelectStop,
   onShowAllPlatforms,
@@ -83,64 +82,40 @@ export function NearbyStopGroup({
   const shown =
     allPlatforms && showPlatformToggle ? platforms : platforms.slice(0, PLATFORMS_SHOWN);
   const hiddenCount = platforms.length - shown.length;
-  // Every line of the station, not just of the platforms shown below: at a
-  // terminal this row is the only place most of them appear.
-  const routes = mergeRoutes(boardable.map((p) => routeMap.get(p.id) ?? []));
-  const badgeCount = badgesOnOneLine(routes);
-
   const distance = formatRoughDistance(group.distanceMeters, t);
 
   return (
     <li>
       <button
-        className="w-full min-h-[44px] px-4 pt-3 pb-2 text-left hover:bg-base-200 active:bg-base-300 transition-colors"
+        className="flex min-h-[44px] w-full items-center gap-2 px-4 pt-1 text-left hover:bg-base-200 active:bg-base-300 transition-colors"
         onClick={() => onSelectStop(platforms[0].id)}
         type="button"
       >
-        <span className="flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-base-content/40 shrink-0" />
-          <span className="font-semibold text-sm truncate">{group.name}</span>
-          {isFavourite && (
-            <Star
-              aria-label={t('nearbyStops.favourite')}
-              className="w-3.5 h-3.5 shrink-0"
-              color={MARK_AMBER}
-              fill={MARK_AMBER}
-              role="img"
-            />
-          )}
-          <span className="ml-auto pl-2 text-xs font-semibold text-primary whitespace-nowrap">
-            {group.distanceMeters <= WALKABLE_METERS
-              ? t('nearbyStops.walk', { distance, minutes: walkMinutes(group.distanceMeters) })
-              : distance}
-          </span>
-        </span>
-        {loading ? (
-          <span className="block h-4 w-28 mt-1.5 ml-6 rounded bg-base-300 animate-pulse motion-reduce:animate-none" />
-        ) : (
-          routes.length > 0 && (
-            <span className="flex flex-wrap items-center gap-1 mt-1.5 ml-6">
-              {routes.slice(0, badgeCount).map((route) => (
-                <RouteBadge className="badge-xs" key={route.id} route={route} />
-              ))}
-              {routes.length > badgeCount && (
-                <span className="text-[11px] text-base-content/60">
-                  +{routes.length - badgeCount}
-                </span>
-              )}
-            </span>
-          )
+        <span className="truncate text-sm font-bold">{group.name}</span>
+        {isFavourite && (
+          <Star
+            aria-label={t('nearbyStops.favourite')}
+            className="w-3.5 h-3.5 shrink-0"
+            color={MARK_AMBER}
+            fill={MARK_AMBER}
+            role="img"
+          />
         )}
+        <span className="ml-auto shrink-0 whitespace-nowrap pl-2 text-xs text-base-content/60">
+          {group.distanceMeters <= WALKABLE_METERS
+            ? t('nearbyStops.walk', { minutes: walkMinutes(group.distanceMeters) })
+            : distance}
+        </span>
       </button>
 
       {loading
         ? group.platforms
             .slice(0, PLATFORMS_SHOWN)
-            .map((p) => <DeparturesSkeleton key={p.id} rows={departuresPerPlatform} />)
+            .map((p) => <DeparturesSkeleton key={p.id} rows={linesPerPlatform} />)
         : shown.map((platform) => (
             <PlatformRow
               key={platform.id}
-              maxDepartures={departuresPerPlatform}
+              maxLines={linesPerPlatform}
               nowMs={nowMs}
               onSelectStop={onSelectStop}
               routesById={routesById}
@@ -166,9 +141,8 @@ function DeparturesSkeleton({ rows }: { rows: number }) {
   return (
     <div aria-hidden="true" className="px-4 py-2 space-y-2">
       {Array.from({ length: rows }, (_, i) => (
-        // As tall as a departure with its countdown, so the card does not grow when they load.
         <div
-          className="h-[39px] rounded bg-base-300 animate-pulse motion-reduce:animate-none"
+          className="h-[28px] rounded bg-base-300 animate-pulse motion-reduce:animate-none"
           key={i}
         />
       ))}
@@ -177,7 +151,7 @@ function DeparturesSkeleton({ rows }: { rows: number }) {
 }
 
 function PlatformRow({
-  maxDepartures,
+  maxLines,
   nowMs,
   onSelectStop,
   routesById,
@@ -190,8 +164,7 @@ function PlatformRow({
     dataDir,
     lookaheadMinutes: timetableLookaheadMinutes,
   });
-  // One just missed is worth knowing on the stop's own board, not when choosing a stop.
-  const next = departures.filter((d) => !d.passedStop).slice(0, maxDepartures);
+  const lines = groupByLine(departures, maxLines);
 
   // Departures name their destination; without any, the row has to say itself
   // which side of the street it is.
@@ -207,31 +180,26 @@ function PlatformRow({
         ? compassLabelForBearing(stop.bearing, t)
         : null;
 
-  if (loading || terminiLoading) return <DeparturesSkeleton rows={maxDepartures} />;
+  if (loading || terminiLoading) return <DeparturesSkeleton rows={maxLines} />;
 
-  return (
-    <button
-      className="w-full min-h-[44px] pl-4 pr-3 py-2 flex items-center gap-2 text-left hover:bg-base-200 active:bg-base-300 transition-colors"
-      onClick={() => onSelectStop(stop.id)}
-      type="button"
-    >
-      <div className="flex-1 min-w-0 space-y-2">
-        {next.length === 0 ? (
-          <div className="text-xs text-base-content/60">
-            {heading && <div>{t('search.headingTowards', { place: heading })}</div>}
-            <div>
-              {error
-                ? t('nearbyStops.departuresError')
-                : t('stopView.noDeparturesInMins', { minutes: timetableLookaheadMinutes })}
-            </div>
-          </div>
-        ) : (
-          next.map((departure) => (
-            <DepartureCard compact departure={departure} key={departure.tripId} />
-          ))
-        )}
-      </div>
-      <ChevronRight className="w-4 h-4 text-base-content/40 shrink-0" />
-    </button>
-  );
+  if (lines.length === 0) {
+    return (
+      <button
+        className="w-full min-h-[44px] px-4 py-1 text-left text-xs text-base-content/60 hover:bg-base-200 active:bg-base-300 transition-colors"
+        onClick={() => onSelectStop(stop.id)}
+        type="button"
+      >
+        {heading && <span className="block">{t('search.headingTowards', { place: heading })}</span>}
+        <span className="block">
+          {error
+            ? t('nearbyStops.departuresError')
+            : t('stopView.noDeparturesInMins', { minutes: timetableLookaheadMinutes })}
+        </span>
+      </button>
+    );
+  }
+
+  return lines.map((line) => (
+    <LineDeparturesRow key={line.next.tripId} line={line} onSelect={() => onSelectStop(stop.id)} />
+  ));
 }

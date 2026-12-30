@@ -12,15 +12,25 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { MODE_OUTLINE, resolveColor } from '../../utils/routeStyle';
 
 const LINE_WEIGHT = 5;
-const OUTLINE_WEIGHT = LINE_WEIGHT + 4;
+/** The way of the vehicle being followed. */
+const TRACKED_LINE_WEIGHT = 8;
+const OUTLINE_EXTRA = 4;
 
 interface RouteLineProps {
   /** A `var(--mode-…)` reference. */
   color: string;
   positions: LatLngExpression[];
+  /** Draw it thicker: the tracked vehicle runs along it. */
+  tracked?: boolean;
 }
 
-export const RouteLine = memo(function RouteLine({ color, positions }: RouteLineProps) {
+export const RouteLine = memo(function RouteLine({
+  color,
+  positions,
+  tracked = false,
+}: RouteLineProps) {
+  const weight = tracked ? TRACKED_LINE_WEIGHT : LINE_WEIGHT;
+
   // The map draws lines on canvas, where the colours have to be looked up again
   // for each theme.
   useSettingsStore((s) => s.theme);
@@ -30,13 +40,17 @@ export const RouteLine = memo(function RouteLine({ color, positions }: RouteLine
     <>
       <Polyline
         interactive={false}
-        pathOptions={{ color: resolveColor(MODE_OUTLINE), opacity: 1, weight: OUTLINE_WEIGHT }}
+        pathOptions={{
+          color: resolveColor(MODE_OUTLINE),
+          opacity: 1,
+          weight: weight + OUTLINE_EXTRA,
+        }}
         positions={positions}
         smoothFactor={0}
       />
       <Polyline
         interactive={false}
-        pathOptions={{ color: resolveColor(color), opacity: 1, weight: LINE_WEIGHT }}
+        pathOptions={{ color: resolveColor(color), opacity: 1, weight }}
         positions={positions}
         smoothFactor={0}
       />

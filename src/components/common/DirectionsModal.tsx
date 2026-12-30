@@ -1,4 +1,4 @@
-import { ArrowUpDown, MapPin, Search, Star, X } from 'lucide-react';
+import { ArrowUpDown, MapPin, Star, X } from 'lucide-react';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -8,6 +8,7 @@ import type { JourneyStopFilter } from './search/DirectionsContent';
 
 import { useDirectionsModal } from '../../hooks/useDirectionsModal';
 import { DirectionsContent } from './search/DirectionsContent';
+import { SearchField } from './search/SearchField';
 import { StopDropdown } from './search/StopDropdown';
 
 interface DirectionsModalProps {
@@ -34,7 +35,6 @@ interface DirectionsModalProps {
 export const DirectionsModal = memo(function DirectionsModal(props: DirectionsModalProps) {
   const { t } = useTranslation();
   const {
-    dirActiveField,
     dirFromStop,
     dirLoading,
     dirResultLabel,
@@ -82,7 +82,8 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
           <div className="flex items-center gap-2 mb-3">
             <h2 className="text-lg font-bold flex-1">{t('search.planJourney')}</h2>
             <button
-              className="btn btn-ghost btn-circle btn-sm min-h-[44px] min-w-[44px]"
+              aria-label={t('common.close')}
+              className="btn btn-ghost btn-circle btn-sm -mr-2 min-h-[44px] min-w-[44px]"
               onClick={props.onClose}
               type="button"
             >
@@ -90,120 +91,71 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
             </button>
           </div>
 
-          {/* From field */}
-          <div>
-            <p className="text-xs text-base-content/50 mb-1 px-1">{t('search.dirFromLabel')}</p>
-            <div className="relative">
+          <div className="flex items-center gap-1">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
               {dirFromStop ? (
-                <button
-                  className="input input-bordered w-full min-h-[44px] flex items-center gap-2 px-3 pr-10 text-sm text-left hover:bg-base-200 transition-colors"
-                  onClick={() => {
+                <PickedStop
+                  label={t('search.dirFromLabel')}
+                  onClear={() => {
                     setDirFromStop(null);
                     setDirActiveField('from');
                     setTimeout(() => fromInputRef.current?.focus(), 50);
                   }}
-                  type="button"
-                >
-                  <MapPin className="w-4 h-4 text-primary/70 shrink-0" />
-                  <span className="flex-1 truncate">{dirFromStop.name}</span>
-                  <X className="w-4 h-4 text-base-content/40 shrink-0" />
-                </button>
+                  stop={dirFromStop}
+                />
               ) : (
-                <>
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-base-content/50" />
-                  <input
-                    className={`input input-bordered w-full pl-10 pr-10 min-h-[44px] text-base transition-shadow ${dirActiveField === 'from' ? 'ring-2 ring-primary/40' : ''}`}
-                    onBlur={() => setTimeout(() => setFromFocused(false), 150)}
-                    onChange={(e) => {
-                      setFromQuery(e.target.value);
-                      setDirActiveField('from');
-                    }}
-                    onFocus={() => {
-                      setDirActiveField('from');
-                      setFromFocused(true);
-                    }}
-                    placeholder={t('search.placeholder.fromWhere')}
-                    ref={fromInputRef}
-                    type="text"
-                    value={fromQuery}
-                  />
-                  {fromQuery && (
-                    <button
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content/80"
-                      onClick={() => setFromQuery('')}
-                      type="button"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </>
+                <SearchField
+                  inputRef={fromInputRef}
+                  onBlur={() => setTimeout(() => setFromFocused(false), 150)}
+                  onChange={(value) => {
+                    setFromQuery(value);
+                    setDirActiveField('from');
+                  }}
+                  onFocus={() => {
+                    setDirActiveField('from');
+                    setFromFocused(true);
+                  }}
+                  placeholder={t('search.placeholder.fromWhere')}
+                  value={fromQuery}
+                />
               )}
-            </div>
-          </div>
-
-          {/* Swap button */}
-          <div className="flex justify-center my-1">
-            <button
-              aria-label={t('search.swapStopsAria')}
-              className="btn btn-ghost btn-xs btn-circle"
-              disabled={!dirFromStop && !dirToStop}
-              onClick={handleDirSwap}
-              type="button"
-            >
-              <ArrowUpDown className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* To field */}
-          <div>
-            <p className="text-xs text-base-content/50 mb-1 px-1">{t('search.dirToLabel')}</p>
-            <div className="relative">
               {dirToStop ? (
-                <button
-                  className="input input-bordered w-full min-h-[44px] flex items-center gap-2 px-3 pr-10 text-sm text-left hover:bg-base-200 transition-colors"
-                  onClick={() => {
+                <PickedStop
+                  label={t('search.dirToLabel')}
+                  onClear={() => {
                     setDirToStop(null);
                     setDirToQuery('');
                     setDirActiveField('to');
                     setTimeout(() => toInputRef.current?.focus(), 50);
                   }}
-                  type="button"
-                >
-                  <MapPin className="w-4 h-4 text-primary/70 shrink-0" />
-                  <span className="flex-1 truncate">{dirToStop.name}</span>
-                  <X className="w-4 h-4 text-base-content/40 shrink-0" />
-                </button>
+                  stop={dirToStop}
+                />
               ) : (
-                <>
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-base-content/50" />
-                  <input
-                    className={`input input-bordered w-full pl-10 pr-10 min-h-[44px] text-base transition-shadow ${dirActiveField === 'to' ? 'ring-2 ring-primary/40' : ''}`}
-                    onBlur={() => setTimeout(() => setToFocused(false), 150)}
-                    onChange={(e) => {
-                      setDirToQuery(e.target.value);
-                      setDirActiveField('to');
-                    }}
-                    onFocus={() => {
-                      setDirActiveField('to');
-                      setToFocused(true);
-                    }}
-                    placeholder={t('search.placeholder.toWhere')}
-                    ref={toInputRef}
-                    type="text"
-                    value={dirToQuery}
-                  />
-                  {dirToQuery && (
-                    <button
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content/80"
-                      onClick={() => setDirToQuery('')}
-                      type="button"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </>
+                <SearchField
+                  inputRef={toInputRef}
+                  onBlur={() => setTimeout(() => setToFocused(false), 150)}
+                  onChange={(value) => {
+                    setDirToQuery(value);
+                    setDirActiveField('to');
+                  }}
+                  onFocus={() => {
+                    setDirActiveField('to');
+                    setToFocused(true);
+                  }}
+                  placeholder={t('search.placeholder.toWhere')}
+                  value={dirToQuery}
+                />
               )}
             </div>
+            <button
+              aria-label={t('search.swapStopsAria')}
+              className="btn btn-ghost btn-circle -mr-2 h-11 w-11 shrink-0"
+              disabled={!dirFromStop && !dirToStop}
+              onClick={handleDirSwap}
+              type="button"
+            >
+              <ArrowUpDown aria-hidden className="h-5 w-5" />
+            </button>
           </div>
 
           {/* Favourite stops quick-select */}
@@ -264,3 +216,23 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
     </div>
   );
 });
+
+/** A chosen stop, in the shape of the field it came from; a tap goes back to typing. */
+function PickedStop({ label, onClear, stop }: { label: string; onClear: () => void; stop: Stop }) {
+  return (
+    <button
+      className="flex h-12 w-full items-center rounded-full border border-transparent bg-base-200 pl-4 pr-0.5 text-left transition-colors hover:bg-base-300 active:bg-base-300"
+      onClick={onClear}
+      type="button"
+    >
+      <MapPin aria-hidden className="h-5 w-5 shrink-0" />
+      <span className="flex min-w-0 flex-1 flex-col px-3">
+        <span className="text-[11px] leading-tight text-base-content/60">{label}</span>
+        <span className="truncate text-sm font-semibold leading-tight">{stop.name}</span>
+      </span>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center text-base-content/60">
+        <X aria-hidden className="h-4 w-4" />
+      </span>
+    </button>
+  );
+}

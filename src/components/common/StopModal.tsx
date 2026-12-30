@@ -7,10 +7,12 @@ import { ArrowRight, Clock, Navigation2, Star, X } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { BajsStation } from '../../hooks/useNextbikeData';
 import type { Route, Stop } from '../../utils/gtfs';
 import type { ParsedServiceAlert } from '../../utils/realtime';
 
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
+import { useBikesNearStop } from '../../hooks/useBikeStations';
 import { useCurrentTime } from '../../hooks/useCurrentTime';
 import { useSiblingPlatformRoutes } from '../../hooks/useSiblingPlatformRoutes';
 import { useStopDepartures } from '../../hooks/useStopDepartures';
@@ -21,6 +23,7 @@ import { bearingToCompassKey, minutesToTime } from '../../utils/gtfs';
 import { compassLabelForBearing } from '../../utils/localizedCompass';
 import { isNightRoute } from '../../utils/nightLines';
 import { MARK_AMBER, routeBadgeColor } from '../../utils/routeStyle';
+import { BikeOption } from './BikeOption';
 import { DepartureCard } from './DepartureCard';
 import { NightMoon } from './NightMoon';
 import { ServiceAlertBanner } from './ServiceAlertBanner';
@@ -34,6 +37,8 @@ interface StopModalProps {
    * journey. `onClearJourneyFilter` drops back to the full board for this stop.
    */
   journeyFilter?: null | { fromName: string; routeIds: string[]; toName: string };
+  /** Open one of the Bajs stations offered at the bottom. */
+  onBikeStationSelect?: (station: BajsStation) => void;
   onClearJourneyFilter?: () => void;
   onClose: () => void;
   onRouteClick: (
@@ -54,6 +59,7 @@ interface StopModalProps {
 export const StopModal = memo(function StopModal({
   isOpen,
   journeyFilter,
+  onBikeStationSelect,
   onClearJourneyFilter,
   onClose,
   onRouteClick,
@@ -65,6 +71,7 @@ export const StopModal = memo(function StopModal({
 }: StopModalProps) {
   const { t } = useTranslation();
   const { dataDir, hasRealtime, timetableLookaheadMinutes } = useGTFSMode();
+  const bikes = useBikesNearStop(stop, 2, isOpen);
   const currentTime = useCurrentTime();
   const { dismissedGpsTip, favouriteStopIds, setDismissedGpsTip, toggleFavouriteStop } =
     useSettingsStore();
@@ -475,6 +482,15 @@ export const StopModal = memo(function StopModal({
             </div>
           )}
         </div>
+
+        {/* Bajs stays in sight however far down the departures are scrolled */}
+        {bikes.length > 0 && onBikeStationSelect && (
+          <div className="shrink-0 border-t border-base-300 px-4 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+            {bikes.map((near) => (
+              <BikeOption bikes={near} key={near.station.uid} onSelect={onBikeStationSelect} wide />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

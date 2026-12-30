@@ -9,17 +9,21 @@ import { useTranslation } from 'react-i18next';
 
 import type { Favourites } from '../../utils/favourites';
 import type { Route, Stop } from '../../utils/gtfs';
+import type { BikePlace } from '../../utils/nearbyBikes';
 
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
+import { useBikeStations } from '../../hooks/useBikeStations';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { trackEvent } from '../../utils/analytics';
 import { MARK_AMBER } from '../../utils/routeStyle';
+import { BikeStationRow } from './BikeStationRow';
 import { RouteList } from './search/RouteList';
 import { TerminalStopRow } from './search/TerminalStopRow';
 
 interface FavouritesModalProps {
   favourites: Favourites;
   onClose: () => void;
+  onSelectBikeStation: (place: BikePlace) => void;
   onSelectRoute: (routeId: string, routeType: number) => void;
   onSelectStop: (stopId: string) => void;
   routesById: Map<string, Route>;
@@ -32,6 +36,7 @@ const HEADING_CLASS =
 export function FavouritesModal({
   favourites,
   onClose,
+  onSelectBikeStation,
   onSelectRoute,
   onSelectStop,
   routesById,
@@ -44,7 +49,7 @@ export function FavouritesModal({
   const toggleFavouriteStop = useSettingsStore((s) => s.toggleFavouriteStop);
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const { count, routes, stops } = favourites;
+  const { bikes, count, routes, stops } = favourites;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -143,6 +148,19 @@ export function FavouritesModal({
             </section>
           )}
 
+          {bikes.length > 0 && (
+            <section>
+              <h3 className={HEADING_CLASS}>{t('favouritesModal.bikes')}</h3>
+              <FavouriteBikes
+                onSelect={(place) => {
+                  onClose();
+                  onSelectBikeStation(place);
+                }}
+                places={bikes}
+              />
+            </section>
+          )}
+
           {routes.length > 0 && (
             <section>
               <h3 className={HEADING_CLASS}>{t('favouritesModal.lines')}</h3>
@@ -160,6 +178,29 @@ export function FavouritesModal({
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Listed from what was saved, so they are there before (or without) the live numbers. */
+function FavouriteBikes({
+  onSelect,
+  places,
+}: {
+  onSelect: (place: BikePlace) => void;
+  places: BikePlace[];
+}) {
+  const { stations } = useBikeStations(true);
+  return (
+    <div className="divide-y divide-base-300">
+      {places.map((place) => (
+        <BikeStationRow
+          bikes={stations.find((s) => s.uid === place.uid)?.bikes_available_to_rent}
+          key={place.uid}
+          onSelect={onSelect}
+          place={place}
+        />
+      ))}
     </div>
   );
 }

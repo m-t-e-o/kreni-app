@@ -26,7 +26,9 @@ export function StopDropdown({ hasMore, inputRef, isOpen, onSelect, stops }: Sto
       setDropdownRect(null);
       return;
     }
-    const rect = inputRef.current.getBoundingClientRect();
+    // As wide as the whole field, not only the text in it.
+    const field = inputRef.current.closest('label') ?? inputRef.current;
+    const rect = field.getBoundingClientRect();
     setDropdownRect({ left: rect.left, top: rect.bottom + 4, width: rect.width });
   }, [isOpen, stops, inputRef]);
 

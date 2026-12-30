@@ -26,15 +26,15 @@ Tram, bus, train and night colours are CSS variables in `src/index.css`, one set
 | `--mode-outline` | Outline of solid marks, core of hollow ones        | `#ffffff` | `#14181d` |
 | `--mark-amber`   | Alerts and favourites only                         | `#f59e0b` | `#f59e0b` |
 
-Every mode colour holds at least 4.5:1 against its ink. Against the basemap, measure what is on screen, with real CARTO tiles: the dark tiles are brightened in CSS, so their files are darker than the map. On the light map every mode colour holds 3:1 on streets, buildings, parks and water. On the dark map they do too, except on main roads (`#606880` on screen), where only night does; there the outline holds 3:1 instead (3.2:1 against the road, 8:1 or more against the colour). So on the map every mark and line needs its outline. When changing a colour, check these, and check that tram and bus stay apart for red-green colour blindness.
+Every mode colour holds at least 4.5:1 against its ink. Against the basemap, measure what is on screen, with real CARTO tiles: the dark tiles are dimmed and greyed in CSS (`.readable-dark-basemap`), so their files differ from the map. On the light map every mode colour holds 3:1 on streets, buildings, parks and water. On the dark map tram and bus hold 7:1 even on main roads (`#222327` on screen), the lightest thing there. Marks and lines still need their outline, to stay apart from each other. When changing a colour, check these, and check that tram and bus stay apart for red-green colour blindness.
 
-**Solid is one vehicle, hollow is a stop or a group.** A vehicle is a filled disc or pin with its line number. A stop is a ring in the mode colour; a terminus adds a centre dot; a cluster is a ring around its count. The selected stop is the exception: filled, with a hollow centre and no number.
+**Solid is one vehicle, hollow is a stop or a group.** A vehicle is a filled disc or pin with its line number. A stop is a ring in the mode colour; a terminus adds a centre dot; a cluster is a ring around its count. Zoomed out (14 and below) a vehicle is a smaller plain disc, with its number only at zoom 14 and no direction or moon. The selected stop is the exception: filled, with a hollow centre and no number. A Bajs station is neither: a neutral rounded tag in the panel colour with a bike on it (`.bike-mark`), so colour on the map still means transit; faded and crossed out when it has no bikes.
 
 **Outlines.** Every mark on the map has one crisp outline in `--mode-outline`, entirely outside its shape: 2px around solid marks (`SOLID_MARK_OUTLINE`) and clusters, just under 2px around stops. The tracked vehicle has a second ring in its own colour, outlined too. Stop rings are 2.5px, cluster rings 3px. Markers have no `filter`, shadow or transparency: a few hundred of them can move every frame.
 
 **Night lines always carry the moon** as well as the night colour: `NightMoon` in badges, `MOON_PATH` in marker icons.
 
-**Route lines** are 5px on a 9px outline, both opaque. The light on the route ahead uses `--mode-outline`, so it is white on the light theme's deep lines and dark on the dark theme's pale ones; the `--ahead-*` variables on `.route-ahead` tune it.
+**Route lines** are 5px on a 9px outline, both opaque; the way of the tracked vehicle is 8px on 12px, and only the stops of its own trip are shown. The light on the route ahead uses `--mode-outline`, so it is white on the light theme's deep lines and dark on the dark theme's pale ones; the `--ahead-*` variables on `.route-ahead` tune it.
 
 ## Internationalization — i18next / react-i18next
 

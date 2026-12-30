@@ -166,7 +166,6 @@ export function useDirectionsModal({
   };
 
   return {
-    dirActiveField,
     dirFromStop,
     dirLoading,
     dirResultLabel,
