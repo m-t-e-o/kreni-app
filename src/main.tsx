@@ -36,6 +36,7 @@ retireOldCaches();
 // Native splash is held open (launchAutoHide: false) until the app shell is on
 // screen, then dismissed here to avoid a white flash. No-op on web/PWA.
 if (isNative()) {
+  document.getElementById('text-pages')?.remove();
   void SplashScreen.hide();
 }
 

@@ -133,6 +133,16 @@
   </head>
 
   <body>
+    <!-- The way from the home page to the pages made of text: for search engines, screen readers and
+         the keyboard, which shows it. Outside the app's root, because a first visit renders only the
+         welcome screen. The Android app has no such pages and removes it (main.tsx). -->
+    <p
+      class="fixed left-2 top-2 z-[9999] flex max-w-[calc(100%-1rem)] gap-4 rounded-lg bg-base-100 p-3 text-base-content underline not-focus-within:sr-only"
+      id="text-pages"
+    >
+      <a href="/stanice">Tramvajske stanice: polasci i vozni red</a>
+      <a href="/linije">Tramvajske linije: trase i vozni red</a>
+    </p>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
