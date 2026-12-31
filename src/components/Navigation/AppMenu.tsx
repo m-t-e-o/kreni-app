@@ -29,7 +29,7 @@ export function AppMenu() {
   useDismiss(isOpen, close);
 
   const handleShare = () => {
-    trackEvent('share_opened', { source: 'menu' });
+    trackEvent('share_opened', { placement: 'menu' });
     void shareCurrentView(t('app.title'), t('menu.shareText')).then((result) => {
       // The clipboard fallback (desktop web) shows nothing by itself.
       if (result === 'copied') {
@@ -71,7 +71,7 @@ export function AppMenu() {
         >
           <ListRow icon={Settings2} label={t('menu.settings')} onClick={close} to="/settings" />
           <ListRow icon={Contrast} label={t('settings.theme')}>
-            <ThemePicker source="menu" />
+            <ThemePicker placement="menu" />
           </ListRow>
           <ListRow icon={Share} label={t('menu.share')} onClick={handleShare} />
           <ListRow
@@ -87,7 +87,7 @@ export function AppMenu() {
             icon={MessageSquare}
             label={t('menu.feedback')}
             onClick={() => {
-              trackEvent('feedback_opened', { source: 'menu' });
+              trackEvent('feedback_opened', { placement: 'menu' });
               // The form leads back to the map as it is now.
               startTransition(() => navigate('/feedback', { state: { from: pathname + search } }));
               close();
@@ -98,7 +98,7 @@ export function AppMenu() {
               href={PLAY_STORE_URL}
               icon={<GooglePlayIcon />}
               label={t('menu.android')}
-              onClick={() => trackEvent('play_store_clicked', { source: 'menu' })}
+              onClick={() => trackEvent('play_store_clicked', { placement: 'menu' })}
             />
           )}
         </nav>

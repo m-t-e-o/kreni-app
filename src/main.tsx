@@ -7,6 +7,7 @@ import { registerSW } from 'virtual:pwa-register';
 
 import './index.css';
 import './i18n';
+import { PageTracking } from './components/PageTracking.tsx';
 import { AdvancedPage } from './components/Settings/AdvancedPage.tsx';
 import { RemindersPage } from './components/Settings/RemindersPage.tsx';
 import { SettingsPage } from './components/Settings/SettingsPage.tsx';
@@ -18,11 +19,14 @@ import { PrivacyPage } from './pages/PrivacyPage.tsx';
 import { LinePageRedirect, StationPageRedirect } from './pages/PublicPageRedirect.tsx';
 import { PublicTransportMode } from './pages/PublicTransportMode.tsx';
 import { TallyFeedbackPage } from './pages/TallyFeedbackPage.tsx';
+import { startAnalytics } from './utils/analytics.ts';
 import { isNative } from './utils/platform.ts';
 import { retireOldCaches } from './utils/retireCaches.ts';
 import { startSwUpdateChecks } from './utils/swUpdate.ts';
 
 const queryClient = new QueryClient();
+
+startAnalytics();
 
 // Reclaims the pre-CORS tile caches, whose opaque entries are padded to several
 // megabytes each in quota accounting. Runs before render because it is a couple
@@ -59,6 +63,7 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <DebugProvider>
         <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <PageTracking />
           <Routes>
             <Route element={<TallyFeedbackPage />} path="/feedback" />
             <Route element={<PrivacyPage />} path="/privacy" />
