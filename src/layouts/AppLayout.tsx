@@ -9,14 +9,12 @@ import { AppMenu } from '../components/Navigation/AppMenu';
 import { useAndroidBackButton } from '../hooks/useAndroidBackButton';
 import { useEscapeToDismiss } from '../hooks/useDismiss';
 import { useNativeStatusBar } from '../hooks/useNativeStatusBar';
-import { usePageTracking } from '../hooks/usePageTracking';
 import { useReminderSync } from '../hooks/useReminderSync';
 import { useServiceAlertPushSync } from '../hooks/useServiceAlertPushSync';
 import { useUrlQueryParams } from '../hooks/useUrlQueryParams';
 import { useSettingsStore } from '../stores/settingsStore';
 
 export function AppLayout() {
-  usePageTracking();
   useUrlQueryParams();
   useAndroidBackButton();
   useEscapeToDismiss();

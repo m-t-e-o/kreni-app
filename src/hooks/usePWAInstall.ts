@@ -20,7 +20,11 @@ function setOffer(next: BeforeInstallPromptEvent | null) {
 }
 
 window.addEventListener('beforeinstallprompt', (e) => setOffer(e as BeforeInstallPromptEvent));
-window.addEventListener('appinstalled', () => setOffer(null));
+window.addEventListener('appinstalled', () => {
+  setOffer(null);
+  // Also comes from the browser's own install button, and never for a refusal.
+  trackEvent('pwa_installed');
+});
 
 /** Lets settings offer the browser's own "install this app" dialog. */
 export function usePWAInstall() {

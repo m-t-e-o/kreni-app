@@ -242,7 +242,7 @@ function PlayStoreLink() {
     <a
       className="inline-flex h-12 items-center gap-2.5 text-[0.95rem] font-semibold text-white underline-offset-4 hover:underline"
       href="https://play.google.com/store/apps/details?id=app.kreni"
-      onClick={() => trackEvent('play_store_clicked', { source: 'welcome_wizard' })}
+      onClick={() => trackEvent('play_store_clicked', { placement: 'welcome_wizard' })}
       rel="noopener noreferrer"
       target="_blank"
     >

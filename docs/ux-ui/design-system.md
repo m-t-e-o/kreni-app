@@ -64,7 +64,12 @@ Croatian is the natural default given the domain (ZET, HŽPP, Zagreb city servic
 
 ## Analytics
 
-Google Analytics (`gtag.js`) is the only client-side analytics: `src/utils/analytics.ts` defines `GA_MEASUREMENT_ID` and exposes `trackEvent`/`trackPageView` helpers (no-op if `window.gtag` is absent — safe in dev and in the Capacitor WebView without extra config). Used across page-view tracking, PWA install prompts, directions/search modal opens, and onboarding.
+Google Analytics (`gtag.js`) is the only client-side analytics: `src/utils/analytics.ts` exposes `startAnalytics`, `trackEvent` and `trackPageView` (no-op if `window.gtag` is absent).
+
+- `startAnalytics` runs once in `main.tsx`. It sends the first page view with two user properties: `app_platform` (`android`, `pwa` or `web`) and `app_version`.
+- `components/PageTracking.tsx` counts every later screen once. GA's own "page changes based on browser history events" must stay off: the map keeps the open stop and line in the address, so GA would count each tap as a page view.
+- Where something was tapped goes in `placement`. GA4 reads `source`, `medium`, `campaign`, `term` and `content` as the origin of the visit, so `trackEvent` does not accept them.
+- `pwa_installed` is an install. `pwa_install_outcome` is the answer to our own prompt, refusals included.
 
 ## Offline & PWA shell
 

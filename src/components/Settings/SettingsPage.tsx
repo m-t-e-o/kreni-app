@@ -43,7 +43,7 @@ export function SettingsPage() {
           />
         </ListRow>
         <ListRow label={t('settings.theme')}>
-          <ThemePicker source="settings" />
+          <ThemePicker placement="settings" />
         </ListRow>
         <SwitchRow checked={showBikes} label={t('settings.bikesOnMap')} onChange={setShowBikes} />
       </ListGroup>
@@ -66,7 +66,7 @@ export function SettingsPage() {
           <ListRow
             href={PLAY_STORE_URL}
             label={t('menu.android')}
-            onClick={() => trackEvent('play_store_clicked', { source: 'settings' })}
+            onClick={() => trackEvent('play_store_clicked', { placement: 'settings' })}
             sub={t('settings.androidHint')}
             trailing={<GooglePlayIcon className="h-6 w-6" />}
           />
@@ -74,7 +74,7 @@ export function SettingsPage() {
             <ListRow
               label={t('settings.install')}
               onClick={() => {
-                trackEvent('pwa_install_prompted', { source: 'settings' });
+                trackEvent('pwa_install_prompted', { placement: 'settings' });
                 void install();
               }}
             />
