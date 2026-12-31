@@ -25,7 +25,7 @@ updated: 2026-07-04
 - [[stop-departures]] — the unified departure board (timetable + GPS fusion)
 - [[gps-realtime-trust-model]] — what the GTFS-RT feed can and can't be trusted for
 - [[service-alerts]] — "prometne obavijesti" (traffic notices), both the live and the AI-parsed paths
-- [[map-and-navigation]] — map layers, spider menu
+- [[map-and-navigation]] — map layers, menu, settings
 
 ### Local development
 
@@ -36,7 +36,7 @@ updated: 2026-07-04
 ### UX / UI
 
 - [[design-system]] — Tailwind v4 + DaisyUI 5, i18n
-- [[navigation-and-modes]] — the map page, its config, spider menu
+- [[navigation-and-modes]] — the map page, its config
 - [[components-reference]] — key component map + Storybook
 
 ## Open items across the vault

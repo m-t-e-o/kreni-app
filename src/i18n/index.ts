@@ -5,7 +5,7 @@ import de from './locales/de';
 import en from './locales/en';
 import hr from './locales/hr';
 
-export type SupportedLanguage = 'de' | 'en' | 'hr';
+type SupportedLanguage = 'de' | 'en' | 'hr';
 
 const STORAGE_KEY = 'language';
 const FALLBACK: SupportedLanguage = 'hr';

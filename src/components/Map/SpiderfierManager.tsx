@@ -127,7 +127,7 @@ const SpiderNode = React.memo(function SpiderNode({
         pane="spiderBgPane"
         pathOptions={{
           className: 'spider-leg',
-          color: isDark ? '#9ca3af' : '#374151',
+          color: isDark ? '#a8a69f' : '#5f5e5a',
           dashArray: '3 5',
           opacity: 0.65,
           renderer: bgRenderer,
@@ -241,7 +241,7 @@ export const SpiderfierManager = React.memo(function SpiderfierManager() {
         pathOptions={{
           className: 'spider-bg-circle',
           color: 'transparent',
-          fillColor: isDark ? '#1f2937' : '#ffffff',
+          fillColor: isDark ? '#1b1b1a' : '#ffffff',
           fillOpacity: 0.93,
           renderer: bgRenderer,
           weight: 0,

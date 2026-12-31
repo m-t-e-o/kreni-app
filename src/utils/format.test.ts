@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 
 import { describe, expect, it } from 'vitest';
 
-import { formatDelay, formatDistance, formatMinutes } from './format';
+import { formatBytes, formatDelay, formatDistance, formatGtfsDate, formatMinutes } from './format';
 
 // Minimal i18n stub that echoes key + interpolated {{time}}.
 const t = ((key: string, opts?: { time?: string }) =>
@@ -46,5 +46,22 @@ describe('formatMinutes', () => {
   it('applies the delay (seconds) and wraps past midnight', () => {
     expect(formatMinutes(10 * 60, 120)).toBe('10:02');
     expect(formatMinutes(23 * 60 + 59, 120)).toBe('00:01');
+  });
+});
+
+describe('formatBytes', () => {
+  it('uses the largest fitting unit and the decimal mark of the language', () => {
+    expect(formatBytes(0, 'hr')).toBe('0 B');
+    expect(formatBytes(1023, 'hr')).toBe('1.023 B');
+    expect(formatBytes(1536, 'hr')).toBe('1,5 KB');
+    expect(formatBytes(1536, 'en')).toBe('1.5 KB');
+    expect(formatBytes(15 * 1024 ** 2, 'de')).toBe('15 MB');
+  });
+});
+
+describe('formatGtfsDate', () => {
+  it('writes the date out and leaves anything else alone', () => {
+    expect(formatGtfsDate('20261221')).toBe('21.12.2026.');
+    expect(formatGtfsDate('000400')).toBe('000400');
   });
 });

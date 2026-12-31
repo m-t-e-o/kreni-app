@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 
 import { AppUpdatedToast } from '../components/common/AppUpdatedToast';
 import { GlobalAnnouncement } from '../components/common/GlobalAnnouncement';
 import { GlobalWelcomeWizard } from '../components/common/GlobalWelcomeWizard';
 import { OfflineBanner } from '../components/common/OfflineBanner';
-import { SpiderMenu } from '../components/Navigation/SpiderMenu';
+import { AppMenu } from '../components/Navigation/AppMenu';
 import { useAndroidBackButton } from '../hooks/useAndroidBackButton';
+import { useEscapeToDismiss } from '../hooks/useDismiss';
 import { useNativeStatusBar } from '../hooks/useNativeStatusBar';
 import { usePageTracking } from '../hooks/usePageTracking';
 import { useReminderSync } from '../hooks/useReminderSync';
@@ -18,10 +19,12 @@ export function AppLayout() {
   usePageTracking();
   useUrlQueryParams();
   useAndroidBackButton();
+  useEscapeToDismiss();
   useNativeStatusBar();
   useReminderSync();
   useServiceAlertPushSync();
   const { t } = useTranslation();
+  const { pathname } = useLocation();
 
   const globalOnboardingCompleted = useSettingsStore((s) => s.globalOnboardingCompleted);
 
@@ -56,7 +59,7 @@ export function AppLayout() {
       <div className="flex-1 relative overflow-hidden">
         <Outlet />
       </div>
-      <SpiderMenu />
+      {pathname === '/' && <AppMenu />}
       <AppUpdatedToast />
       <OfflineBanner />
       <GlobalWelcomeWizard />

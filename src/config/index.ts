@@ -26,7 +26,10 @@ export const GTFS_DATA_ORIGIN: string = isNative()
 /** Optional API key for the proxy worker */
 export const GTFS_API_KEY: string | undefined = import.meta.env.VITE_GTFS_API_KEY;
 
-/** Tally form ID for the feedback popup (Publish → Share in Tally) */
+/** The Android app's listing. */
+export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=app.kreni';
+
+/** The feedback form's ID in Tally (Publish → Share) */
 export const TALLY_FEEDBACK_FORM_ID: string = import.meta.env.VITE_TALLY_FEEDBACK_FORM_ID || '';
 
 /**
@@ -37,10 +40,14 @@ export const TALLY_FEEDBACK_FORM_ID: string = import.meta.env.VITE_TALLY_FEEDBAC
 export const MOCK_SERVICE_ALERTS: boolean =
   import.meta.env.DEV && import.meta.env.VITE_MOCK_ALERTS === 'true';
 
-/** `data-tally-src` URL for the full-screen iframe embed (transparent background). */
+/** The form without its title, which the page's header has, on our own background. */
 export function getTallyFeedbackEmbedSrc(formId: string): string {
-  const params = new URLSearchParams();
-  return `https://tally.so/r/${encodeURIComponent(formId)}?${params}`;
+  const params = new URLSearchParams({
+    alignLeft: '1',
+    hideTitle: '1',
+    transparentBackground: '1',
+  });
+  return `https://tally.so/embed/${encodeURIComponent(formId)}?${params}`;
 }
 
 /**

@@ -129,7 +129,7 @@ test.describe('Map interactions', () => {
 
     await page.goto('/');
 
-    // The "Moja lokacija" button in SpiderMenu triggers navigator.geolocation.getCurrentPosition
+    // The "Moja lokacija" button (LocateButton) triggers navigator.geolocation.getCurrentPosition
     await page.getByTitle('Moja lokacija').click();
 
     await expect(page.locator('[data-testid="user-location-marker"]')).toBeVisible();

@@ -26,10 +26,9 @@ updated: 2026-07-04
 
 ## Navigation (`src/components/Navigation/`)
 
-The "spider" popup menu is the primary navigation surface, replacing the older map-tools FAB (removed in commit `05e79c8`, which also surfaced [[service-alerts]] directly):
+- `AppMenu.tsx` — the button in the map's top right corner and the card under it: settings, theme, share, how Kreni works, feedback and, on the web, the Android app. Shown on the map only.
+- `LocateButton.tsx` — "My location", beside the menu's button; green while it follows you.
 
-- `SpiderMenu.tsx` — the expandable radial/popup menu itself.
-- `SpiderActionRow.tsx` — help, share and settings.
-- `FlatLanguageFlags.tsx` — language switcher (hr/en/de, see [[design-system]]).
+Settings (`src/components/Settings/`) are one list at `/settings`, with pages under it: `/settings/advanced` (storage, diagnostics, refresh, delete all), `/settings/sources` and, on Android, `/settings/reminders`.
 
 See [[navigation-and-modes]] for the page itself and its config.

@@ -77,11 +77,7 @@ export function FavouritesModal({
 
   return (
     <div className="fixed inset-0 z-[3000] flex items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-        style={{ animation: 'backdrop-fade-in 0.15s ease-out' }}
-      />
+      <div className="scrim absolute inset-0" onClick={onClose} />
 
       <div
         aria-labelledby={titleId}

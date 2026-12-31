@@ -59,11 +59,11 @@ export function AppUpdatedToast() {
       role="status"
     >
       <div
-        className={`pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/20 bg-neutral/95 px-4 py-2.5 text-sm font-medium text-neutral-content shadow-2xl backdrop-blur-md transition-opacity duration-300 ${
+        className={`pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/20 bg-neutral/95 px-4 py-2.5 text-sm font-medium text-neutral-content shadow-2xl transition-opacity duration-300 ${
           leaving ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0 text-primary" />
+        <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0" />
         <span>{t('appUpdated.toast', { version: __APP_VERSION__ })}</span>
       </div>
     </div>

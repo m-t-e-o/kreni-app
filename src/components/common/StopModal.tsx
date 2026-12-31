@@ -223,11 +223,7 @@ export const StopModal = memo(function StopModal({
   return (
     <div className="fixed inset-0 z-[3000] flex items-start justify-center">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-        style={{ animation: 'backdrop-fade-in 0.15s ease-out' }}
-      />
+      <div className="scrim absolute inset-0" onClick={onClose} />
 
       {/* Modal - full screen on mobile, centered card on desktop */}
       <div

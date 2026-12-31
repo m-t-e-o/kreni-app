@@ -1,6 +1,8 @@
-import { ExternalLink, History, X } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { useDismiss } from '../../hooks/useDismiss';
 
 interface ChangelogModalProps {
   isOpen: boolean;
@@ -16,6 +18,8 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
   const { t } = useTranslation();
   const [changelog, setChangelog] = useState<Release[]>([]);
   const [loading, setLoading] = useState(true);
+
+  useDismiss(isOpen, onClose);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -37,42 +41,27 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
 
   return (
     <div className="fixed inset-0 z-[9000] flex items-center justify-center p-4">
+      <div className="scrim absolute inset-0" onClick={onClose} />
       <div
-        className="absolute inset-0 bg-base-300/60 backdrop-blur-3xl"
-        onClick={onClose}
-        style={{ animation: 'backdrop-fade-in 0.15s ease-out' }}
-      />
-      <div
-        className="relative w-full max-w-lg bg-base-100 rounded-[1rem] shadow-2xl overflow-hidden flex flex-col border border-base-200 h-[80vh] max-h-[40rem]"
+        className="map-card relative w-full max-w-lg overflow-hidden flex flex-col h-[80vh] max-h-[40rem]"
         style={{ animation: 'modal-fade-in 0.2s ease-out' }}
       >
-        <div className="p-6 pb-4 flex items-center justify-between border-b border-base-200 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <History className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold leading-tight">
-                {t('settings.changelogTitle', 'Changelog')}
-              </h2>
-              <p className="text-sm text-base-content/60">
-                {t('settings.appVersion')} {__APP_VERSION__}
-              </p>
-            </div>
-          </div>
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-base-300 pr-1 pl-4">
+          <h2 className="text-lg font-bold">{t('settings.changelog')}</h2>
           <button
-            className="btn btn-ghost btn-circle btn-sm"
+            aria-label={t('common.close')}
+            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-base-200"
             onClick={onClose}
-            title={t('common.close')}
+            type="button"
           >
-            <X className="w-5 h-5" />
+            <X aria-hidden className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-base-100/50">
           {loading ? (
             <div className="flex justify-center p-8">
-              <span className="loading loading-spinner text-primary" />
+              <span className="loading loading-spinner" />
             </div>
           ) : changelog.length === 0 ? (
             <p className="text-center text-sm opacity-50 p-8">{t('common.noData')}</p>
@@ -86,8 +75,8 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
                   <ul className="space-y-1.5 text-sm text-base-content/70 leading-relaxed pl-1">
                     {rel.changes.map((c, i) => (
                       <li className="flex gap-2" key={i}>
-                        <span className="shrink-0 text-primary font-bold leading-[1.35]">·</span>
-                        <span>{c}</span>
+                        <span className="shrink-0 text-quiet font-bold leading-[1.35]">·</span>
+                        <span>{c.replace(/^\*\*[^*]*\*\*\s*/, '')}</span>
                       </li>
                     ))}
                     {rel.changes.length === 0 && (
@@ -110,7 +99,7 @@ export function ChangelogModal({ isOpen, onClose }: ChangelogModalProps) {
             rel="noopener noreferrer"
             target="_blank"
           >
-            {t('settings.changelogGithub', 'View full changelog on GitHub')}
+            {t('settings.changelogGithub')}
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>

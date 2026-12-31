@@ -23,12 +23,9 @@ test.describe('mobile settings', () => {
 
   test('settings page shows all section headings', async ({ page }) => {
     await page.goto('/settings');
-    await expect(page.getByRole('heading', { level: 2, name: 'Izgled' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Karta' })).toBeVisible();
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Podaci i predmemorija' })
-    ).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'O aplikaciji' })).toBeVisible();
+    for (const section of ['Prikaz', 'Aplikacija', 'O aplikaciji']) {
+      await expect(page.getByRole('heading', { level: 2, name: section })).toBeVisible();
+    }
   });
 
   test('settings page has a back link to home', async ({ page }) => {
@@ -36,14 +33,13 @@ test.describe('mobile settings', () => {
     await expect(page.locator('a[href="/"]')).toBeVisible();
   });
 
-  test('settings: clear cache button is present', async ({ page }) => {
+  test('settings: deleting all data asks first', async ({ page }) => {
     await page.goto('/settings');
-    await expect(page.getByRole('button', { name: 'Obriši predmemoriju' })).toBeVisible();
-  });
-
-  test('settings: show intro button is present', async ({ page }) => {
-    await page.goto('/settings');
-    await expect(page.getByRole('button', { name: 'Prikaži uvod ponovno' })).toBeVisible();
+    await page.getByRole('link', { name: 'Napredno' }).click();
+    await page.getByRole('button', { name: 'Obriši sve podatke' }).click();
+    await expect(page.getByRole('dialog', { name: 'Obrisati sve podatke?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Odustani' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('settings: tapping the back link navigates to home', async ({ page }) => {

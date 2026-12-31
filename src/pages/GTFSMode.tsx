@@ -32,6 +32,7 @@ import { StopInfoBar } from '../components/common/StopInfoBar';
 import { StopModal } from '../components/common/StopModal';
 import { MapView } from '../components/Map/MapView';
 import { MAP_ZOOM_TRANSIT_STOPS_HINT_THRESHOLD } from '../components/Map/mapZoomConstants';
+import { LocateButton } from '../components/Navigation/LocateButton';
 import { GTFSModeProvider } from '../contexts/GTFSModeContext';
 import { useAlertIndexes } from '../hooks/useAlertIndexes';
 import { useAllVehiclePositions } from '../hooks/useAllVehiclePositions';
@@ -687,7 +688,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
           )}
 
         {/* Disruptions (service alerts + road closures) + realtime technical details (debug only); z above Leaflet bottom chrome */}
-        <div className="absolute bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] right-[max(1rem,env(safe-area-inset-right))] z-[1100] flex items-center justify-end gap-2">
+        <div className="absolute bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] right-[max(0.5rem,env(safe-area-inset-right))] z-[1100] flex items-center sm:right-[max(1rem,env(safe-area-inset-right))] justify-end gap-2">
           <DisruptionsPanel
             alerts={serviceAlerts}
             closures={roadClosures}
@@ -788,9 +789,9 @@ export function GTFSMode({ config }: GTFSModeProps) {
             Bottom-left: the disruptions chip and the map attribution own the right.
             On a phone the planner's button is below it. */}
         {(canRecentre || lostStop) && (
-          <div className="absolute bottom-[calc(max(1.5rem,env(safe-area-inset-bottom,0px)+1rem)+3.75rem)] left-[max(1rem,env(safe-area-inset-left))] z-[1100] sm:bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))]">
+          <div className="absolute bottom-[calc(max(1.5rem,env(safe-area-inset-bottom,0px)+1rem)+3.75rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-[1100] sm:left-[max(1rem,env(safe-area-inset-left))] sm:bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))]">
             <button
-              className="btn h-11 min-h-11 rounded-full border-base-300 bg-base-100 gap-1.5 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200"
+              className="btn h-11 min-h-11 rounded-full border-base-300 bg-base-100 gap-1.5 shadow-[var(--float-shadow)] animate-in fade-in slide-in-from-bottom-2 duration-200"
               onClick={
                 lostStop
                   ? () =>
@@ -843,8 +844,8 @@ export function GTFSMode({ config }: GTFSModeProps) {
           />
         )}
 
-        {/* Floating search: circular icon (same footprint as locate) until route is shown in-bar */}
-        <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-[max(0.5rem,env(safe-area-inset-left))] right-32 sm:left-[max(1rem,env(safe-area-inset-left))] sm:right-auto sm:top-[max(1rem,env(safe-area-inset-top))] z-[1000]">
+        {/* Floating search: a round button until route is shown in-bar */}
+        <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] left-[max(0.5rem,env(safe-area-inset-left))] right-[7.5rem] sm:left-[max(1rem,env(safe-area-inset-left))] sm:right-auto sm:top-[max(1rem,env(safe-area-inset-top))] z-[1000]">
           {selectedRoute && routeViewLargeOpen ? (
             <div className="w-full sm:w-80 flex items-center gap-2 bg-base-100 rounded-xl px-4 py-3 shadow-lg">
               <button
@@ -879,35 +880,35 @@ export function GTFSMode({ config }: GTFSModeProps) {
           ) : (
             <button
               aria-label={t('search.barPlaceholderLines')}
-              className="btn btn-circle btn-gps-inactive p-0 min-h-0 w-10 h-10 min-h-10 sm:w-14 sm:h-14 sm:min-h-14 shadow-2xl transition-all duration-300 ring-2 ring-white/5"
+              className="map-button"
               onClick={() => {
                 trackEvent('search_opened');
                 setSearchModalOpen(true);
               }}
               type="button"
             >
-              <Search className="w-5 h-5 sm:w-6 sm:h-6" />
+              <Search aria-hidden className="h-[22px] w-[22px]" strokeWidth={1.75} />
             </button>
           )}
         </div>
 
         {/* Favourites, once something is starred, and beside it on a wide screen the
             trip planner; on a phone the planner sits at the bottom, by the thumb. */}
-        <div className="absolute flex gap-2 top-[max(0.5rem,env(safe-area-inset-top))] left-[calc(3.5rem+env(safe-area-inset-left))] sm:top-[max(1rem,env(safe-area-inset-top))] sm:left-[calc(5rem+env(safe-area-inset-left))] z-[1000]">
+        <div className="absolute flex gap-2 top-[max(0.5rem,env(safe-area-inset-top))] left-[calc(4rem+env(safe-area-inset-left))] sm:top-[max(1rem,env(safe-area-inset-top))] sm:left-[calc(4.5rem+env(safe-area-inset-left))] z-[1000]">
           {favourites.count > 0 && (
             <button
               aria-label={t('favouritesModal.title')}
-              className="btn btn-circle btn-gps-inactive p-0 min-h-0 w-10 h-10 min-h-10 sm:w-14 sm:h-14 sm:min-h-14 shadow-2xl transition-all duration-300 ring-2 ring-white/5"
+              className="map-button"
               onClick={() => {
                 trackEvent('favourites_opened');
                 setFavouritesOpen(true);
               }}
               type="button"
             >
-              <Star className="w-5 h-5 sm:w-6 sm:h-6" />
+              <Star aria-hidden className="h-[22px] w-[22px]" strokeWidth={1.75} />
             </button>
           )}
-          <div className="fixed bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] left-[max(1rem,env(safe-area-inset-left))] sm:static">
+          <div className="fixed bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] left-[max(0.5rem,env(safe-area-inset-left))] sm:static">
             <PlanTripButton
               onClick={() => {
                 trackEvent('directions_opened');
@@ -915,6 +916,11 @@ export function GTFSMode({ config }: GTFSModeProps) {
               }}
             />
           </div>
+        </div>
+
+        {/* Beside the menu's button, which AppMenu keeps in the corner. */}
+        <div className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[calc(max(0.5rem,env(safe-area-inset-right))+3.5rem)] z-[1000] sm:top-[max(1rem,env(safe-area-inset-top))] sm:right-[calc(max(1rem,env(safe-area-inset-right))+3.5rem)]">
+          <LocateButton />
         </div>
 
         {/* Locate error toast */}
@@ -950,7 +956,6 @@ export function GTFSMode({ config }: GTFSModeProps) {
           stops={stops}
           stopsById={stopsById}
           userLocation={userLocation}
-          vehicles={allVehicles}
         />
 
         {/* Search Modal */}

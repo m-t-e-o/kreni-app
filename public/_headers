@@ -31,3 +31,6 @@
 # The settings screen is not a landing page; keep it out of search results.
 /settings
   X-Robots-Tag: noindex
+
+/settings/*
+  X-Robots-Tag: noindex

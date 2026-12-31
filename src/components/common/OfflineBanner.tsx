@@ -20,7 +20,7 @@ export function OfflineBanner() {
       role="status"
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5rem)' }}
     >
-      <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/20 bg-neutral/95 px-4 py-2.5 text-sm font-medium text-neutral-content shadow-2xl backdrop-blur-md">
+      <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-white/20 bg-neutral/95 px-4 py-2.5 text-sm font-medium text-neutral-content shadow-2xl">
         <WifiOff aria-hidden className="h-4 w-4 shrink-0" />
         <span>{t('offline.message')}</span>
       </div>

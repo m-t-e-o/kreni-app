@@ -109,13 +109,13 @@ export function NearbyStopsModal({
   return (
     <section
       aria-label={t('nearbyStops.title')}
-      className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-2 right-2 sm:top-[calc(5rem+env(safe-area-inset-top))] sm:left-4 sm:right-auto sm:w-96 z-[1050]"
+      className="fixed top-[calc(4rem+env(safe-area-inset-top))] left-2 right-2 sm:top-[calc(5rem+env(safe-area-inset-top))] sm:left-4 sm:right-auto sm:w-96 z-[1050]"
       data-testid="nearby-stops-panel"
       ref={cardRef}
     >
       {/* Compact card — top overlay on mobile, top-left card on desktop */}
       <div
-        className="relative w-full bg-base-100 rounded-xl shadow-2xl flex flex-col overflow-hidden max-h-[50svh] sm:max-h-[70svh]"
+        className="relative w-full map-card flex flex-col overflow-hidden max-h-[50svh] sm:max-h-[70svh]"
         style={{ animation: 'modal-fade-in 0.18s ease-out' }}
       >
         {/* Header */}

@@ -96,7 +96,7 @@ export function OnboardingWizard() {
   const currentStep = steps[step];
 
   return (
-    <div className="modal modal-open z-[9999] backdrop-blur-sm">
+    <div className="modal modal-open z-[9999]">
       <div className="modal-box max-w-md p-0 overflow-hidden relative">
         {/* Cover Media */}
         {currentStep.video ? (

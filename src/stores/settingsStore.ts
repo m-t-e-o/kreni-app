@@ -94,6 +94,19 @@ interface SettingsState {
   updateReminder: (id: string, patch: Partial<Omit<DepartureReminder, 'id' | 'slot'>>) => void;
 }
 
+/** The page's theme, its copy for the next start (index.html), and the browser's own bar. */
+function applyTheme(theme: Theme) {
+  try {
+    document.documentElement.setAttribute('data-theme', theme);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#1b1b1a' : '#ffffff');
+    localStorage.setItem('theme', theme);
+  } catch {
+    // No document or storage here.
+  }
+}
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => {
@@ -173,12 +186,7 @@ export const useSettingsStore = create<SettingsState>()(
         setMapTileProvider: (provider) => {
           const themeForProvider: Theme = provider === 'dark-matter' ? 'dark' : 'light';
           set({ mapTileProvider: provider, theme: themeForProvider });
-          try {
-            document.documentElement.setAttribute('data-theme', themeForProvider);
-          } catch (_e) {
-            void _e;
-          }
-          localStorage.setItem('theme', themeForProvider);
+          applyTheme(themeForProvider);
         },
         setMapViewport: (mapCenter, mapZoom) =>
           set((s) => {
@@ -207,12 +215,7 @@ export const useSettingsStore = create<SettingsState>()(
         setTheme: (theme) => {
           const providerForTheme: MapTileProvider = theme === 'dark' ? 'dark-matter' : 'positron';
           set({ mapTileProvider: providerForTheme, theme });
-          try {
-            document.documentElement.setAttribute('data-theme', theme);
-          } catch (_e) {
-            void _e;
-          }
-          localStorage.setItem('theme', theme);
+          applyTheme(theme);
         },
         showBikesOnTransitMap: true,
         showCongestionHeatmap: false,
@@ -342,13 +345,7 @@ export const useSettingsStore = create<SettingsState>()(
       // `theme` wouldn't reach the DOM on its own. Re-apply the rehydrated theme
       // here so migrations (and any drift) take visual effect.
       onRehydrateStorage: () => (state) => {
-        if (!state) return;
-        try {
-          document.documentElement.setAttribute('data-theme', state.theme);
-          localStorage.setItem('theme', state.theme);
-        } catch (_e) {
-          void _e; // no-op in environments without document/localStorage
-        }
+        if (state) applyTheme(state.theme);
       },
       // Bump version here whenever a default value changes and you want
       // existing users' stored value to be overridden with the new default.

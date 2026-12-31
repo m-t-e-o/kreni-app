@@ -1,4 +1,4 @@
-import { ArrowUpDown, MapPin, Star, X } from 'lucide-react';
+import { ArrowUpDown, MapPin, X } from 'lucide-react';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,12 +6,12 @@ import type { TripField } from '../../hooks/useDirectionsModal';
 import type { Route, Stop } from '../../utils/gtfs';
 import type { Position } from '../../utils/nearbyStops';
 import type { OpenTrip } from '../../utils/openTrip';
-import type { AllVehiclePosition } from '../../utils/vehicles';
 
 import { useDirectionsModal } from '../../hooks/useDirectionsModal';
 import { tripPointKey } from '../../utils/tripPlan';
 import { tripPointName } from '../../utils/tripPoints';
 import { SearchField } from './search/SearchField';
+import { TripPointChip } from './search/TripPointChip';
 import { TripPointDropdown } from './search/TripPointDropdown';
 import { TripResults } from './search/TripResults';
 import { TripStepView } from './search/TripStepView';
@@ -27,7 +27,6 @@ interface DirectionsModalProps {
   stops: Stop[];
   stopsById: Map<string, Stop>;
   userLocation: null | Position;
-  vehicles: AllVehiclePosition[];
 }
 
 export const DirectionsModal = memo(function DirectionsModal(props: DirectionsModalProps) {
@@ -35,6 +34,14 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
   const trip = useDirectionsModal(props);
   const { picked, queries, step } = trip;
   const [focused, setFocused] = useState<null | TripField>(null);
+
+  const recents = trip.recentPoints.filter((point) => point.kind !== 'location');
+  const shortcuts =
+    trip.favStops.length > 0
+      ? { points: trip.favStops, title: 'favouritesModal.title' }
+      : recents.length > 0
+        ? { points: recents.slice(0, 4), title: 'tripPoints.recent' }
+        : { points: trip.examples, title: 'tripPoints.examples' };
 
   if (!props.isOpen) return null;
 
@@ -54,12 +61,11 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
       <>
         <SearchField
           inputRef={inputRef}
+          label={t(which === 'from' ? 'search.dirFromLabel' : 'search.dirToLabel')}
           onBlur={() => setTimeout(() => setFocused((f) => (f === which ? null : f)), 150)}
           onChange={(value) => trip.setQuery(which, value)}
           onFocus={() => setFocused(which)}
-          placeholder={t(
-            which === 'from' ? 'search.placeholder.fromWhere' : 'search.placeholder.toWhere'
-          )}
+          placeholder={t('tripPoints.placeholder')}
           value={queries[which]}
         />
         <TripPointDropdown
@@ -85,15 +91,14 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
   return (
     <div className="fixed inset-0 z-[3000] flex items-start justify-center">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={props.onClose}
-        style={{ animation: 'backdrop-fade-in 0.15s ease-out' }}
-      />
+      <div className="scrim absolute inset-0" onClick={props.onClose} />
 
       {/* Modal */}
       <div
+        aria-label={t('search.planJourney')}
+        aria-modal="true"
         className="modal-card-safe relative w-full max-w-lg mx-2 bg-base-100 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        role="dialog"
         style={{ animation: 'modal-fade-in 0.2s ease-out' }}
       >
         {step ? (
@@ -137,36 +142,32 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
                 </button>
               </div>
 
-              {/* Favourite stops quick-select */}
-              {trip.favStops.length > 0 &&
-                !(picked.from && picked.to) &&
+              {!(picked.from && picked.to) &&
                 !queries.from &&
-                !queries.to && (
-                  <div className="mt-3">
-                    <div className="flex items-center gap-1 text-xs text-base-content/60 mb-1.5">
-                      <Star className="w-3 h-3 fill-current text-warning" />
-                      <span>{t('search.favourites')}</span>
-                    </div>
+                !queries.to &&
+                shortcuts.points.length > 0 && (
+                  <div className="mt-4">
+                    <h3 className="mb-2 text-[13px] font-semibold text-quiet">
+                      {t(shortcuts.title)}
+                    </h3>
                     <div className="flex flex-wrap gap-2">
-                      {trip.favStops.map((point) => (
-                        <button
-                          className="badge badge-outline badge-lg hover:badge-primary transition-colors cursor-pointer text-xs"
+                      {shortcuts.points.map((point) => (
+                        <TripPointChip
                           key={tripPointKey(point)}
-                          onClick={() => trip.pickPoint(picked.from ? 'to' : 'from', point)}
-                          type="button"
-                        >
-                          {point.kind !== 'location' && tripPointName(point)}
-                        </button>
+                          onSelect={() => trip.pickPoint(picked.to ? 'from' : 'to', point)}
+                          point={point}
+                        />
                       ))}
                     </div>
                   </div>
                 )}
             </div>
 
-            {trip.ends && (
+            {trip.ends && picked.from && picked.to && (
               <div className="flex-1 overflow-y-auto overscroll-contain">
                 <TripResults
                   ends={trip.ends}
+                  key={`${tripPointKey(picked.from)}>${tripPointKey(picked.to)}`}
                   loading={trip.loading}
                   onOpenTrip={(opened) => {
                     const { from, to } = picked;
@@ -174,7 +175,6 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
                   }}
                   stopsById={props.stopsById}
                   trips={trip.trips}
-                  vehicles={props.vehicles}
                 />
               </div>
             )}

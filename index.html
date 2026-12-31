@@ -56,7 +56,7 @@
     <meta name="twitter:image:alt" content="Kreni karta s prikazom tramvaja i autobusa u Zagrebu" />
 
     <!-- PWA -->
-    <meta name="theme-color" content="#1e3a5f" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="mobile-web-app-capable" content="yes" />
 
     <!-- Apple PWA -->
@@ -117,11 +117,12 @@
           return 'light';
         })();
         document.documentElement.setAttribute('data-theme', theme);
+        // The panel colours of src/index.css; settingsStore keeps this in step.
+        if (theme === 'dark') {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1b1b1a');
+        }
       })();
     </script>
-
-    <!-- Tally feedback popup (see https://tally.so) -->
-    <script async src="https://tally.so/widgets/embed.js"></script>
   </head>
 
   <body>

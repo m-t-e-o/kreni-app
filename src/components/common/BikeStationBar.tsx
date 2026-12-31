@@ -73,7 +73,7 @@ export function BikeStationBar({
 
   return (
     <div
-      className="fixed left-2 right-2 sm:left-4 sm:right-auto sm:w-96 z-[1150] bg-base-100 rounded-xl shadow-2xl flex flex-col overflow-hidden top-[calc(4rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] sm:max-h-[calc(100dvh-6rem-env(safe-area-inset-top))]"
+      className="fixed left-2 right-2 sm:left-4 sm:right-auto sm:w-96 z-[1150] map-card flex flex-col overflow-hidden top-[calc(4rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] sm:max-h-[calc(100dvh-6rem-env(safe-area-inset-top))]"
       data-testid="bike-station-panel"
       ref={barRef}
       style={{ animation: 'modal-fade-in 0.2s ease-out' }}
