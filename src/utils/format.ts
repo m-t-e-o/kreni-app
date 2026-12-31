@@ -7,6 +7,14 @@
 
 import type { TFunction } from 'i18next';
 
+/** Storage size, with the language's own decimal mark. */
+export function formatBytes(bytes: number, language: string): string {
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const i = bytes > 0 ? Math.min(Math.floor(Math.log2(bytes) / 10), units.length - 1) : 0;
+  const amount = (bytes / 1024 ** i).toLocaleString(language, { maximumFractionDigits: 1 });
+  return `${amount} ${units[i]}`;
+}
+
 /** Format a delay in seconds as a translated {positive, text} tuple for the delay pill. */
 export function formatDelay(seconds: number, t: TFunction): { positive: boolean; text: string } {
   const abs = Math.abs(seconds);
@@ -24,6 +32,12 @@ export function formatDelay(seconds: number, t: TFunction): { positive: boolean;
 export function formatDistance(meters: number): string {
   if (meters < 1000) return `${meters} m`;
   return `${(meters / 1000).toFixed(1)} km`;
+}
+
+/** A GTFS date, `20261221`, as `21.12.2026.` */
+export function formatGtfsDate(date: string): string {
+  if (date.length !== 8) return date;
+  return `${date.slice(6, 8)}.${date.slice(4, 6)}.${date.slice(0, 4)}.`;
 }
 
 /** Format minutes-from-midnight (with optional delay in seconds) as HH:MM. */

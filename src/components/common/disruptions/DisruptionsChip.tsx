@@ -29,7 +29,7 @@ export function DisruptionsChip({
   if (!showAlerts && !showClosures) return null;
 
   return (
-    <div className="badge gap-0 p-0 h-auto shadow overflow-hidden border-base-300/60">
+    <div className="map-card flex h-11 overflow-hidden !rounded-full text-sm font-medium">
       {showAlerts && (
         <button
           aria-label={
@@ -40,11 +40,14 @@ export function DisruptionsChip({
           // Fixed colour. This used to flip to text-error whenever the selected
           // route had an alert, so the same feed made the chip change colour as
           // you tapped around the map.
-          className="flex items-center gap-1.5 px-2.5 py-1 cursor-pointer transition-colors hover:bg-base-200 text-warning"
+          className="flex items-center gap-2 px-3 sm:px-3.5 cursor-pointer transition-colors hover:bg-base-200"
           onClick={() => onOpen('alerts')}
           type="button"
         >
-          <AlertTriangle className="w-3 h-3" />
+          <AlertTriangle
+            aria-hidden
+            className="h-[18px] w-[18px] shrink-0 text-[#92560a] dark:text-mark-amber"
+          />
           {alertsCount > 0
             ? t('serviceAlerts.count', { count: alertsCount })
             : t('disruptions.pastNotices')}
@@ -56,11 +59,11 @@ export function DisruptionsChip({
       {showClosures && (
         <button
           aria-label={t('disruptions.chipClosuresAria', { count: closuresCount })}
-          className="flex items-center gap-1.5 px-2.5 py-1 cursor-pointer transition-colors hover:bg-base-200 text-error"
+          className="flex items-center gap-2 px-3 sm:px-3.5 cursor-pointer transition-colors hover:bg-base-200"
           onClick={() => onOpen('closures')}
           type="button"
         >
-          <Construction className="w-3 h-3 shrink-0" />
+          <Construction aria-hidden className="h-[18px] w-[18px] shrink-0 text-error" />
           {/* Bare count: the closure list runs to dozens of entries and the
               spelled-out label ("27 zatvorenih cesta") dominated the chip. The
               icon carries the meaning; the aria-label keeps it for screen readers. */}

@@ -128,11 +128,7 @@ export const RouteViewLarge = memo(function RouteViewLarge({
   return (
     <>
       {/* Mobile-only backdrop */}
-      <div
-        className="fixed inset-0 z-[3000] bg-black/50 backdrop-blur-sm sm:hidden"
-        onClick={onClose}
-        style={{ animation: 'backdrop-fade-in 0.15s ease-out' }}
-      />
+      <div className="scrim fixed inset-0 z-[3000] sm:hidden" onClick={onClose} />
 
       {/* Panel */}
       <div

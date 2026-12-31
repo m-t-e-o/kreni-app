@@ -84,11 +84,7 @@ export function AnnouncementModal({ announcement, labelId, onDismiss }: Announce
 
   return (
     <div className="fixed inset-0 z-[9500] flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-base-300/60 backdrop-blur-3xl"
-        onClick={onDismiss}
-        style={{ animation: 'backdrop-fade-in 0.15s ease-out' }}
-      />
+      <div className="scrim absolute inset-0" onClick={onDismiss} />
 
       <div
         aria-labelledby={labelId}

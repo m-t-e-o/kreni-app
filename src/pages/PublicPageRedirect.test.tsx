@@ -102,6 +102,15 @@ describe('station and line addresses in the app', () => {
 });
 
 describe('finishing onboarding', () => {
+  it('leaves Escape alone once it is over', async () => {
+    useSettingsStore.setState({ globalOnboardingCompleted: true });
+    await open('/settings', <GlobalWelcomeWizard />);
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(address()).toBe('/settings');
+  });
+
   const finishFrom = async (path: string) => {
     useSettingsStore.setState({ globalOnboardingCompleted: false });
     await open(path, <GlobalWelcomeWizard />);

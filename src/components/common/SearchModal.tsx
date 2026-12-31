@@ -64,11 +64,7 @@ export const SearchModal = memo(function SearchModal(props: SearchModalProps) {
   return (
     <div className="fixed inset-0 z-[3000] flex items-start justify-center">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={props.onClose}
-        style={{ animation: 'backdrop-fade-in 0.15s ease-out' }}
-      />
+      <div className="scrim absolute inset-0" onClick={props.onClose} />
 
       {/* Modal */}
       <div

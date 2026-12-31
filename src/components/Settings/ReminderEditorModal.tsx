@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { DepartureReminder } from '../../types/reminder';
 
+import { useDismiss } from '../../hooks/useDismiss';
 import { useInitialData } from '../../hooks/useInitialData';
 import { useStopRoutes } from '../../hooks/useStopRoutes';
 import { useSettingsStore } from '../../stores/settingsStore';
@@ -13,6 +14,8 @@ interface Props {
   /** Existing reminder to edit, or null to create a new one. */
   editing: DepartureReminder | null;
   onClose: () => void;
+  /** Called with what was deleted, so that it can be brought back. */
+  onDeleted: (reminder: DepartureReminder) => void;
 }
 
 /** Weekdays in Mon-first display order, mapped to JS `Date.getDay()` numbers. */
@@ -28,12 +31,14 @@ const WEEKDAYS: { jsDay: number; key: string }[] = [
 
 const pad = (n: number) => n.toString().padStart(2, '0');
 
-export function ReminderEditorModal({ editing, onClose }: Props) {
+export function ReminderEditorModal({ editing, onClose, onDeleted }: Props) {
   const { t } = useTranslation();
   const { routesById, stopsById } = useInitialData();
   const favouriteStopIds = useSettingsStore((s) => s.favouriteStopIds);
   const addReminder = useSettingsStore((s) => s.addReminder);
   const updateReminder = useSettingsStore((s) => s.updateReminder);
+  const removeReminder = useSettingsStore((s) => s.removeReminder);
+  useDismiss(true, onClose);
 
   const [stopId, setStopId] = useState<string>(editing?.stopId ?? favouriteStopIds[0] ?? '');
   const [routeId, setRouteId] = useState<null | string>(editing?.routeId ?? null);
@@ -44,15 +49,16 @@ export function ReminderEditorModal({ editing, onClose }: Props) {
 
   const { routes } = useStopRoutes(stopId || null, routesById);
 
-  const favouriteStops = useMemo(
-    () =>
-      favouriteStopIds
-        .map((id) => stopsById.get(id))
-        .filter((s): s is NonNullable<typeof s> => !!s),
-    [favouriteStopIds, stopsById]
+  // A reminder outlives its stop's star, and must still open to be changed or deleted.
+  const stopIds = useMemo(
+    () => [...new Set(editing ? [...favouriteStopIds, editing.stopId] : favouriteStopIds)],
+    [editing, favouriteStopIds]
+  );
+  const stops = useMemo(
+    () => stopIds.map((id) => stopsById.get(id)).filter((s): s is NonNullable<typeof s> => !!s),
+    [stopIds, stopsById]
   );
 
-  const hasFavourites = favouriteStopIds.length > 0;
   const canSave = !!stopId && weekdays.length > 0;
 
   const toggleDay = (jsDay: number) =>
@@ -80,14 +86,14 @@ export function ReminderEditorModal({ editing, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-[3200] flex flex-col bg-base-100 pt-[env(safe-area-inset-top)]">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-base-300 px-4 py-3">
+      <div className="flex h-14 shrink-0 items-center gap-1 border-b border-base-300 px-1">
         <button
           aria-label={t('common.close')}
-          className="btn btn-circle btn-ghost btn-sm"
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-base-200"
           onClick={onClose}
           type="button"
         >
-          <X className="h-5 w-5" />
+          <X aria-hidden className="h-5 w-5" strokeWidth={1.75} />
         </button>
         <h2 className="text-lg font-bold">
           {editing ? t('reminders.editTitle') : t('reminders.addTitle')}
@@ -96,7 +102,7 @@ export function ReminderEditorModal({ editing, onClose }: Props) {
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto p-4 space-y-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {!hasFavourites ? (
+        {stopIds.length === 0 ? (
           <p className="text-sm text-base-content/70">{t('reminders.noFavourites')}</p>
         ) : (
           <>
@@ -111,7 +117,7 @@ export function ReminderEditorModal({ editing, onClose }: Props) {
                 }}
                 value={stopId}
               >
-                {favouriteStops.map((s) => (
+                {stops.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
@@ -154,12 +160,13 @@ export function ReminderEditorModal({ editing, onClose }: Props) {
             {/* Weekdays */}
             <div className="space-y-2">
               <span className="text-sm font-semibold">{t('reminders.daysLabel')}</span>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-7 gap-1.5">
                 {WEEKDAYS.map(({ jsDay, key }) => {
                   const active = weekdays.includes(jsDay);
                   return (
                     <button
-                      className={`btn btn-sm ${active ? 'btn-primary' : 'btn-outline'}`}
+                      aria-pressed={active}
+                      className={`btn h-11 px-0 ${active ? 'btn-primary' : 'border-0 bg-base-200'}`}
                       key={key}
                       onClick={() => toggleDay(jsDay)}
                       type="button"
@@ -173,6 +180,20 @@ export function ReminderEditorModal({ editing, onClose }: Props) {
 
             {permissionDenied && (
               <p className="text-sm text-error">{t('reminders.permissionDenied')}</p>
+            )}
+
+            {editing && (
+              <button
+                className="min-h-11 cursor-pointer text-base font-medium text-error"
+                onClick={() => {
+                  removeReminder(editing.id);
+                  onDeleted(editing);
+                  onClose();
+                }}
+                type="button"
+              >
+                {t('reminders.delete')}
+              </button>
             )}
           </>
         )}

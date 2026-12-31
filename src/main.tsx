@@ -7,7 +7,10 @@ import { registerSW } from 'virtual:pwa-register';
 
 import './index.css';
 import './i18n';
+import { AdvancedPage } from './components/Settings/AdvancedPage.tsx';
+import { RemindersPage } from './components/Settings/RemindersPage.tsx';
 import { SettingsPage } from './components/Settings/SettingsPage.tsx';
+import { SourcesPage } from './components/Settings/SourcesPage.tsx';
 import { DebugProvider } from './contexts/DebugContext.tsx';
 import { GeolocationProvider } from './contexts/GeolocationProvider.tsx';
 import { AppLayout } from './layouts/AppLayout.tsx';
@@ -68,6 +71,9 @@ createRoot(document.getElementById('root')!).render(
             >
               <Route element={<PublicTransportMode />} path="/" />
               <Route element={<SettingsPage />} path="/settings" />
+              <Route element={<AdvancedPage />} path="/settings/advanced" />
+              <Route element={<SourcesPage />} path="/settings/sources" />
+              {isNative() && <Route element={<RemindersPage />} path="/settings/reminders" />}
               <Route element={<StationPageRedirect />} path="/stanica/:slug" />
               <Route element={<LinePageRedirect />} path="/linija/:line" />
               {/* The Android app is handed every kreni.app link, known to it or not. Old links to

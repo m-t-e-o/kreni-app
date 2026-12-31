@@ -34,47 +34,34 @@ test.describe('navigation', () => {
 test.describe('settings', () => {
   test('settings page shows Postavke heading', async ({ page }) => {
     await page.goto('/settings');
-    await page.waitForLoadState('networkidle');
-
     await expect(page.getByRole('heading', { level: 1, name: 'Postavke' })).toBeVisible();
   });
 
   test('settings page shows all section headings', async ({ page }) => {
     await page.goto('/settings');
-    await page.waitForLoadState('networkidle');
-
-    for (const section of ['Izgled', 'Karta', 'Podaci i predmemorija', 'O aplikaciji']) {
+    for (const section of ['Prikaz', 'Aplikacija', 'O aplikaciji']) {
       await expect(page.getByRole('heading', { level: 2, name: section })).toBeVisible();
     }
   });
 
   test('settings page has a back link to home', async ({ page }) => {
     await page.goto('/settings');
-    await page.waitForLoadState('networkidle');
-
     // Captured via MCP: uid=2_1 link url="http://localhost:5173/"
     const backLink = page.locator('a[href="/"]');
     await expect(backLink).toBeVisible();
   });
 
-  test('settings: clear cache button is present', async ({ page }) => {
+  test('settings: deleting all data asks first', async ({ page }) => {
     await page.goto('/settings');
-    await page.waitForLoadState('networkidle');
-
-    await expect(page.getByRole('button', { name: 'Obri\u0161i predmemoriju' })).toBeVisible();
-  });
-
-  test('settings: show intro button is present', async ({ page }) => {
-    await page.goto('/settings');
-    await page.waitForLoadState('networkidle');
-
-    await expect(page.getByRole('button', { name: 'Prika\u017ei uvod ponovno' })).toBeVisible();
+    await page.getByRole('link', { name: 'Napredno' }).click();
+    await page.getByRole('button', { name: 'Obriši sve podatke' }).click();
+    await expect(page.getByRole('dialog', { name: 'Obrisati sve podatke?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Odustani' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('settings: back link navigates to home', async ({ page }) => {
     await page.goto('/settings');
-    await page.waitForLoadState('networkidle');
-
     await page.locator('a[href="/"]').click();
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('button', { name: /Pretra\u017ei linije/ })).toBeVisible();

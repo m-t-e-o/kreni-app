@@ -2,6 +2,7 @@ import { App, type URLOpenListenerEvent } from '@capacitor/app';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { dismissTop } from '../utils/dismissStack';
 import { isNative } from '../utils/platform';
 
 /**
@@ -20,9 +21,8 @@ import { isNative } from '../utils/platform';
  * with live reload, before the dev-server URL). Backing into that entry left the
  * app on a blank page instead of exiting.
  *
- * Extension point: local-state overlays that do NOT push history (layer panels,
- * one-off modals) should be closed here first, ahead of the history-back, once
- * they expose their open state to a store.
+ * What opens without a history entry (the menu, settings' sheets) registers with
+ * `useDismiss` and closes first.
  */
 export function useAndroidBackButton(): void {
   const navigate = useNavigate();
@@ -31,6 +31,7 @@ export function useAndroidBackButton(): void {
     if (!isNative()) return;
 
     const backHandle = App.addListener('backButton', () => {
+      if (dismissTop()) return;
       // Undefined idx means React Router has not pushed anything yet, i.e. we are
       // still on the entry the app launched at — treat it as the root and exit.
       const idx = (window.history.state as null | { idx?: number })?.idx;

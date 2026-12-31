@@ -92,7 +92,7 @@ interface DataCacheState {
  * Metadata only — a handful of short strings. Payloads deliberately do not go
  * here; see the note at the top of the file.
  */
-export const useDataCacheStore = create<DataCacheState>()(
+const useDataCacheStore = create<DataCacheState>()(
   persist(
     (set_, get_) => ({
       getVersionForKey: (key: string): string | undefined => {

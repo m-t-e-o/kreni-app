@@ -23,6 +23,14 @@ export interface TripStep {
   field: TripField;
 }
 
+/** One of each kind of name people do not expect to work, for a planner never used before. */
+const EXAMPLES = [
+  'neighbourhood:Jarun',
+  'place:Katedrala',
+  'place:KBC Zagreb Rebro',
+  'place:Avenue Mall',
+];
+
 interface DirectionsModalProps {
   /** When opening, start from these ends (returning to a trip's results). */
   initialEnds?: null | OpenTrip['ends'];
@@ -65,17 +73,14 @@ export function useDirectionsModal({
     initialRef.current = { initialEnds, userLocation };
   });
 
-  const focus = (field: TripField, delay = 50) =>
-    setTimeout(() => (field === 'from' ? fromInputRef : toInputRef).current?.focus(), delay);
+  const focus = (field: TripField) =>
+    setTimeout(() => (field === 'from' ? fromInputRef : toInputRef).current?.focus(), 50);
 
   useEffect(() => {
     if (isOpen) {
       const { initialEnds, userLocation } = initialRef.current;
       if (initialEnds) setPicked(initialEnds);
-      else {
-        setStartHere(!!userLocation);
-        focus(userLocation ? 'to' : 'from', 100);
-      }
+      else setStartHere(!!userLocation);
     } else {
       setStartHere(false);
       setPicked({ from: null, to: null });
@@ -105,6 +110,8 @@ export function useDirectionsModal({
     () => recentTripPoints.flatMap((key) => findPoint(index, key) ?? []),
     [index, recentTripPoints]
   );
+
+  const examples = useMemo(() => EXAMPLES.flatMap((key) => findPoint(index, key) ?? []), [index]);
 
   const pickEnd = (field: TripField, point: TripEndPoint) => {
     setPicked((p) => ({ ...p, [field]: point }));
@@ -159,6 +166,7 @@ export function useDirectionsModal({
     },
     districts: index.districts,
     ends: from && to ? { from, to } : null,
+    examples,
     favStops,
     fromInputRef,
     handleDirSwap: () => {

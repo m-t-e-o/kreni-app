@@ -6,8 +6,8 @@
  *
  * Current fixtures:
  *   - `page` override: injects a localStorage init-script that marks all
- *     onboarding as completed, preventing the OnboardingWizard modal
- *     (z-[9999]) from intercepting pointer events during every test.
+ *     onboarding as completed, so neither the welcome screen nor the
+ *     OnboardingWizard covers the page, and picks Croatian.
  *
  * Adding a new fixture later is a one-liner:
  *   export const test = base.extend<{ myFixture: MyType }>({ ... });
@@ -31,8 +31,11 @@ export const test = base.extend<{ page: Page }>({
         const raw = localStorage.getItem('kreni-settings');
         const stored = raw ? JSON.parse(raw) : {};
         if (!stored.state) stored.state = {};
+        stored.state.globalOnboardingCompleted = true;
         stored.state.onboardingCompleted = { transit: true };
         localStorage.setItem('kreni-settings', JSON.stringify(stored));
+        // The specs look for the Croatian texts.
+        if (!localStorage.getItem('language')) localStorage.setItem('language', 'hr');
       } catch {
         // ignore localStorage / JSON errors in the browser context
       }

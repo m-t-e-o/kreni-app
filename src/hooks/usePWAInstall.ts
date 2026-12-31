@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { trackEvent } from '../utils/analytics';
 
@@ -7,53 +7,38 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-/**
- * Captures the browser's `beforeinstallprompt` event so the app can show a
- * custom install button instead of relying on the browser's default prompt.
- *
- * `canInstall` is true only when the browser deems the PWA installable and the
- * user hasn't already installed it (or dismissed a previous prompt).
- *
- * Usage:
- *   const { canInstall, install } = usePWAInstall();
+/*
+ * The browser announces once, soon after the page loads, that the app can be
+ * installed. That is long before anyone opens settings, so it is kept from the start.
  */
+let offer: BeforeInstallPromptEvent | null = null;
+const listeners = new Set<() => void>();
+
+function setOffer(next: BeforeInstallPromptEvent | null) {
+  offer = next;
+  listeners.forEach((notify) => notify());
+}
+
+window.addEventListener('beforeinstallprompt', (e) => setOffer(e as BeforeInstallPromptEvent));
+window.addEventListener('appinstalled', () => setOffer(null));
+
+/** Lets settings offer the browser's own "install this app" dialog. */
 export function usePWAInstall() {
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
-
-  useEffect(() => {
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault(); // suppress the mini-infobar so we control the UX
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    const onInstalled = () => {
-      setInstallPrompt(null);
-      setIsInstalled(true);
-    };
-
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
-  }, []);
+  const current = useSyncExternalStore(subscribe, () => offer);
 
   const install = async () => {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const { outcome } = await installPrompt.userChoice;
+    if (!current) return;
+    // One offer opens the dialog once, whatever the answer.
+    setOffer(null);
+    await current.prompt();
+    const { outcome } = await current.userChoice;
     trackEvent('pwa_install_outcome', { outcome });
-    if (outcome === 'accepted') {
-      setInstallPrompt(null);
-    }
   };
 
-  return {
-    /** True when the browser has a deferred install prompt ready */
-    canInstall: !!installPrompt && !isInstalled,
-    install,
-  };
+  return { canInstall: !!current, install };
+}
+
+function subscribe(notify: () => void) {
+  listeners.add(notify);
+  return () => void listeners.delete(notify);
 }

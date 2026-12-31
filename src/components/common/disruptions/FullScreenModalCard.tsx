@@ -20,12 +20,7 @@ export function FullScreenModalCard({
 }: FullScreenModalCardProps) {
   return (
     <div className="fixed inset-0 z-[3200] flex items-start justify-center">
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-        style={{ animation: 'backdrop-fade-in 0.15s ease-out' }}
-      />
+      <div aria-hidden className="scrim absolute inset-0" onClick={onClose} />
 
       <div
         aria-labelledby={ariaLabelledBy}

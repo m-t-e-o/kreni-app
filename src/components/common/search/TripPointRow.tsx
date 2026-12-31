@@ -1,16 +1,10 @@
-import { ChevronRight, Landmark, Map as MapIcon, MapPin } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { NamedTripPoint, TripPoint } from '../../../utils/tripPoints';
 
 import { tripPointName } from '../../../utils/tripPoints';
-
-const ICONS = {
-  district: MapIcon,
-  neighbourhood: MapIcon,
-  place: Landmark,
-  stop: MapPin,
-};
+import { TRIP_POINT_ICONS } from './tripPointIcons';
 
 /** Lines named in a row before the rest is only counted. */
 const MAX_LINES = 8;
@@ -27,7 +21,7 @@ interface TripPointRowProps {
 /** One name to pick. The icon tells what it is; words only where that is not enough. */
 export function TripPointRow({ alias, onSelect, point, sharesName }: TripPointRowProps) {
   const { t } = useTranslation();
-  const Icon = ICONS[point.kind];
+  const Icon = TRIP_POINT_ICONS[point.kind];
 
   const details = () => {
     if (point.kind !== 'stop') return sharesName ? [t(`tripPoints.${point.kind}`)] : [];

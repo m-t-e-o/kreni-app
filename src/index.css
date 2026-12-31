@@ -3,6 +3,57 @@
 @plugin '@tailwindcss/typography';
 @plugin "daisyui";
 
+/*
+ * Base colours: ink on warm neutrals, no hue. On the map colour means a tram, bus
+ * or train, so the interface has none of its own. See docs/ux-ui/design-system.md.
+ *
+ * base-100 is a panel, base-200 a pressed or inset area in it, base-300 a border.
+ * What a theme leaves out comes from daisyUI's theme of the same name.
+ */
+@plugin "daisyui/theme" {
+  name: 'light';
+  default: true;
+  --color-base-100: #ffffff;
+  --color-base-200: #f0efec;
+  --color-base-300: #e3e2dd;
+  --color-base-content: #161616;
+  --color-primary: #161616;
+  --color-primary-content: #ffffff;
+  --color-secondary: #5f5e5a;
+  --color-secondary-content: #ffffff;
+  --color-neutral: #161616;
+  --color-neutral-content: #ffffff;
+  --color-success: #15803d;
+  --color-success-content: #ffffff;
+  --color-error: #b91c1c;
+  --color-error-content: #ffffff;
+  --radius-box: 0.75rem;
+  --radius-field: 0.75rem;
+  --depth: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: 'dark';
+  prefersdark: true;
+  --color-base-100: #1b1b1a;
+  --color-base-200: #262624;
+  --color-base-300: #34332f;
+  --color-base-content: #f1f1ee;
+  --color-primary: #ffffff;
+  --color-primary-content: #161616;
+  --color-secondary: #a8a69f;
+  --color-secondary-content: #161616;
+  --color-neutral: #34332f;
+  --color-neutral-content: #f1f1ee;
+  --color-success: #4ade80;
+  --color-success-content: #052e16;
+  --color-error: #ff8a80;
+  --color-error-content: #2a0b08;
+  --radius-box: 0.75rem;
+  --radius-field: 0.75rem;
+  --depth: 0;
+}
+
 /*@custom-variant dark (&:where(.dark, .dark *));*/
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
@@ -13,9 +64,6 @@
 }
 
 @theme {
-  --color-dark: #2b2d42;
-  --color-medium: #8d99ae;
-  --color-light: #edf2f4;
   /* Nextbike / Bajs official brand; keep in sync with NEXTBIKE_BRAND_HEX in nextbikeAppLinks.ts */
   --color-nextbike: #0046d7;
   /* Lighter blue for Nextbike accents on dark backgrounds (popups, favourites) */
@@ -39,6 +87,115 @@
 /* Labels and glyphs on a mode colour: `text-mode-ink`. */
 @theme inline {
   --color-mode-ink: var(--mode-ink);
+  /* Behind panels, on pages without a map. */
+  --color-page: var(--page);
+  --color-mark-amber: var(--mark-amber);
+  /* Second lines and values; holds 4.5:1 on page, panel and pressed. */
+  --color-quiet: var(--quiet);
+}
+
+:root {
+  --page: #f5f4f1;
+  --quiet: #5f5e5a;
+  --control-edge: #8a8883;
+  --scrim: rgb(0 0 0 / 0.32);
+  --float-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+}
+
+[data-theme='dark'] {
+  --page: #131312;
+  --quiet: #a8a69f;
+  --control-edge: #77756f;
+  --scrim: rgb(0 0 0 / 0.5);
+}
+
+/* A card over the map. The map can be as light or as dark as the card, so its
+   edge is a border; the shadow only lifts it. */
+@utility map-card {
+  background: var(--color-base-100);
+  border: 1px solid var(--color-base-300);
+  border-radius: 1rem;
+  box-shadow: var(--float-shadow);
+}
+
+/* A round button over the map. */
+@utility map-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  background: var(--color-base-100);
+  border: 1px solid var(--color-base-300);
+  border-radius: 999px;
+  box-shadow: var(--float-shadow);
+  color: var(--color-base-content);
+  cursor: pointer;
+  transition: background-color 150ms;
+
+  &:hover,
+  &:active {
+    background: var(--color-base-200);
+  }
+}
+
+/* What is behind an open menu or dialog. */
+@utility scrim {
+  background: var(--scrim);
+  animation: backdrop-fade-in 0.15s ease-out;
+}
+
+/* On is filled, off is hollow: told apart by shape, not by shade. */
+@utility switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--control-edge);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 4px;
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 999px;
+    background: var(--control-edge);
+    translate: 0 -50%;
+    transition:
+      translate 150ms,
+      background-color 150ms;
+  }
+
+  &:checked {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+
+  &:checked::before {
+    background: var(--color-primary-content);
+    translate: 1.1875rem -50%;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &::before {
+      transition: none;
+    }
+  }
 }
 
 /*
@@ -357,19 +514,9 @@
    */
   --cache-generation: 2;
 
-  --accent: #2337ff;
-  --accent-dark: #000d8a;
   /* Welcome screen: the field behind the drawn city, and the buttons on it. */
   --welcome-field: #2337ff;
   --welcome-chip: #1929cc;
-  --black: 15, 18, 25;
-  --gray: 96, 115, 159;
-  --gray-light: 229, 233, 240;
-  --gray-dark: 34, 41, 57;
-  --gray-gradient: rgba(var(--gray-light), 50%), #fff;
-  --box-shadow:
-    0 2px 6px rgba(var(--gray), 25%), 0 8px 24px rgba(var(--gray), 33%),
-    0 16px 32px rgba(var(--gray), 33%);
 }
 
 body {
@@ -392,26 +539,9 @@ body {
   line-height: 1.6;
 }
 
-[data-theme='dark'] body {
-  background:
-    linear-gradient(to bottom, #323232 0%, #3f3f3f 40%, #1c1c1c 150%),
-    linear-gradient(to top, rgba(255, 255, 255, 0.4) 0%, rgba(0, 0, 0, 0.25) 200%);
-  background-blend-mode: multiply;
-  color: var(--color-light);
-}
-
-[data-theme='light'] body {
-  background:
-    linear-gradient(to bottom, #d5dee7 0%, #e8ebf2 50%, #e2e7ed 100%),
-    linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0.02) 50%,
-      rgba(255, 255, 255, 0.02) 61%,
-      rgba(0, 0, 0, 0.02) 73%
-    ),
-    linear-gradient(33deg, rgba(255, 255, 255, 0.2) 0%, rgba(0, 0, 0, 0.2) 100%);
-  background-blend-mode: normal, color-burn;
-  color: var(--color-dark);
+body {
+  background: var(--page);
+  color: var(--color-base-content);
 }
 
 html,
@@ -476,7 +606,7 @@ body {
 }
 
 [data-theme='dark'] pre {
-  background-color: rgb(var(--gray-dark));
+  background-color: var(--color-base-200);
 }
 
 /* Safe area utilities for mobile notches and home indicators */
@@ -605,26 +735,6 @@ body {
   animation: realtime-feed-dot-flash 0.75s ease-out 1;
 }
 
-/* Transform + opacity only: both run on the compositor. An animated
-   `filter: blur()` repaints the element every frame, and the spider menu
-   reveals ~9 of these at once — on Android that alone stalled the open. */
-@keyframes spider-reveal {
-  0% {
-    opacity: 0;
-    transform: translateY(-1rem) scale(0.9);
-  }
-
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.animate-spider-reveal {
-  animation: spider-reveal 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  will-change: transform, opacity;
-}
-
 /* Leaflet popup styling for enhanced stop popups */
 .leaflet-popup-content-wrapper {
   border-radius: 16px !important;
@@ -635,14 +745,9 @@ body {
     0 4px 6px -4px rgb(0 0 0 / 0.1) !important;
 }
 
-[data-theme='light'] .leaflet-popup-content-wrapper {
-  background-color: #ffffff !important;
-  color: #1f2937 !important;
-}
-
-[data-theme='dark'] .leaflet-popup-content-wrapper {
-  background-color: #1f2937 !important;
-  color: #f3f4f6 !important;
+.leaflet-popup-content-wrapper {
+  background-color: var(--color-base-100) !important;
+  color: var(--color-base-content) !important;
 }
 
 .leaflet-popup-content {
@@ -670,24 +775,16 @@ body {
   text-align: center !important;
 }
 
-[data-theme='light'] .leaflet-popup-close-button {
-  color: #1f2937 !important;
-}
-
-[data-theme='dark'] .leaflet-popup-close-button {
-  color: #f3f4f6 !important;
+.leaflet-popup-close-button {
+  color: var(--color-base-content) !important;
 }
 
 .leaflet-popup-close-button:hover {
   opacity: 1 !important;
 }
 
-[data-theme='light'] .leaflet-popup-close-button:hover {
-  background-color: #f3f4f6 !important;
-}
-
-[data-theme='dark'] .leaflet-popup-close-button:hover {
-  background-color: #374151 !important;
+.leaflet-popup-close-button:hover {
+  background-color: var(--color-base-200) !important;
 }
 
 /* Leaflet tooltip styling theme-aware */
@@ -709,14 +806,9 @@ body {
   word-break: break-word !important;
 }
 
-[data-theme='light'] .leaflet-tooltip {
-  background-color: #ffffff !important;
-  color: #1f2937 !important;
-}
-
-[data-theme='dark'] .leaflet-tooltip {
-  background-color: #1f2937 !important;
-  color: #f3f4f6 !important;
+.leaflet-tooltip {
+  background-color: var(--color-base-100) !important;
+  color: var(--color-base-content) !important;
 }
 
 .leaflet-tooltip-top:before,
@@ -728,13 +820,18 @@ body {
 
 /* Leaflet/OSM attribution control theme-aware (default is a white box, which
    stands out sharply on the dark basemap) */
+.leaflet-control-attribution,
+.leaflet-control-attribution a {
+  color: var(--quiet) !important;
+}
+
 [data-theme='dark'] .leaflet-control-attribution {
-  background-color: rgba(31, 41, 55, 0.8) !important;
-  color: #d1d5db !important;
+  background-color: rgb(27 27 26 / 0.8) !important;
+  color: var(--quiet) !important;
 }
 
 [data-theme='dark'] .leaflet-control-attribution a {
-  color: #f3f4f6 !important;
+  color: var(--color-base-content) !important;
 }
 
 /* Parent station marker styles */
@@ -852,7 +949,7 @@ body {
   height: 56px;
   margin: -28px 0 0 -28px;
   border-radius: 50%;
-  border: 3px solid rgba(168, 85, 247, 0.85);
+  border: 3px solid var(--mark-amber);
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
   animation: map-favourite-pulse-once 2.2s ease-out forwards;
 }
@@ -869,23 +966,6 @@ body {
   }
 }
 
-@keyframes gps-active-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.2);
-    transform: scale(1);
-  }
-
-  70% {
-    box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);
-    transform: scale(1.03);
-  }
-
-  100% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
-    transform: scale(1);
-  }
-}
-
 /* Platform stop: press-only scale (no idle animation) */
 .stop-marker-pin {
   cursor: pointer;
@@ -896,31 +976,6 @@ body {
 .stop-marker-pin:active {
   transform: scale(0.88);
   transition-duration: 0.08s;
-}
-
-.btn-gps-active {
-  background: rgba(22, 101, 52, 0.5) !important;
-  /* Muted deep green glass */
-  color: #86efac !important;
-  /* Softer light green */
-  border: 1.5px solid rgba(134, 239, 172, 0.3) !important;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.3),
-    0 0 12px rgba(34, 197, 94, 0.15) !important;
-  animation: gps-active-pulse 3s infinite ease-in-out;
-  backdrop-filter: blur(12px);
-}
-
-.btn-gps-inactive {
-  background: rgba(0, 0, 0, 0.6) !important;
-  color: white !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  backdrop-filter: blur(12px);
-}
-
-.btn-gps-inactive:hover {
-  background: rgba(0, 0, 0, 0.8) !important;
-  border-color: rgba(255, 255, 255, 0.2);
 }
 
 /* Parent station label, shown at max zoom */
@@ -1035,24 +1090,11 @@ body {
 .spider-node-dot {
   width: 14px;
   height: 14px;
-  background: #374151;
-  border: 2.5px solid white;
+  background: var(--mode-mixed);
+  border: 2.5px solid var(--mode-outline);
   border-radius: 50%;
   cursor: pointer;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-}
-
-[data-theme='dark'] .spider-node-dot {
-  background: #9ca3af;
-  border-color: #111827;
-}
-
-.spider-node-dot:hover {
-  background: #111827;
-}
-
-[data-theme='dark'] .spider-node-dot:hover {
-  background: #f3f4f6;
 }
 
 .spider-node-label {
@@ -1061,8 +1103,8 @@ body {
   top: 50%;
   left: 50%;
   transform: translate(calc(-50% + var(--lx, 0px)), calc(-50% + var(--ly, 0px)));
-  background: white;
-  color: #111827;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
   padding: 4px 8px;
   border-radius: 8px;
   font-size: 11px;
@@ -1077,15 +1119,8 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--color-base-300);
   z-index: 1000;
-}
-
-[data-theme='dark'] .spider-node-label {
-  background: #374151;
-  color: #f3f4f6;
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .spider-label-content {
@@ -1225,7 +1260,8 @@ body {
 
 /* Scrollable list popup for large clusters (> MAX_SPIDER_FAN items) */
 .spider-list-popup {
-  background: white;
+  background: var(--color-base-100);
+  border: 1px solid var(--color-base-300);
   border-radius: 10px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
   padding: 6px 4px;
@@ -1238,22 +1274,12 @@ body {
   z-index: 1300;
 }
 
-.dark .spider-list-popup {
-  background: #1f2937;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
-}
-
 .spider-list-header {
   font-size: 11px;
-  color: #6b7280;
+  color: var(--quiet);
   padding: 3px 10px 5px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--color-base-300);
   margin-bottom: 2px;
-}
-
-.dark .spider-list-header {
-  color: #9ca3af;
-  border-bottom-color: #374151;
 }
 
 .spider-list-item {
@@ -1265,22 +1291,14 @@ body {
   background: none;
   cursor: pointer;
   border-radius: 6px;
-  color: #111827;
+  color: var(--color-base-content);
   font-size: 13px;
   line-height: 1.3;
   transition: background 0.1s ease;
 }
 
 .spider-list-item:hover {
-  background: #f3f4f6;
-}
-
-.dark .spider-list-item {
-  color: #f9fafb;
-}
-
-.dark .spider-list-item:hover {
-  background: #374151;
+  background: var(--color-base-200);
 }
 
 [data-theme='dark'] {

@@ -39,13 +39,14 @@ export function GlobalWelcomeWizard() {
 
   // Esc skips the whole flow.
   useEffect(() => {
+    if (globalOnboardingCompleted) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') finish();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [globalOnboardingCompleted, pathname]);
 
   if (globalOnboardingCompleted) return null;
 

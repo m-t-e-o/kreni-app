@@ -1,7 +1,7 @@
 ---
 tags: [area/ux-ui, type/reference]
 status: current
-updated: 2026-12-29
+updated: 2026-12-31
 ---
 
 # Design system
@@ -9,6 +9,26 @@ updated: 2026-12-29
 ## Styling — Tailwind CSS v4 + DaisyUI 5
 
 Utility-first styling via Tailwind v4 (`@tailwindcss/vite` plugin, no separate PostCSS config needed at this version), themed with DaisyUI 5 component classes on top. See [[tech-stack]] for versions.
+
+## Base colours: ink
+
+The interface has no hue of its own. Colour on the map means a tram, bus or train, so everything else is ink on warm neutrals. Both themes are set at the top of `src/index.css`, over daisyUI's themes of the same name.
+
+| Class                        | Use                                       | Light     | Dark      |
+| ---------------------------- | ----------------------------------------- | --------- | --------- |
+| `bg-page`                    | Behind panels, on pages without a map     | `#f5f4f1` | `#131312` |
+| `bg-base-100`                | Panels and cards                          | `#ffffff` | `#1b1b1a` |
+| `bg-base-200`                | Pressed rows, inset areas                 | `#f0efec` | `#262624` |
+| `border-base-300`            | Borders and dividers                      | `#e3e2dd` | `#34332f` |
+| `text-base-content`          | Text                                      | `#161616` | `#f1f1ee` |
+| `text-quiet`                 | Second lines and values, 4.5:1 or more    | `#5f5e5a` | `#a8a69f` |
+| `bg-primary`                 | The one main button on a screen, switches | `#161616` | `#ffffff` |
+| `text-error`, `text-success` | Deleting and errors; live times           | red       | green     |
+
+- One solid ink button per screen. On the map that is "Kamo ideš?".
+- Over the map use `map-card` and `map-button`: panel colour, a border and one shadow, no blur. Behind an open menu or dialog, `scrim`.
+- Lists of actions and settings are built from `src/components/common/List.tsx` (`ListGroup`, `ListRow`, `SwitchRow`, `Segmented`): 52px rows, one control or destination each, a second line only where the label leaves a question.
+- What opens without a history entry calls `useDismiss`, so that Escape and Android's Back close it first.
 
 ## Transit colours
 
@@ -38,7 +58,7 @@ Every mode colour holds at least 4.5:1 against its ink. Against the basemap, mea
 
 ## Internationalization — i18next / react-i18next
 
-Three locales in `src/i18n/locales/`: `hr.ts` (Croatian, primary/default), `en.ts`, `de.ts`. Setup entry point: `src/i18n/index.ts`. Language switching is exposed via `FlatLanguageFlags.tsx` in the navigation spider menu — see [[navigation-and-modes]].
+Three locales in `src/i18n/locales/`: `hr.ts` (Croatian, primary/default), `en.ts`, `de.ts`. Setup entry point: `src/i18n/index.ts`. The language is picked in settings and on the welcome screen.
 
 Croatian is the natural default given the domain (ZET, HŽPP, Zagreb city services all speak Croatian natively) — note that [[service-alerts]]' AI-parsing pipeline also works in Croatian, and stop/station names throughout are preserved in their original Croatian form rather than translated.
 

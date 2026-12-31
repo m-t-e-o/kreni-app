@@ -1,19 +1,25 @@
 import { useTranslation } from 'react-i18next';
 
 /**
- * The way into the trip planner, and the one coloured control on the map. In
- * thumb reach on a phone, beside search on a wide screen. The mark is a ride: a
+ * The way into the trip planner, and the one solid button on the map. In
+ * thumb reach on a phone, as tall as the notices it shares the line with; beside
+ * search on a wide screen. The mark is a ride: a
  * hollow stop to leave from, the line, and where it ends.
  */
 export function PlanTripButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
   return (
     <button
-      className="flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-primary pl-3.5 pr-4 text-[15px] font-semibold text-primary-content shadow-xl ring-2 ring-base-100/40 transition-transform duration-150 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary active:scale-95 sm:h-14 sm:gap-3 sm:pl-5 sm:pr-6 sm:text-base"
+      className="flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-primary pl-3 pr-4 text-sm sm:h-12 sm:pl-3.5 sm:text-[15px] font-semibold text-primary-content shadow-[var(--float-shadow)] transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary active:scale-95"
       onClick={onClick}
       type="button"
     >
-      <svg aria-hidden className="h-6 w-9 shrink-0" fill="none" viewBox="0 0 36 24">
+      <svg
+        aria-hidden
+        className="h-6 w-9 shrink-0 max-[350px]:hidden"
+        fill="none"
+        viewBox="0 0 36 24"
+      >
         <path
           d="M9 17h7c5 0 4-10 9-10h2"
           opacity="0.55"
