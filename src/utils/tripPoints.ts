@@ -210,6 +210,24 @@ export function searchTripPoints(
   };
 }
 
+/**
+ * The points in a list whose name does not say which one is meant: a stop that
+ * shares it with another stop, or an area that shares it with anything else.
+ */
+export function sharedNames(points: NamedTripPoint[]): Set<NamedTripPoint> {
+  const nameKey = (point: NamedTripPoint) => searchKey(tripPointName(point));
+  return new Set(
+    points.filter((point) =>
+      points.some(
+        (other) =>
+          other !== point &&
+          (point.kind !== 'stop' || other.kind === 'stop') &&
+          nameKey(other) === nameKey(point)
+      )
+    )
+  );
+}
+
 export function tripPointName(point: NamedTripPoint): string {
   return point.kind === 'stop' ? point.stop.name : point.name;
 }

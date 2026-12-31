@@ -20,41 +20,29 @@ interface TripPointRowProps {
   alias?: string;
   onSelect: (point: TripPoint) => void;
   point: NamedTripPoint;
+  /** Another row has the same name, so this one says what or where it is. */
+  sharesName?: boolean;
 }
 
-/** A stop, or a name that opens the list of its stops. */
-export function TripPointRow({ alias, onSelect, point }: TripPointRowProps) {
+/** One name to pick. The icon tells what it is; words only where that is not enough. */
+export function TripPointRow({ alias, onSelect, point, sharesName }: TripPointRowProps) {
   const { t } = useTranslation();
   const Icon = ICONS[point.kind];
 
   const details = () => {
-    switch (point.kind) {
-      case 'district':
-        return [
-          t('tripPoints.district'),
-          t('tripPoints.neighbourhoodCount', { count: point.neighbourhoods.length }),
-        ];
-      case 'neighbourhood':
-        return [
-          t('tripPoints.neighbourhood'),
-          t('tripPoints.stopCount', { count: point.stopIds.length }),
-        ];
-      case 'place':
-        return [t('tripPoints.place'), t('tripPoints.stopCount', { count: point.stopIds.length })];
-      case 'stop': {
-        const lines = point.routes.map((r) => r.shortName);
-        const rest = lines.length - MAX_LINES;
-        return [
-          point.area?.name ?? t('tripPoints.stop'),
-          lines.slice(0, MAX_LINES).join(', ') + (rest > 0 ? ` +${rest}` : ''),
-        ];
-      }
-    }
+    if (point.kind !== 'stop') return sharesName ? [t(`tripPoints.${point.kind}`)] : [];
+    const lines = point.routes.map((r) => r.shortName);
+    const rest = lines.length - MAX_LINES;
+    return [
+      sharesName && point.area?.name,
+      lines.slice(0, MAX_LINES).join(', ') + (rest > 0 ? ` +${rest}` : ''),
+    ];
   };
+  const subtitle = details().filter(Boolean).join(' · ');
 
   return (
     <button
-      className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-base-200 active:bg-base-300"
+      className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-base-200 active:bg-base-300"
       onClick={() => onSelect(point)}
       type="button"
     >
@@ -64,11 +52,11 @@ export function TripPointRow({ alias, onSelect, point }: TripPointRowProps) {
           {tripPointName(point)}
           {alias && <span className="font-normal text-base-content/60"> ({alias})</span>}
         </span>
-        <span className="block truncate text-xs text-base-content/60">
-          {details().filter(Boolean).join(' · ')}
-        </span>
+        {subtitle && (
+          <span className="block truncate text-xs text-base-content/60">{subtitle}</span>
+        )}
       </span>
-      {point.kind !== 'stop' && (
+      {point.kind === 'district' && (
         <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-base-content/40" />
       )}
     </button>

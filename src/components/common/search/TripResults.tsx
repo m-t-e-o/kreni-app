@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { PlannedTrip } from '../../../hooks/useTripPlan';
 import type { Stop } from '../../../utils/gtfs';
+import type { OpenTrip } from '../../../utils/openTrip';
 import type { TripEnd, TripLeg } from '../../../utils/tripPlan';
 import type { AllVehiclePosition } from '../../../utils/vehicles';
 
@@ -15,17 +16,11 @@ import { walkBetween } from '../../../utils/tripPlan';
 import { RouteBadge } from '../RouteBadge';
 import { RouteMiniTrack } from '../RouteMiniTrack';
 
-export interface JourneyStopFilter {
-  fromName: string;
-  routeIds: string[];
-  toName: string;
-}
-
 interface TripResultsProps {
   ends: { from: TripEnd; to: TripEnd };
   loading: boolean;
-  /** Tapping a trip jumps to the boarding platform's stop view, filtered to its line. */
-  onSelectJourneyStop: (childStopId: string, filter: JourneyStopFilter) => void;
+  /** Tapping a trip opens the platform it leaves from. */
+  onOpenTrip: (trip: Omit<OpenTrip, 'ends'>) => void;
   stopsById: Map<string, Stop>;
   trips: PlannedTrip[];
   vehicles: AllVehiclePosition[];
@@ -38,7 +33,7 @@ const WALKABLE_MINUTES = 15;
 export function TripResults({
   ends,
   loading,
-  onSelectJourneyStop,
+  onOpenTrip,
   stopsById,
   trips,
   vehicles,
@@ -70,7 +65,7 @@ export function TripResults({
               <TripRow
                 ends={ends}
                 key={trip.option.legs.map((leg) => leg.route.id).join('-')}
-                onSelectJourneyStop={onSelectJourneyStop}
+                onOpenTrip={onOpenTrip}
                 stopsById={stopsById}
                 trip={trip}
                 vehicles={vehicles}
@@ -144,7 +139,7 @@ async function resolveBoardingPlatform(
 /** Where to get on, change and get off, with the first line's live vehicles. */
 function TripRow({
   ends,
-  onSelectJourneyStop,
+  onOpenTrip,
   stopsById,
   trip: { option, time },
   vehicles,
@@ -190,12 +185,10 @@ function TripRow({
   const getOff = nameAt(last, last.toIndex);
 
   const openBoardingStop = async () => {
-    const childStopId = await resolveBoardingPlatform(first, stopsById, dataDir);
-    onSelectJourneyStop(childStopId, {
-      fromName: nameAt(first, first.fromIndex),
-      routeIds: [first.route.id],
-      toName: nameAt(first, first.toIndex),
-    });
+    const boardStopIds = await Promise.all(
+      legs.map((leg) => resolveBoardingPlatform(leg, stopsById, dataDir))
+    );
+    onOpenTrip({ boardStopIds, option });
   };
 
   const strong = (text: string) => <strong className="font-semibold">{text}</strong>;

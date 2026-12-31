@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import type { TripField } from '../../hooks/useDirectionsModal';
 import type { Route, Stop } from '../../utils/gtfs';
 import type { Position } from '../../utils/nearbyStops';
+import type { OpenTrip } from '../../utils/openTrip';
 import type { AllVehiclePosition } from '../../utils/vehicles';
-import type { JourneyStopFilter } from './search/TripResults';
 
 import { useDirectionsModal } from '../../hooks/useDirectionsModal';
 import { tripPointKey } from '../../utils/tripPlan';
@@ -17,13 +17,12 @@ import { TripResults } from './search/TripResults';
 import { TripStepView } from './search/TripStepView';
 
 interface DirectionsModalProps {
-  initialFromStop?: null | Stop;
-  initialToStop?: null | Stop;
+  /** Open on these ends' results instead of an empty search. */
+  initialEnds?: null | OpenTrip['ends'];
   isOpen: boolean;
   locateError: null | string;
   onClose: () => void;
-  /** Transit results hand off to the boarding stop view, filtered to the journey. */
-  onSelectJourneyStop: (childStopId: string, filter: JourneyStopFilter) => void;
+  onOpenTrip: (trip: OpenTrip) => void;
   routes: Route[];
   stops: Stop[];
   stopsById: Map<string, Stop>;
@@ -169,7 +168,10 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
                 <TripResults
                   ends={trip.ends}
                   loading={trip.loading}
-                  onSelectJourneyStop={props.onSelectJourneyStop}
+                  onOpenTrip={(opened) => {
+                    const { from, to } = picked;
+                    if (from && to) props.onOpenTrip({ ...opened, ends: { from, to } });
+                  }}
                   stopsById={props.stopsById}
                   trips={trip.trips}
                   vehicles={props.vehicles}

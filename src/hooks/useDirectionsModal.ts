@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Route, Stop } from '../utils/gtfs';
 import type { Position } from '../utils/nearbyStops';
+import type { OpenTrip } from '../utils/openTrip';
 import type { TripEndPoint } from '../utils/tripPlan';
 import type { TripDistrict, TripPoint } from '../utils/tripPoints';
 
@@ -23,10 +24,8 @@ export interface TripStep {
 }
 
 interface DirectionsModalProps {
-  /** When opening, pre-fill the "from" field (e.g. returning from a route detail). */
-  initialFromStop?: null | Stop;
-  /** When opening, pre-fill the "to" field. */
-  initialToStop?: null | Stop;
+  /** When opening, start from these ends (returning to a trip's results). */
+  initialEnds?: null | OpenTrip['ends'];
   isOpen: boolean;
   routes: Route[];
   stops: Stop[];
@@ -34,12 +33,8 @@ interface DirectionsModalProps {
   userLocation: null | Position;
 }
 
-const stopPoint = (stop: null | Stop | undefined): null | TripEndPoint =>
-  stop ? { kind: 'stop', routes: [], stop } : null;
-
 export function useDirectionsModal({
-  initialFromStop,
-  initialToStop,
+  initialEnds,
   isOpen,
   routes,
   stops,
@@ -54,6 +49,8 @@ export function useDirectionsModal({
   });
   const [queries, setQueries] = useState<Record<TripField, string>>({ from: '', to: '' });
   const [step, setStep] = useState<null | TripStep>(null);
+  /** Opened with the position known: the trip starts there unless the user says otherwise. */
+  const [startHere, setStartHere] = useState(false);
   const fromInputRef = useRef<HTMLInputElement>(null);
   const toInputRef = useRef<HTMLInputElement>(null);
 
@@ -61,11 +58,11 @@ export function useDirectionsModal({
   const recentTripPoints = useSettingsStore((s) => s.recentTripPoints);
   const addRecentTripPoint = useSettingsStore((s) => s.addRecentTripPoint);
 
-  // Read initial stops through a ref so the open effect (keyed only on isOpen)
+  // Read the initial values through a ref so the open effect (keyed only on isOpen)
   // always sees the latest values without re-running on every prop change.
-  const initialStopsRef = useRef({ from: initialFromStop, to: initialToStop });
+  const initialRef = useRef({ initialEnds, userLocation });
   useEffect(() => {
-    initialStopsRef.current = { from: initialFromStop, to: initialToStop };
+    initialRef.current = { initialEnds, userLocation };
   });
 
   const focus = (field: TripField, delay = 50) =>
@@ -73,10 +70,14 @@ export function useDirectionsModal({
 
   useEffect(() => {
     if (isOpen) {
-      const { from, to } = initialStopsRef.current;
-      if (from || to) setPicked({ from: stopPoint(from), to: stopPoint(to) });
-      else focus('from', 100);
+      const { initialEnds, userLocation } = initialRef.current;
+      if (initialEnds) setPicked(initialEnds);
+      else {
+        setStartHere(!!userLocation);
+        focus(userLocation ? 'to' : 'from', 100);
+      }
     } else {
+      setStartHere(false);
       setPicked({ from: null, to: null });
       setQueries({ from: '', to: '' });
       setStep(null);
@@ -120,6 +121,10 @@ export function useDirectionsModal({
   if (isOpen && userLocation && !here) setHere(userLocation);
   if (!isOpen && here) setHere(null);
   const nearUser = useMemo(() => (here ? locationArea(here, index) : null), [here, index]);
+  if (startHere && (nearUser || picked.from || queries.from)) {
+    setStartHere(false);
+    if (nearUser && !picked.from && !queries.from) setPicked({ ...picked, from: nearUser });
+  }
   if (step?.area === 'locating' && nearUser) {
     setPicked({ ...picked, [step.field]: nearUser });
     setQueries({ ...queries, [step.field]: '' });

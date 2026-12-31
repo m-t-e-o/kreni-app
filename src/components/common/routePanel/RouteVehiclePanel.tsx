@@ -14,20 +14,7 @@
  * concern: focusing follows, and the re-centre control lives on the map.
  */
 
-import {
-  ArrowRight,
-  Bus,
-  CalendarOff,
-  ChevronDown,
-  ChevronLeft,
-  ChevronUp,
-  MapPin,
-  Maximize2,
-  Navigation,
-  Star,
-  Train,
-  X,
-} from 'lucide-react';
+import { ArrowRight, Bus, CalendarOff, ChevronLeft, Maximize2, Star, Train, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -38,21 +25,21 @@ import type {
   ParsedVehiclePosition,
 } from '../../../utils/realtime';
 import type { VehiclePosition } from '../../../utils/vehicles';
+import type { TripStripProps } from '../TripStrip';
 
 import { useGTFSMode } from '../../../contexts/GTFSModeContext';
 import { useMapTopOverlay } from '../../../hooks/useMapTopOverlay';
 import { useStaticTripResolver } from '../../../hooks/useStaticTripResolver';
-import { useStopDepartures } from '../../../hooks/useStopDepartures';
 import { useSettingsStore } from '../../../stores/settingsStore';
 import { exceptionalJourneyEnd } from '../../../utils/journeyDestination';
 import { isNightRoute } from '../../../utils/nightLines';
 import { getRouteSuspension, parseFeedDate } from '../../../utils/routeService';
 import { MARK_AMBER, routeBadgeColor } from '../../../utils/routeStyle';
-import { DepartureCard } from '../DepartureCard';
 import { NightMoon } from '../NightMoon';
 import { RouteDirectionHeader } from '../RouteDirectionHeader';
 import { RouteStopList } from '../RouteStopList';
 import { ServiceAlertBanner } from '../ServiceAlertBanner';
+import { TripStrip } from '../TripStrip';
 import { FocusedVehicleCard } from './FocusedVehicleCard';
 
 const DATE_FMT = new Intl.DateTimeFormat('hr-HR', { day: 'numeric', month: 'short' });
@@ -62,13 +49,7 @@ interface RouteVehiclePanelProps {
   clickedTripUpdate?: null | ParsedTripUpdate;
   clickedVehicle?: null | VehiclePosition;
   clickedVehiclePos?: null | ParsedVehiclePosition;
-  /** Direction key ('0'/'1') to pre-select and lock when coming from Plan Journey. */
-  journeyDirectionKey?: null | string;
-  journeyFromParentId?: null | string;
-  journeyToParentId?: null | string;
   loading?: boolean;
-  /** Return to the Plan Journey results this route was opened from. */
-  onBackToJourney?: () => void;
   onClose: () => void;
   onExpand: () => void;
   /** Leave the focused vehicle and go back to the whole line. */
@@ -85,6 +66,8 @@ interface RouteVehiclePanelProps {
   routeTimetable?: null | RouteTimetable;
   stopsById?: Map<string, Stop>;
   timetableLoading?: boolean;
+  /** The planned trip this line is part of; it also sets the direction shown. */
+  trip?: null | TripStripProps;
   vehicles: VehiclePosition[];
 }
 
@@ -93,11 +76,7 @@ export function RouteVehiclePanel({
   clickedTripUpdate,
   clickedVehicle,
   clickedVehiclePos,
-  journeyDirectionKey,
-  journeyFromParentId,
-  journeyToParentId,
   loading = false,
-  onBackToJourney,
   onClose,
   onExpand,
   onShowLine,
@@ -110,6 +89,7 @@ export function RouteVehiclePanel({
   routeTimetable,
   stopsById,
   timetableLoading = false,
+  trip,
   vehicles,
 }: RouteVehiclePanelProps) {
   const { t } = useTranslation();
@@ -126,6 +106,10 @@ export function RouteVehiclePanel({
     clickedVehicle?.headsign
   );
   const color = routeBadgeColor(route);
+  const leg = trip?.trip.option.legs[trip.legIndex];
+  const journeyDirectionKey = leg?.directionKey;
+  const journeyFromParentId = leg?.parentStopIds[leg.fromIndex];
+  const journeyToParentId = leg?.parentStopIds[leg.toIndex];
   const RouteIcon = route.type === 3 ? Bus : Train;
   const { favouriteRouteIds, toggleFavouriteRoute } = useSettingsStore();
   const isFav = favouriteRouteIds.includes(route.id);
@@ -133,7 +117,6 @@ export function RouteVehiclePanel({
   const suspension = getRouteSuspension(route, new Date());
 
   const [compactListDirectionKey, setCompactListDirectionKey] = useState('');
-  const [showOriginDepartures, setShowOriginDepartures] = useState(false);
 
   const directionKeysSorted = useMemo(
     () => (orderedStops ? Object.keys(orderedStops).sort((a, b) => Number(a) - Number(b)) : []),
@@ -206,12 +189,6 @@ export function RouteVehiclePanel({
     setCompactListDirectionKey(directionKeysSorted[(idx + 1) % directionKeysSorted.length]);
   };
 
-  // Boarding stop of the journey — its departures can be expanded inline for
-  // schedule context, especially when no live vehicles are tracked.
-  const originStopId =
-    journeySegment && routesById ? (directionStopIds[journeySegment.fromIdx] ?? null) : null;
-  const originStopName = originStopId ? stopsById?.get(originStopId)?.name : undefined;
-
   // Anchored exactly like StopInfoBar: a flat `top-16` ignores the status-bar
   // inset, so on Android the card rode up into the search / journey / locate /
   // spider buttons instead of starting below them.
@@ -225,15 +202,6 @@ export function RouteVehiclePanel({
         {/* Header */}
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex-1 min-w-0 flex items-center gap-2">
-            {onBackToJourney && (
-              <button
-                className="btn btn-ghost btn-circle btn-xs min-h-[32px] min-w-[32px] shrink-0"
-                onClick={onBackToJourney}
-                title={t('routeBar.backToResults')}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-            )}
             <span
               className="badge font-bold text-mode-ink shrink-0 min-w-[2.5rem] justify-center"
               style={{ backgroundColor: color, borderColor: color }}
@@ -311,24 +279,7 @@ export function RouteVehiclePanel({
         {/* Body */}
         {hasDirections ? (
           <div className="space-y-2">
-            {journeySegment && (
-              <div className="flex flex-col gap-1 px-3 py-2 rounded-lg border border-primary/25 bg-primary/5">
-                <div className="flex items-center gap-2">
-                  <Navigation className="w-3.5 h-3.5 shrink-0 text-primary/70" />
-                  <span className="text-xs text-base-content/70">
-                    {t('routeBar.journeySegmentLabel', {
-                      from: stopsById?.get(directionStopIds[journeySegment.fromIdx])?.name ?? '',
-                      to: stopsById?.get(directionStopIds[journeySegment.toIdx])?.name ?? '',
-                    })}
-                  </span>
-                </div>
-                {vehiclesInDirection.length > 0 && (
-                  <span className="text-[10px] text-base-content/50 pl-[22px]">
-                    {t('routeBar.catchableVehiclesHint')}
-                  </span>
-                )}
-              </div>
-            )}
+            {trip && !activeTripId && <TripStrip {...trip} />}
 
             {activeTripId ? (
               <>
@@ -350,6 +301,7 @@ export function RouteVehiclePanel({
                   routeTimetable={routeTimetable}
                   stopsById={stopsById}
                   timetableLoading={timetableLoading}
+                  trip={trip}
                 />
                 <button
                   className="-mb-1 flex items-center gap-1 py-1 text-xs text-base-content/50 transition-colors hover:text-base-content/80"
@@ -405,37 +357,6 @@ export function RouteVehiclePanel({
                 )}
               </>
             )}
-
-            {originStopId && stopsById && routesById && (
-              <div>
-                <button
-                  aria-expanded={showOriginDepartures}
-                  className="btn btn-sm btn-block justify-start gap-2 border border-base-300 font-normal btn-ghost"
-                  onClick={() => setShowOriginDepartures((v) => !v)}
-                  type="button"
-                >
-                  <MapPin className="w-3.5 h-3.5 shrink-0" />
-                  <span className="flex-1 truncate text-left text-xs">
-                    {t('routeBar.viewDeparturesHere', { stop: originStopName })}
-                  </span>
-                  {showOriginDepartures ? (
-                    <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                </button>
-                {showOriginDepartures && (
-                  <div className="mt-1.5">
-                    <OriginDeparturesSection
-                      dataDir={dataDir}
-                      routesById={routesById}
-                      stopId={originStopId}
-                      stopsById={stopsById}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         ) : loading ? (
           <div className="space-y-2">
@@ -449,60 +370,6 @@ export function RouteVehiclePanel({
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-/**
- * Inline departures board for the journey's boarding stop, rendered *inside* the
- * route panel (no separate overlay). Isolated as its own component so the 1s
- * clock tick only re-renders this section, not the whole panel.
- */
-function OriginDeparturesSection({
-  dataDir,
-  routesById,
-  stopId,
-  stopsById,
-}: {
-  dataDir: string;
-  routesById: Map<string, Route>;
-  stopId: string;
-  stopsById: Map<string, Stop>;
-}) {
-  const { t } = useTranslation();
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  const { departures, loading } = useStopDepartures(stopId, routesById, stopsById, nowMs, {
-    dataDir,
-  });
-  const top = departures.slice(0, 4);
-
-  if (loading && departures.length === 0) {
-    return (
-      <p className="px-1 py-1 text-[11px] text-base-content/50">{t('stopView.loadingTimetable')}</p>
-    );
-  }
-  if (top.length === 0) {
-    return (
-      <p className="px-1 py-1 text-[11px] text-base-content/50">
-        {t('stopView.noDeparturesInMins', { minutes: 60 })}
-      </p>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-1">
-      {top.map((dep) => (
-        <DepartureCard compact departure={dep} key={dep.tripId} />
-      ))}
-      {departures.length > top.length && (
-        <span className="px-1 text-[11px] text-base-content/50">
-          {t('stopView.seeAllCount', { count: departures.length })}
-        </span>
-      )}
     </div>
   );
 }

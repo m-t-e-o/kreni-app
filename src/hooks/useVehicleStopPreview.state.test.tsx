@@ -81,4 +81,10 @@ describe('focused vehicle service state', () => {
   it('flags a feed that has stopped refreshing', async () => {
     expect((await preview(30, 100, 120))?.serviceState).toBe('stale');
   });
+  it('places a vehicle on its trip only while its position can be trusted', async () => {
+    // Waiting at its first stop, it is there and not on its way there.
+    expect((await preview(67, 100))?.ride?.position).toEqual({ atStop: true, stopIndex: 0 });
+    expect((await preview(250, 270))?.ride?.position).toBeNull();
+    expect((await preview(30, 100, 120))?.ride?.position).toBeNull();
+  });
 });

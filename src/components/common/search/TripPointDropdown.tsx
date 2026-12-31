@@ -1,4 +1,4 @@
-import { ChevronRight, LocateFixed } from 'lucide-react';
+import { LocateFixed } from 'lucide-react';
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import type {
 } from '../../../utils/tripPoints';
 
 import { tripPointKey } from '../../../utils/tripPlan';
+import { sharedNames } from '../../../utils/tripPoints';
 import { TripPointRow } from './TripPointRow';
 
 interface TripPointDropdownProps {
@@ -52,8 +53,16 @@ export function TripPointDropdown({
 
   if (!isOpen || !rect) return null;
 
+  const recents = recentPoints.filter((point) => point.kind !== 'location');
+  const alike = sharedNames(query.trim() ? results.matches.map((m) => m.point) : recents);
   const row = (point: NamedTripPoint, key: string, alias?: string) => (
-    <TripPointRow alias={alias} key={key} onSelect={onSelect} point={point} />
+    <TripPointRow
+      alias={alias}
+      key={key}
+      onSelect={onSelect}
+      point={point}
+      sharesName={alike.has(point)}
+    />
   );
 
   return createPortal(
@@ -86,18 +95,15 @@ export function TripPointDropdown({
       ) : (
         <>
           <button
-            className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium transition-colors hover:bg-base-200 active:bg-base-300"
+            className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium transition-colors hover:bg-base-200 active:bg-base-300"
             onClick={onPickLocation}
             type="button"
           >
             <LocateFixed aria-hidden className="h-4 w-4 shrink-0 text-primary" />
             <span className="flex-1">{t('tripPoints.myLocation')}</span>
-            <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-base-content/40" />
           </button>
-          {recentPoints.length > 0 && <Heading>{t('tripPoints.recent')}</Heading>}
-          {recentPoints.map(
-            (point) => point.kind !== 'location' && row(point, tripPointKey(point))
-          )}
+          {recents.length > 0 && <Heading>{t('tripPoints.recent')}</Heading>}
+          {recents.map((point) => row(point, tripPointKey(point)))}
           {districts.length > 0 && <Heading>{t('tripPoints.byDistrict')}</Heading>}
           {districts.map(({ point }) => row(point, point.name))}
         </>
