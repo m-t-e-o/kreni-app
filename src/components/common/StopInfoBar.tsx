@@ -2,17 +2,19 @@
  * Fixed stop info bar at the top — tabbed view with "Vozila" (live GPS) and "Red vožnje" (timetable).
  */
 
-import { ArrowRight, Maximize2, Navigation2, Star, X } from 'lucide-react';
+import { ArrowRight, Maximize2, Star, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { BajsStation } from '../../hooks/useNextbikeData';
 import type { Route, Stop } from '../../utils/gtfs';
 import type { ParsedServiceAlert } from '../../utils/realtime';
+import type { TripStripProps } from './TripStrip';
 
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
 import { useBikesNearStop } from '../../hooks/useBikeStations';
 import { useMapTopOverlay } from '../../hooks/useMapTopOverlay';
+import { useShortRuns } from '../../hooks/useShortRuns';
 import { useSiblingPlatformRoutes } from '../../hooks/useSiblingPlatformRoutes';
 import { useStopDepartures } from '../../hooks/useStopDepartures';
 import { useStopRoutes } from '../../hooks/useStopRoutes';
@@ -26,13 +28,11 @@ import { BikeOption } from './BikeOption';
 import { DepartureCard } from './DepartureCard';
 import { NightMoon } from './NightMoon';
 import { ServiceAlertBanner } from './ServiceAlertBanner';
+import { TripStrip } from './TripStrip';
 
 interface StopInfoBarProps {
-  /** When set, narrows the board to a planned trip's routes and shows a banner. */
-  journeyFilter?: null | { fromName: string; routeIds: string[]; toName: string };
   /** Open the Bajs station offered in the footer. */
   onBikeStationSelect?: (station: BajsStation) => void;
-  onClearJourneyFilter?: () => void;
   onClose: () => void;
   onExpand: (stopId: string) => void;
   onRouteClick?: (
@@ -50,12 +50,12 @@ interface StopInfoBarProps {
   /** ZET service alerts affecting this stop (shown as a warning banner). */
   stopAlerts?: ParsedServiceAlert[];
   stopsById: Map<string, Stop>;
+  /** The planned trip that leaves from here: only its line is listed. */
+  trip?: null | TripStripProps;
 }
 
 export function StopInfoBar({
-  journeyFilter,
   onBikeStationSelect,
-  onClearJourneyFilter,
   onClose,
   onExpand,
   onRouteClick,
@@ -65,6 +65,7 @@ export function StopInfoBar({
   stop,
   stopAlerts,
   stopsById,
+  trip,
 }: StopInfoBarProps) {
   const { t } = useTranslation();
   const { dataDir, timetableLookaheadMinutes } = useGTFSMode();
@@ -171,9 +172,11 @@ export function StopInfoBar({
     </div>
   ) : null;
 
-  // When arriving from a planned trip, keep only the journey's routes.
-  const relevantDepartures = journeyFilter
-    ? departures.filter((d) => journeyFilter.routeIds.includes(d.routeId))
+  // On a planned trip, keep only the line that makes it.
+  const tripRouteId = trip?.trip.option.legs[trip.legIndex].route.id;
+  const shortRunEnd = useShortRuns(trip, dataDir);
+  const relevantDepartures = tripRouteId
+    ? departures.filter((d) => d.routeId === tripRouteId)
     : departures;
   const topDepartures = relevantDepartures.slice(0, 4);
 
@@ -289,26 +292,7 @@ export function StopInfoBar({
           />
         )}
 
-        {/* Planned-trip filter banner */}
-        {journeyFilter && (
-          <div className="mb-2 p-2 rounded-lg bg-primary/10 border border-primary/30 flex gap-1.5 items-center">
-            <Navigation2 className="w-3.5 h-3.5 text-primary shrink-0" />
-            <p className="flex-1 min-w-0 text-xs text-base-content/80">
-              {t('stopView.journeyFilterNotice', {
-                from: journeyFilter.fromName,
-                to: journeyFilter.toName,
-              })}
-            </p>
-            <button
-              className="btn btn-ghost btn-circle btn-xs shrink-0"
-              onClick={onClearJourneyFilter}
-              title={t('common.close')}
-              type="button"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
+        {trip && <TripStrip {...trip} className="mb-2" />}
 
         {/* Unified departure board */}
         {departuresLoading ? (
@@ -325,7 +309,12 @@ export function StopInfoBar({
         ) : (
           <div className="space-y-2">
             {topDepartures.map((dep) => (
-              <DepartureCard departure={dep} key={dep.tripId} onRouteClick={onRouteClick} />
+              <DepartureCard
+                departure={dep}
+                key={dep.tripId}
+                onRouteClick={onRouteClick}
+                shortRunTo={shortRunEnd(dep.tripId)}
+              />
             ))}
           </div>
         )}

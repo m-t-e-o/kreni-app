@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { RouteTimetable, Stop } from '../utils/gtfs';
+import type { RideVehicle } from '../utils/openTrip';
 import type { ParsedTripUpdate, ParsedVehiclePosition } from '../utils/realtime';
 import type { VehiclePosition } from '../utils/vehicles';
 
@@ -28,6 +29,8 @@ export interface VehicleStopPreview {
    */
   primaryStopKey: null | string;
   primaryStopTime: null | string;
+  /** The whole trip and the vehicle's place on it; null without a timetable match. */
+  ride: null | RideVehicle;
   /**
    * How far the vehicle is along the stretch from the previous stop to the
    * primary one, 0–1. Null when that stretch is unknown (first stop, no
@@ -219,6 +222,7 @@ export function useVehicleStopPreview({
     let primaryStopTime: null | string = null;
     let segmentProgress: null | number = null;
     let standingAtPrimary = false;
+    let stopIndex: null | number = null;
     let upcomingStops: UpcomingStop[] = [];
 
     if (preview.tripStops && preview.primaryIdx !== -1) {
@@ -230,6 +234,7 @@ export function useVehicleStopPreview({
         : tripOver || terminusPhase === 'finalApproach'
           ? tripStops.length - 1
           : preview.primaryIdx;
+      stopIndex = primaryIdx;
       const primaryStop = stopsById.get(tripStops[primaryIdx][0]);
       if (primaryStop) {
         primaryStopId = primaryStop.id;
@@ -348,13 +353,29 @@ export function useVehicleStopPreview({
           }
         : null;
 
+    const atStop = preview.labelKind === 'atStop' || standingAtPrimary;
+    // Before its own departure a vehicle may still be finishing another trip,
+    // and an old position says nothing about now.
+    const placeKnown =
+      !!clickedVehiclePos && serviceState !== 'pending' && serviceState !== 'stale';
+
     return {
-      atStop: preview.labelKind === 'atStop' || standingAtPrimary,
+      atStop,
       delayInfo,
       distanceMeters,
       primaryStopId,
       primaryStopKey,
       primaryStopTime,
+      ride: preview.tripStops && {
+        position:
+          placeKnown && stopIndex !== null
+            ? {
+                atStop: atStop || terminusPhase === 'boarding' || terminusPhase === 'arrived',
+                stopIndex,
+              }
+            : null,
+        tripStops: preview.tripStops,
+      },
       segmentProgress,
       serviceState,
       stopDetail,

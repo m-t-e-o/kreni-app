@@ -37,9 +37,19 @@ interface DepartureCardProps {
     lat: null | number,
     lon: null | number
   ) => void;
+  /**
+   * Last stop of a run that turns back before the planned trip's stop. The row is
+   * dimmed and says why.
+   */
+  shortRunTo?: null | string;
 }
 
-export function DepartureCard({ compact = false, departure, onRouteClick }: DepartureCardProps) {
+export function DepartureCard({
+  compact = false,
+  departure,
+  onRouteClick,
+  shortRunTo = null,
+}: DepartureCardProps) {
   const { t } = useTranslation();
   const {
     adjustedMinutes,
@@ -120,6 +130,8 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
       <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
       <span className="truncate">{t('vehicleCard.passedStop')}</span>
     </div>
+  ) : shortRunTo !== null ? (
+    <div className="text-[11px] leading-tight">{t('trip.shortRun')}</div>
   ) : liveProximity ? (
     <div className="text-[11px] text-base-content/45 leading-tight">
       <span className="truncate">{liveProximity}</span>
@@ -149,6 +161,9 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
     />
   ) : null;
 
+  // Without GPS a departure carries the line's usual destination; a short run ends sooner.
+  const destinationName = (!hasGps && shortRunTo) || departure.tripDestinationName;
+
   // The button is the destination text, but its hit area (the ::after) covers the
   // whole row: a thumb aims at the card, not at a 17 px line of text.
   const destination = onRouteClick ? (
@@ -165,15 +180,15 @@ export function DepartureCard({ compact = false, departure, onRouteClick }: Depa
       }
       type="button"
     >
-      {departure.tripDestinationName}
+      {destinationName}
     </button>
   ) : (
     <div className={`${compact ? 'text-xs' : 'text-sm font-medium'} truncate leading-tight`}>
-      {departure.tripDestinationName}
+      {destinationName}
     </div>
   );
 
-  const dimClass = passedStop ? 'opacity-50' : '';
+  const dimClass = passedStop ? 'opacity-50' : shortRunTo !== null ? 'opacity-60' : '';
 
   const rightBlock = (
     <div className="text-right shrink-0">

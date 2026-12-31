@@ -19,7 +19,7 @@ updated: 2026-07-04
 - **Vehicles zoomed out**: `VehicleDotLayer.tsx` draws the whole fleet as dots on one canvas at zoom 14 and below, with line numbers at 14; `AllVehicleMarkers.tsx` draws full markers from zoom 15 (`MAP_ZOOM_VEHICLE_DOTS_MAX` in `mapZoomConstants.ts`). Stops appear one level later, at zoom 16.
 - **Bajs stations**: `BikeStationLayer.tsx` draws them from zoom 16, with the number of rentable bikes from 17, under stops and vehicles and only while no line is open. `BikeStationBar.tsx` is the open station (`?bajs=<uid>`, over `?stop=` when opened from a stop, so Back returns there). Stops offer bikes within 300 m, a line's stop list marks those within 100 m (`utils/nearbyBikes.ts`). Stations are also a category in search and a group in the favourites; a star is kept in `mapPlaceFavouritesCycling` (`useBikeFavourites.ts`), the name the former cycling map gave it. On by default, switched off in Settings (`showBikesOnTransitMap`). All of it shares one request a minute, and none is made below zoom 16 with nothing open.
 - **Spiderfier**: `SpiderfierManager.tsx`, `SpiderfierContext.tsx` — expands overlapping stops, vehicles and Bajs stations into a "spider" of individually-tappable points.
-- `OffScreenStopIndicator.tsx` — off-viewport indicator for a selected stop (has a Storybook story).
+- `SelectedStopWatcher.tsx` — tells when the open stop was panned out of sight; `GTFSMode` then shows "Back to stop", in the same place as "Back to vehicle".
 
 > [!warning] Nextbike terms
 > Nextbike's live JSON is proxied without a formal agreement. Terms of use, rate limits and brand use remain an open risk for the store listing.

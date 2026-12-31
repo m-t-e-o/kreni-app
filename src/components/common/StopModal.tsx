@@ -10,10 +10,12 @@ import { useTranslation } from 'react-i18next';
 import type { BajsStation } from '../../hooks/useNextbikeData';
 import type { Route, Stop } from '../../utils/gtfs';
 import type { ParsedServiceAlert } from '../../utils/realtime';
+import type { TripStripProps } from './TripStrip';
 
 import { useGTFSMode } from '../../contexts/GTFSModeContext';
 import { useBikesNearStop } from '../../hooks/useBikeStations';
 import { useCurrentTime } from '../../hooks/useCurrentTime';
+import { useShortRuns } from '../../hooks/useShortRuns';
 import { useSiblingPlatformRoutes } from '../../hooks/useSiblingPlatformRoutes';
 import { useStopDepartures } from '../../hooks/useStopDepartures';
 import { useStopRoutes } from '../../hooks/useStopRoutes';
@@ -28,18 +30,12 @@ import { DepartureCard } from './DepartureCard';
 import { NightMoon } from './NightMoon';
 import { ServiceAlertBanner } from './ServiceAlertBanner';
 import { StopModalBodySkeleton, StopModalHeaderSkeleton } from './StopModalSkeleton';
+import { TripStrip } from './TripStrip';
 
 interface StopModalProps {
   isOpen: boolean;
-  /**
-   * When set, the departure board is narrowed to the routes of a planned trip and
-   * a banner names the journey. The stop shown is the boarding platform for that
-   * journey. `onClearJourneyFilter` drops back to the full board for this stop.
-   */
-  journeyFilter?: null | { fromName: string; routeIds: string[]; toName: string };
   /** Open one of the Bajs stations offered at the bottom. */
   onBikeStationSelect?: (station: BajsStation) => void;
-  onClearJourneyFilter?: () => void;
   onClose: () => void;
   onRouteClick: (
     routeId: string,
@@ -54,13 +50,13 @@ interface StopModalProps {
   /** ZET service alerts affecting this stop (shown as a warning banner). */
   stopAlerts?: ParsedServiceAlert[];
   stopsById: Map<string, Stop>;
+  /** The planned trip that leaves from here: only its line is listed. */
+  trip?: null | TripStripProps;
 }
 
 export const StopModal = memo(function StopModal({
   isOpen,
-  journeyFilter,
   onBikeStationSelect,
-  onClearJourneyFilter,
   onClose,
   onRouteClick,
   onStopSelect,
@@ -68,6 +64,7 @@ export const StopModal = memo(function StopModal({
   stop,
   stopAlerts,
   stopsById,
+  trip,
 }: StopModalProps) {
   const { t } = useTranslation();
   const { dataDir, timetableLookaheadMinutes } = useGTFSMode();
@@ -102,11 +99,13 @@ export const StopModal = memo(function StopModal({
     lookaheadMinutes: timetableLookaheadMinutes,
   });
 
-  // When arriving from a planned trip, keep only the routes that make the journey.
-  const shownDepartures = journeyFilter
-    ? departures.filter((d) => journeyFilter.routeIds.includes(d.routeId))
+  // On a planned trip, keep only the line that makes it.
+  const tripRouteId = trip?.trip.option.legs[trip.legIndex].route.id;
+  const shortRunEnd = useShortRuns(trip, dataDir);
+  const shownDepartures = tripRouteId
+    ? departures.filter((d) => d.routeId === tripRouteId)
     : departures;
-  const shownLiveCount = journeyFilter
+  const shownLiveCount = tripRouteId
     ? shownDepartures.filter((d) => d.hasGps && !d.passedStop && d.serviceState === 'approaching')
         .length
     : liveCount;
@@ -400,26 +399,8 @@ export const StopModal = memo(function StopModal({
             />
           )}
 
-          {/* Planned-trip filter banner */}
-          {journeyFilter && (
-            <div className="mx-4 mt-4 mb-3 p-3 rounded-xl bg-primary/10 border border-primary/30 flex gap-2 items-center">
-              <Navigation2 className="w-4 h-4 text-primary shrink-0" />
-              <p className="flex-1 min-w-0 text-sm text-base-content/80">
-                {t('stopView.journeyFilterNotice', {
-                  from: journeyFilter.fromName,
-                  to: journeyFilter.toName,
-                })}
-              </p>
-              <button
-                className="btn btn-ghost btn-circle btn-xs shrink-0"
-                onClick={onClearJourneyFilter}
-                title={t('common.close')}
-                type="button"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+          {trip && <TripStrip {...trip} className="mx-4 mt-4 mb-3" />}
+
           {/* Keep arrivals visible; explanation is available on demand. */}
           {shownLiveCount > 0 && !dismissedGpsTip && (
             <details className="mx-4 my-2 rounded-lg border border-info/30 bg-info/5 p-2">
@@ -442,7 +423,7 @@ export const StopModal = memo(function StopModal({
           {contentLoading ? (
             <StopModalBodySkeleton label={t('stopView.loadingTimetable')} />
           ) : shownDepartures.length === 0 ? (
-            journeyFilter ? (
+            trip ? (
               <div className="p-8 text-center text-base-content/50">
                 {t('stopView.noDeparturesInMins', { minutes: timetableLookaheadMinutes })}
               </div>
@@ -477,6 +458,7 @@ export const StopModal = memo(function StopModal({
                     onRouteClick(routeId, routeType, tripId, lat, lon);
                     onClose();
                   }}
+                  shortRunTo={shortRunEnd(dep.tripId)}
                 />
               ))}
             </div>

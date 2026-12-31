@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import type { PlacesIndex, Route, RouteParentStopsIndex, Stop } from './gtfs';
 
-import { buildTripPointIndex, locationArea, searchTripPoints, tripPointName } from './tripPoints';
+import {
+  buildTripPointIndex,
+  locationArea,
+  searchTripPoints,
+  sharedNames,
+  tripPointName,
+} from './tripPoints';
 
 const stop = (id: string, name: string, lat = 45.8, lon = 16) =>
   ({ id, lat, locationType: 1, lon, name }) as Stop;
@@ -48,6 +54,16 @@ describe('trip point search', () => {
   it('puts the busier stop first and matches words in any order', () => {
     expect(names('trg')[0]).toBe('stop:Trg bana J. Jelačića');
     expect(names('jelacica trg')).toEqual(['stop:Trg bana J. Jelačića']);
+  });
+
+  it('marks only the rows whose name does not say which one is meant', () => {
+    const shared = (query: string) => {
+      const points = searchTripPoints(index, query).matches.map((m) => m.point);
+      const alike = sharedNames(points);
+      return points.filter((p) => alike.has(p)).map((p) => `${p.kind}:${tripPointName(p)}`);
+    };
+    expect(shared('dubrava')).toEqual(['neighbourhood:Dubrava', 'stop:Dubrava', 'stop:Dubrava']);
+    expect(shared('trg')).toEqual([]);
   });
 
   it('lists the neighbourhood before stops of the same name, then the district', () => {

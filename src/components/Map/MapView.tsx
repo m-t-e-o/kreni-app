@@ -16,11 +16,11 @@ import { BaseMap } from './BaseMap';
 import { BikeStationLayer } from './BikeStationLayer';
 import { CongestionHeatmap } from './CongestionHeatmap';
 import { DevLocationPicker } from './DevLocationPicker';
-import { OffScreenStopIndicator } from './OffScreenStopIndicator';
 import { ParentStationZoomController } from './ParentStationZoomController';
 import { RoadClosures } from './RoadClosures';
 import { RouteShape } from './RouteShape';
 import { RouteZoomController } from './RouteZoomController';
+import { SelectedStopWatcher } from './SelectedStopWatcher';
 import { SpiderfierProvider } from './SpiderfierContext';
 import { SpiderfierManager } from './SpiderfierManager';
 import { TrackedRouteAhead } from './TrackedRouteAhead';
@@ -51,9 +51,10 @@ interface MapViewProps {
   mainShapeId?: string;
   /** A Bajs station tapped on the map. */
   onBikeStationClick?: (station: BajsStation) => void;
-  onFlyToStop?: () => void;
   /** Called when user drags the map while following — parent should clear follow state */
   onFollowDisengage?: () => void;
+  /** The open stop went out of sight, or came back. */
+  onSelectedStopVisibleChange?: (visible: boolean) => void;
   onStopClick: (stopId: string) => void;
   onVehicleClick?: (routeId: string, routeType: number, tripId: string) => void;
   /** Called when a vehicle in the selected-route view is clicked (selects the trip for follow mode) */
@@ -75,7 +76,7 @@ interface MapViewProps {
   /** Uid of the open Bajs station. */
   selectedBikeUid?: null | number;
   selectedRouteId: null | string;
-  /** Stop object for off-screen directional indicator */
+  /** The open stop, while its bar is what the user is looking at. */
   selectedStop?: null | Stop;
   selectedStopId: null | string;
   serviceId: null | string;
@@ -101,8 +102,8 @@ function MapViewImpl({
   highlightStopIds,
   mainShapeId,
   onBikeStationClick,
-  onFlyToStop,
   onFollowDisengage,
+  onSelectedStopVisibleChange,
   onStopClick,
   onVehicleClick,
   onVehicleSelect,
@@ -152,8 +153,8 @@ function MapViewImpl({
           />
         )}
 
-        {selectedStop && onFlyToStop && (
-          <OffScreenStopIndicator onFlyTo={onFlyToStop} stop={selectedStop} />
+        {selectedStop && onSelectedStopVisibleChange && (
+          <SelectedStopWatcher onVisibleChange={onSelectedStopVisibleChange} stop={selectedStop} />
         )}
 
         <BikeStationLayer

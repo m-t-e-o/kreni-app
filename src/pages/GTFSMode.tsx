@@ -3,8 +3,7 @@
  * components (StopInfoBar, StopModal) can read dataDir without prop-drilling.
  */
 
-// `Route` is aliased: the bare name is the GTFS domain type everywhere else.
-import { LocateFixed, Route as RouteIcon, Search, Star, X } from 'lucide-react';
+import { LocateFixed, MapPin, Search, Star, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,6 +12,7 @@ import type { GTFSModeConfig } from '../config/modes';
 import type { BajsStation } from '../hooks/useNextbikeData';
 import type { DirectionFilter } from '../hooks/useSelectionParams';
 import type { BikePlace } from '../utils/nearbyBikes';
+import type { OpenTrip } from '../utils/openTrip';
 import type { ParsedServiceAlert } from '../utils/realtime';
 
 import { BikeStationBar } from '../components/common/BikeStationBar';
@@ -23,6 +23,7 @@ import { FavouritesModal } from '../components/common/FavouritesModal';
 import { NearbyStopsModal } from '../components/common/NearbyStopsModal';
 import { NightMoon } from '../components/common/NightMoon';
 import { OnboardingWizard } from '../components/common/OnboardingWizard';
+import { PlanTripButton } from '../components/common/PlanTripButton';
 import { RealtimeStatusPanel } from '../components/common/RealtimeStatusPanel';
 import { RouteVehiclePanel } from '../components/common/routePanel/RouteVehiclePanel';
 import { RouteViewLarge } from '../components/common/RouteViewLarge';
@@ -57,6 +58,7 @@ import { trackEvent } from '../utils/analytics';
 import { getMockServiceAlerts } from '../utils/devMockServiceAlerts';
 import { resolveFavourites } from '../utils/favourites';
 import { isNightRoute } from '../utils/nightLines';
+import { legFromStop, legOnRoute } from '../utils/openTrip';
 import { routeBadgeColor } from '../utils/routeStyle';
 
 interface GTFSModeProps {
@@ -76,25 +78,11 @@ export function GTFSMode({ config }: GTFSModeProps) {
   const [stopModalOpen, setStopModalOpen] = useState(false);
   const [nearbyOpen, setNearbyOpen] = useState(false);
   const [nearbyStopsListExpanded, setNearbyStopsListExpanded] = useState(false);
-  const [journeyContext, setJourneyContext] = useState<null | {
-    fromParentId: string;
-    toParentId: string;
-  }>(null);
-  // When set, the Plan Journey modal re-opens pre-filled with these stops
-  // (used to return from a route detail back to the results list).
-  const [directionsRestore, setDirectionsRestore] = useState<null | {
-    fromParentId: string;
-    toParentId: string;
-  }>(null);
-  // When arriving at a stop from a planned trip: narrows the stop's departure
-  // board to the journey's routes and shows a banner. Scoped to `stopId` so it
-  // auto-clears if the user switches to a different platform.
-  const [stopJourneyFilter, setStopJourneyFilter] = useState<null | {
-    fromName: string;
-    routeIds: string[];
-    stopId: string;
-    toName: string;
-  }>(null);
+  /** The planned trip being looked at; its stops and lines show it as a strip. */
+  const [openTrip, setOpenTrip] = useState<null | OpenTrip>(null);
+  /** The planner reopens on the open trip's results instead of an empty search. */
+  const [showTripResults, setShowTripResults] = useState(false);
+  const [selectedStopVisible, setSelectedStopVisible] = useState(true);
 
   const realtimePanelRef = useRef<RealtimeStatusPanelHandle>(null);
 
@@ -344,9 +332,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
     routeId: string,
     _routeType: number,
     df?: 'all' | DirectionFilter,
-    tripId?: null | string,
-    fromParentId?: null | string,
-    toParentId?: null | string
+    tripId?: null | string
   ) => {
     let dir: DirectionFilter = df === 'A' || df === 'B' ? df : 'A';
 
@@ -355,6 +341,9 @@ export function GTFSMode({ config }: GTFSModeProps) {
         vehicles.find((v) => v.tripId === tripId) || allVehicles.find((v) => v.tripId === tripId);
       if (vehicle) {
         dir = vehicle.direction === 1 ? 'B' : 'A';
+      } else if (openTrip) {
+        // Not on the road yet: the planned trip knows which way it goes.
+        dir = openTrip.option.legs[legOnRoute(openTrip, routeId)]?.directionKey === '1' ? 'B' : 'A';
       }
     }
 
@@ -368,11 +357,8 @@ export function GTFSMode({ config }: GTFSModeProps) {
     if (tripId) focusVehicle(tripId, { routeId });
     setRouteViewLargeOpen(false);
     setStopModalOpen(false);
-    if (fromParentId && toParentId) {
-      setJourneyContext({ fromParentId, toParentId });
-    } else {
-      setJourneyContext(null);
-    }
+    // A vehicle may be the one to ride; a line picked by name is something else.
+    if (!tripId) setOpenTrip(null);
   };
 
   const handleExpandStop = (stopId: string) => {
@@ -382,29 +368,29 @@ export function GTFSMode({ config }: GTFSModeProps) {
       stop && stop.locationType === 1
         ? (stops.find((s) => s.parentStation === stopId && s.locationType === 0)?.id ?? stopId)
         : stopId;
-    // Keep the planned-trip filter only when expanding the same journey stop.
-    if (stopJourneyFilter?.stopId !== targetId) setStopJourneyFilter(null);
     selectStop(targetId);
     addRecentStop(stopId);
     setStopModalOpen(true);
   };
 
-  // Plan-trip result tapped: jump the stop view to the boarding platform and
-  // narrow its board to the journey's routes (replaces the old route overlay).
-  const handleSelectJourneyStop = (
-    childStopId: string,
-    filter: { fromName: string; routeIds: string[]; toName: string }
-  ) => {
-    closeLegendAndDetails();
+  // Going back past the trip's first stop closes its card like the X does.
+  const nothingOpen = !selectedRouteId && !selectedStopId && !selectedBikeUid;
+  useEffect(() => {
+    if (nothingOpen) setOpenTrip(null);
+  }, [nothingOpen]);
+
+  /** Go to the platform a leg of a planned trip leaves from. */
+  const showTripLeg = (trip: OpenTrip, legIndex: number) => {
     setDirectionsModalOpen(false);
-    setDirectionsRestore(null);
     clearRoute();
-    setJourneyContext(null);
-    selectStop(childStopId);
-    addRecentStop(childStopId);
-    setStopJourneyFilter({ ...filter, stopId: childStopId });
     // Land on the compact stop bar, not the expanded modal.
     setStopModalOpen(false);
+    handleSelectStop(trip.boardStopIds[legIndex]);
+  };
+
+  const handleOpenTrip = (trip: OpenTrip) => {
+    setOpenTrip(trip);
+    showTripLeg(trip, 0);
   };
 
   /**
@@ -441,7 +427,10 @@ export function GTFSMode({ config }: GTFSModeProps) {
 
   const handleExpandRoute = () => setRouteViewLargeOpen(true);
   const handleCloseRoute = () => setRouteViewLargeOpen(false);
-  const handleClearRoute = () => clearRoute();
+  const handleClearRoute = () => {
+    clearRoute();
+    setOpenTrip(null);
+  };
 
   /** A Bajs station picked off the map or a list: it stands on its own, nothing underneath. */
   const handleSelectBikeStation = useCallback(
@@ -463,27 +452,37 @@ export function GTFSMode({ config }: GTFSModeProps) {
 
   const handleCloseStop = () => {
     setStopModalOpen(false);
-    setStopJourneyFilter(null);
   };
 
   const handleCloseStopInfo = () => {
     clearStop();
-    setStopJourneyFilter(null);
+    setOpenTrip(null);
   };
 
   // Open the Plan Journey modal fresh (no restored stops).
   const openPlanJourney = () => {
-    setDirectionsRestore(null);
+    setShowTripResults(false);
     setDirectionsModalOpen(true);
   };
 
-  // Return from a route detail to the Plan Journey results, restoring the
-  // origin/destination that produced this route.
-  const handleBackToJourney = () => {
-    if (journeyContext) setDirectionsRestore(journeyContext);
-    handleClearRoute();
-    setDirectionsModalOpen(true);
-  };
+  /** What a stop's or a line's card needs to show the open trip; null when it is not part of it. */
+  const tripStrip = (legIndex: number) =>
+    openTrip && legIndex >= 0
+      ? {
+          legIndex,
+          onBack: () => {
+            setShowTripResults(true);
+            // The full-screen views would cover the planner.
+            setStopModalOpen(false);
+            setRouteViewLargeOpen(false);
+            setDirectionsModalOpen(true);
+          },
+          onEnd: () => setOpenTrip(null),
+          onNextLeg: () => showTripLeg(openTrip, legIndex + 1),
+          stopsById,
+          trip: openTrip,
+        }
+      : null;
 
   // ── Derived ───────────────────────────────────────────────────────────────
 
@@ -587,6 +586,16 @@ export function GTFSMode({ config }: GTFSModeProps) {
   const followCameraActive = routePanelVisible && isFollowing && !!followedVehiclePos;
   // Following was paused by a drag and the vehicle is still out there: offer the way back.
   const canRecentre = routePanelVisible && !!focusedTripId && !isFollowing && !!followedVehiclePos;
+  const stopTrip = tripStrip(
+    openTrip && selectedStop ? legFromStop(openTrip, selectedStop.id) : -1
+  );
+  const routeTrip = tripStrip(
+    openTrip && selectedRouteId ? legOnRoute(openTrip, selectedRouteId) : -1
+  );
+  const routeLeg = routeTrip && routeTrip.trip.option.legs[routeTrip.legIndex];
+  const stopBarStop = selectedStop && !stopModalOpen && !selectedBikeUid ? selectedStop : null;
+  // The same offer for a stop whose bar is open and which was panned out of sight.
+  const lostStop = !selectedStopVisible && stopBarStop;
   const selectedStopAlerts = selectedStop
     ? (alertsByStopId.get(selectedStop.id) ?? EMPTY_ALERTS)
     : EMPTY_ALERTS;
@@ -635,17 +644,8 @@ export function GTFSMode({ config }: GTFSModeProps) {
           highlightStopIds={activeHighlightStopIds}
           mainShapeId={mainShapeId}
           onBikeStationClick={handleSelectBikeStation}
-          onFlyToStop={
-            selectedStop
-              ? () =>
-                  setParentStationZoomTarget({
-                    lat: selectedStop.lat,
-                    lon: selectedStop.lon,
-                    zoom: config.stopZoom,
-                  })
-              : undefined
-          }
           onFollowDisengage={handleStopFollowing}
+          onSelectedStopVisibleChange={setSelectedStopVisible}
           onStopClick={handleStopClickFromMap}
           onVehicleClick={onVehicleClick}
           onVehicleSelect={onVehicleSelect}
@@ -663,7 +663,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
           routeType={selectedRouteType}
           selectedBikeUid={selectedBikeUid}
           selectedRouteId={selectedRouteId}
-          selectedStop={selectedStop && !stopModalOpen && !selectedBikeUid ? selectedStop : null}
+          selectedStop={stopBarStop}
           selectedStopId={selectedStopId}
           serviceId={serviceId}
           showCongestionHeatmap={showCongestionHeatmap}
@@ -759,23 +759,13 @@ export function GTFSMode({ config }: GTFSModeProps) {
             const activeVehicle = focusedTripId
               ? (vehicles.find((v) => v.tripId === focusedTripId) ?? null)
               : null;
-            const journeyDirectionKey = journeyContext
-              ? directionFilter === 'B'
-                ? '1'
-                : '0'
-              : null;
-
             return (
               <RouteVehiclePanel
                 activeTripId={focusedTripId}
                 clickedTripUpdate={focusedTripId ? followedTripUpdate : null}
                 clickedVehicle={activeVehicle}
                 clickedVehiclePos={focusedTripId ? followedVehicleParsedPos : null}
-                journeyDirectionKey={journeyDirectionKey}
-                journeyFromParentId={journeyContext?.fromParentId ?? null}
-                journeyToParentId={journeyContext?.toParentId ?? null}
                 loading={routeLoading}
-                onBackToJourney={journeyContext ? handleBackToJourney : undefined}
                 onClose={handleClearRoute}
                 onExpand={handleExpandRoute}
                 onShowLine={handleClearVehicleFocus}
@@ -788,22 +778,33 @@ export function GTFSMode({ config }: GTFSModeProps) {
                 routeTimetable={routeTimetable}
                 stopsById={stopsById}
                 timetableLoading={timetableLoading}
+                trip={routeTrip}
                 vehicles={vehicles}
               />
             );
           })()}
 
-        {/* Re-centre on the followed vehicle after a drag paused following.
-            Bottom-left: the disruptions chip and the map attribution own the right. */}
-        {canRecentre && (
-          <div className="absolute bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] left-[max(1rem,env(safe-area-inset-left))] z-[1100]">
+        {/* Back to the open vehicle or stop after the map was dragged away from it.
+            Bottom-left: the disruptions chip and the map attribution own the right.
+            On a phone the planner's button is below it. */}
+        {(canRecentre || lostStop) && (
+          <div className="absolute bottom-[calc(max(1.5rem,env(safe-area-inset-bottom,0px)+1rem)+3.75rem)] left-[max(1rem,env(safe-area-inset-left))] z-[1100] sm:bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))]">
             <button
-              className="btn btn-primary btn-sm rounded-full gap-1.5 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200"
-              onClick={handleResumeFollowing}
+              className="btn h-11 min-h-11 rounded-full border-base-300 bg-base-100 gap-1.5 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200"
+              onClick={
+                lostStop
+                  ? () =>
+                      setParentStationZoomTarget({
+                        lat: lostStop.lat,
+                        lon: lostStop.lon,
+                        zoom: config.stopZoom,
+                      })
+                  : handleResumeFollowing
+              }
               type="button"
             >
-              <LocateFixed className="w-4 h-4" />
-              {t('routeBar.recentreVehicle')}
+              {lostStop ? <MapPin className="w-4 h-4" /> : <LocateFixed className="w-4 h-4" />}
+              {t(lostStop ? 'routeBar.recentreStop' : 'routeBar.recentreVehicle')}
             </button>
           </div>
         )}
@@ -826,24 +827,19 @@ export function GTFSMode({ config }: GTFSModeProps) {
         )}
 
         {/* Stop Info Bar */}
-        {selectedStop && !stopModalOpen && !selectedBikeUid && (
+        {stopBarStop && (
           <StopInfoBar
-            journeyFilter={
-              stopJourneyFilter && stopJourneyFilter.stopId === selectedStopId
-                ? stopJourneyFilter
-                : null
-            }
             onBikeStationSelect={handleBikeStationClickFromStop}
-            onClearJourneyFilter={() => setStopJourneyFilter(null)}
             onClose={handleCloseStopInfo}
             onExpand={handleExpandStop}
             onRouteClick={handleRouteClickFromStop}
             onStopSelect={handleSelectStop}
             routesById={routesById}
             stackBelow={false}
-            stop={selectedStop}
+            stop={stopBarStop}
             stopAlerts={selectedStopAlerts}
             stopsById={stopsById}
+            trip={stopTrip}
           />
         )}
 
@@ -895,19 +891,9 @@ export function GTFSMode({ config }: GTFSModeProps) {
           )}
         </div>
 
-        {/* Floating plan journey button, and favourites once something is starred */}
+        {/* Favourites, once something is starred, and beside it on a wide screen the
+            trip planner; on a phone the planner sits at the bottom, by the thumb. */}
         <div className="absolute flex gap-2 top-[max(0.5rem,env(safe-area-inset-top))] left-[calc(3.5rem+env(safe-area-inset-left))] sm:top-[max(1rem,env(safe-area-inset-top))] sm:left-[calc(5rem+env(safe-area-inset-left))] z-[1000]">
-          <button
-            aria-label={t('search.planJourney')}
-            className="btn btn-circle btn-gps-inactive p-0 min-h-0 w-10 h-10 min-h-10 sm:w-14 sm:h-14 sm:min-h-14 shadow-2xl transition-all duration-300 ring-2 ring-white/5"
-            onClick={() => {
-              trackEvent('directions_opened');
-              openPlanJourney();
-            }}
-            type="button"
-          >
-            <RouteIcon className="w-5 h-5 sm:w-6 sm:h-6" />
-          </button>
           {favourites.count > 0 && (
             <button
               aria-label={t('favouritesModal.title')}
@@ -921,6 +907,14 @@ export function GTFSMode({ config }: GTFSModeProps) {
               <Star className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
           )}
+          <div className="fixed bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] left-[max(1rem,env(safe-area-inset-left))] sm:static">
+            <PlanTripButton
+              onClick={() => {
+                trackEvent('directions_opened');
+                openPlanJourney();
+              }}
+            />
+          </div>
         </div>
 
         {/* Locate error toast */}
@@ -947,16 +941,11 @@ export function GTFSMode({ config }: GTFSModeProps) {
 
         {/* Directions Modal */}
         <DirectionsModal
-          initialFromStop={
-            directionsRestore ? (stopsById.get(directionsRestore.fromParentId) ?? null) : null
-          }
-          initialToStop={
-            directionsRestore ? (stopsById.get(directionsRestore.toParentId) ?? null) : null
-          }
+          initialEnds={showTripResults ? openTrip?.ends : null}
           isOpen={directionsModalOpen}
           locateError={locateError}
           onClose={() => setDirectionsModalOpen(false)}
-          onSelectJourneyStop={handleSelectJourneyStop}
+          onOpenTrip={handleOpenTrip}
           routes={routes}
           stops={stops}
           stopsById={stopsById}
@@ -997,8 +986,8 @@ export function GTFSMode({ config }: GTFSModeProps) {
             }
             initialDirectionFilter={directionFilter}
             isOpen={routeViewLargeOpen}
-            journeyFromParentId={journeyContext?.fromParentId ?? null}
-            journeyToParentId={journeyContext?.toParentId ?? null}
+            journeyFromParentId={routeLeg?.parentStopIds[routeLeg.fromIndex]}
+            journeyToParentId={routeLeg?.parentStopIds[routeLeg.toIndex]}
             onClose={handleCloseRoute}
             onStopClick={handleStopClickFromRoute}
             onVehicleClick={handleVehicleClickFromRoute}
@@ -1014,13 +1003,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
         {selectedStop && (
           <StopModal
             isOpen={stopModalOpen}
-            journeyFilter={
-              stopJourneyFilter && stopJourneyFilter.stopId === selectedStopId
-                ? stopJourneyFilter
-                : null
-            }
             onBikeStationSelect={handleBikeStationClickFromStop}
-            onClearJourneyFilter={() => setStopJourneyFilter(null)}
             onClose={handleCloseStop}
             onRouteClick={handleRouteClickFromStop}
             onStopSelect={handleSelectStop}
@@ -1028,6 +1011,7 @@ export function GTFSMode({ config }: GTFSModeProps) {
             stop={selectedStop}
             stopAlerts={selectedStopAlerts}
             stopsById={stopsById}
+            trip={stopTrip}
           />
         )}
 
