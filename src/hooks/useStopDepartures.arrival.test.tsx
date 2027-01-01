@@ -45,7 +45,11 @@ afterEach(async () => {
  * A tram 630 m before stop `b`, at 5 m/s. Our stop is the one after `b`, 1,418 m
  * away in a straight line, and the timetable gives 6 minutes from `b` to it.
  */
-async function etaSeconds(plan: (target: string) => Promise<TripPlanFile>, dataDir: string) {
+async function etaSeconds(
+  plan: (target: string) => Promise<TripPlanFile>,
+  dataDir: string,
+  vehicle = { latitude: 45, longitude: 15.002, speed: 5 }
+) {
   const target = `arrival-${testId++}`;
   const trip = `day_trip-${testId}`;
   const ids = ['a', 'b', target, 'end'];
@@ -55,9 +59,7 @@ async function etaSeconds(plan: (target: string) => Promise<TripPlanFile>, dataD
       { code: id, id, lat: 45, locationType: 0, lon: 15 + i * 0.01, name: id, parentStation: null },
     ])
   );
-  fixtures.positions = new Map([
-    [trip, { latitude: 45, longitude: 15.002, routeId: '5', speed: 5 }],
-  ]);
+  fixtures.positions = new Map([[trip, { ...vehicle, routeId: '5' }]]);
   fixtures.fetchRouteActiveTrips.mockResolvedValue({
     trips: [{ direction: 0, headsign: 'End', id: trip, start: 20 }],
   });
@@ -89,6 +91,20 @@ describe('arrival minutes of a vehicle several stops away', () => {
     expect(seconds).toBeGreaterThan(126 + 306 - 4);
     expect(seconds).toBeLessThan(126 + 306 + 4);
     expect(fixtures.fetchTripPlan).toHaveBeenCalledWith('day', 'with-plan');
+  });
+
+  it('wait for the timetabled start while the vehicle stands at its first stop', async () => {
+    const seconds = await etaSeconds(
+      async (target) => ({
+        lines: [['5', 0, [0, 1, 2, 3], [[[4, 6, 2], [41]]]]],
+        stops: ['a', 'b', target, 'end'],
+      }),
+      'waiting-plan',
+      { latitude: 45, longitude: 15, speed: 0 }
+    );
+    // It is 00:36 and the run starts at 00:41: 5 minutes, then 0.85 of the timetable's 10.
+    expect(seconds).toBeGreaterThan(300 + 510 - 4);
+    expect(seconds).toBeLessThan(300 + 510 + 4);
   });
 
   it('fall back to the straight distance when the day has no timetable file', async () => {

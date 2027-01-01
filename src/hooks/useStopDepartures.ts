@@ -554,8 +554,9 @@ export function useStopDepartures(
 
         // GPS-derived ETA: the distance to the vehicle's next stop at its smoothed
         // speed, then the timetable from there to this stop. Without the day's
-        // timetable, or for a run it does not know, the straight distance to this
-        // stop stands in, which makes a vehicle several stops away look too close.
+        // timetable, for a run it does not know, or for a vehicle that is not on the
+        // line of its run, the straight distance to this stop stands in, which makes
+        // a vehicle several stops away look too close.
         let etaFromGpsSeconds: null | number = null;
         if (vehiclePos && distanceMeters !== null && !passedStop) {
           const speed = vehiclePos.speed ?? 5; // m/s
@@ -571,11 +572,13 @@ export function useStopDepartures(
             if (!run) continue;
             const runStops = run.stopIds.map((id) => stopsById.get(id));
             if (runStops.some((stop) => !stop)) break;
+            const runStartMinutes = scheduledMinutes - run.offsets[run.at];
             const alongRun = secondsAlongRun(
               { lat: vehiclePos.latitude, lon: vehiclePos.longitude, speed: vehiclePos.speed },
               runStops as Stop[],
               run.offsets,
-              run.at
+              run.at,
+              serviceMidnightSeconds + runStartMinutes * 60 - nowSeconds
             );
             if (alongRun !== null) etaFromGpsSeconds = Math.round(alongRun);
             break;
