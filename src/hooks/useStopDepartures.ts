@@ -59,7 +59,9 @@ export interface StopDeparture {
   delaySeconds: null | number;
   /** Straight-line distance vehicle → stop in metres; null = no GPS */
   distanceMeters: null | number;
-  /** GPS-derived ETA in seconds (distance / speed); null = no GPS or already passed */
+  /** True when the ETA follows the timetable along the run, not the straight distance. */
+  etaAlongRun: boolean;
+  /** GPS-derived ETA in seconds; null = no GPS or already passed */
   etaFromGpsSeconds: null | number;
   /**
    * Fused best estimate of seconds until arrival (used for ordering + countdown).
@@ -199,11 +201,12 @@ export function useStopDepartures(
   const tripUpdatesByKey = useMemo(() => indexByTripKey(tripUpdates), [tripUpdates]);
 
   // Today's timetable, and yesterday's for the runs still out after midnight: they
-  // say how long a vehicle takes from its next stop to this one. Only a board with
-  // a vehicle on it asks for them.
+  // say how long a tram takes from its next stop to this one. Only a board with
+  // a tram on it asks for them.
   const todayServiceId = calendar[localDateKey(nowMs)] ?? null;
   const yesterdayServiceId = calendar[localDateKey(nowMs - 86_400_000)] ?? null;
-  const runServiceIds = liveRouteKey
+  const hasLiveTram = liveRouteKey.split(',').some((id) => routesById.get(id)?.type === 0);
+  const runServiceIds = hasLiveTram
     ? [todayServiceId, yesterdayServiceId].filter((id): id is string => id !== null)
     : [];
   const runIndexes = useRunIndexes(runServiceIds, dataDir);
@@ -552,12 +555,13 @@ export function useStopDepartures(
           if (scheduledAbsoluteSeconds > windowEnd) continue;
         }
 
-        // GPS-derived ETA: the distance to the vehicle's next stop at its smoothed
+        // GPS-derived ETA, for a tram: the distance to its next stop at its smoothed
         // speed, then the timetable from there to this stop. Without the day's
         // timetable, for a run it does not know, or for a vehicle that is not on the
         // line of its run, the straight distance to this stop stands in, which makes
         // a vehicle several stops away look too close.
         let etaFromGpsSeconds: null | number = null;
+        let etaAlongRun = false;
         if (vehiclePos && distanceMeters !== null && !passedStop) {
           const speed = vehiclePos.speed ?? 5; // m/s
           etaFromGpsSeconds = Math.round(distanceMeters / Math.max(speed, 1));
@@ -566,7 +570,8 @@ export function useStopDepartures(
             scheduledMinutes >= 1440
               ? [previousServiceId, activeServiceId]
               : [activeServiceId, previousServiceId];
-          for (const serviceId of days) {
+          // Trams only: one pace fits them all day; buses are not measured on a working day.
+          for (const serviceId of route.type === 0 ? days : []) {
             const runs = serviceId && runIndexes.get(`${dataDir}|${serviceId}`);
             const run = runs ? findRun(runs, routeId, stopId, scheduledMinutes) : null;
             if (!run) continue;
@@ -580,7 +585,10 @@ export function useStopDepartures(
               run.at,
               serviceMidnightSeconds + runStartMinutes * 60 - nowSeconds
             );
-            if (alongRun !== null) etaFromGpsSeconds = Math.round(alongRun);
+            if (alongRun !== null) {
+              etaFromGpsSeconds = Math.round(alongRun);
+              etaAlongRun = true;
+            }
             break;
           }
         }
@@ -603,6 +611,7 @@ export function useStopDepartures(
           confidence: hasGps ? 'live' : 'scheduled',
           delaySeconds,
           distanceMeters,
+          etaAlongRun,
           etaFromGpsSeconds,
           etaSeconds,
           gpsArrivalMinutes: (nowSeconds - midnightSeconds + etaSeconds) / 60,

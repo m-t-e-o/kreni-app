@@ -102,7 +102,7 @@ export function DepartureCard({
     primaryColor = 'text-base-content/70';
     secondary = t('vehicleCard.departureUnconfirmed');
   } else if (isLive) {
-    const mins = shownMinutes(etaSeconds);
+    const mins = shownMinutes(etaSeconds, departure.etaAlongRun);
     primaryText = isAtStop ? t('vehicleCard.atStop') : t('vehicleCard.minutesTilde', { mins });
     primaryColor = 'text-success';
     // Live countdown and clock must describe the same GPS estimate. The scheduled

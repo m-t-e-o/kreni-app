@@ -50,6 +50,15 @@ async function etaSeconds(
   dataDir: string,
   vehicle = { latitude: 45, longitude: 15.002, speed: 5 }
 ) {
+  return (await row(plan, dataDir, vehicle)).etaSeconds;
+}
+
+async function row(
+  plan: (target: string) => Promise<TripPlanFile>,
+  dataDir: string,
+  vehicle = { latitude: 45, longitude: 15.002, speed: 5 },
+  type = 0
+) {
   const target = `arrival-${testId++}`;
   const trip = `day_trip-${testId}`;
   const ids = ['a', 'b', target, 'end'];
@@ -67,7 +76,8 @@ async function etaSeconds(
   fixtures.fetchRouteStops.mockResolvedValue({ orderedStops: { '0': ids }, stops: ids });
   fixtures.fetchTripPlan.mockImplementation(() => plan(target));
   function Probe() {
-    result = useStopDepartures(target, routes, stops, now, { dataDir });
+    const shown = type === 0 ? routes : new Map([['5', { ...routes.get('5')!, type }]]);
+    result = useStopDepartures(target, shown, stops, now, { dataDir });
     return null;
   }
   root = createRoot(container);
@@ -75,7 +85,7 @@ async function etaSeconds(
     root.render(<Probe />);
   });
   expect(result.departures).toHaveLength(1);
-  return result.departures[0].etaSeconds;
+  return result.departures[0];
 }
 
 describe('arrival minutes of a vehicle several stops away', () => {
@@ -105,6 +115,35 @@ describe('arrival minutes of a vehicle several stops away', () => {
     // It is 00:36 and the run starts at 00:41: 5 minutes, then 0.85 of the timetable's 10.
     expect(seconds).toBeGreaterThan(300 + 510 - 4);
     expect(seconds).toBeLessThan(300 + 510 + 4);
+  });
+
+  it('say when they come from the timetable, so that they are rounded to the nearest', async () => {
+    const plan = async (target: string): Promise<TripPlanFile> => ({
+      lines: [['5', 0, [0, 1, 2, 3], [[[4, 6, 2], [41]]]]],
+      stops: ['a', 'b', target, 'end'],
+    });
+    expect((await row(plan, 'flag-plan')).etaAlongRun).toBe(true);
+    await act(async () => root.unmount());
+    expect((await row(() => Promise.reject(new Error('offline')), 'flag-none')).etaAlongRun).toBe(
+      false
+    );
+  });
+
+  it('stay on the straight distance for a bus, whose pace on working days is not measured', async () => {
+    const bus = await row(
+      async (target) => ({
+        lines: [['5', 0, [0, 1, 2, 3], [[[4, 6, 2], [41]]]]],
+        stops: ['a', 'b', target, 'end'],
+      }),
+      'bus-plan',
+      undefined,
+      3
+    );
+    expect(bus.etaSeconds).toBeGreaterThan(280);
+    expect(bus.etaSeconds).toBeLessThan(288);
+    expect(bus.etaAlongRun).toBe(false);
+    // A board without a tram has no use for the day's timetable file.
+    expect(fixtures.fetchTripPlan).not.toHaveBeenCalledWith('day', 'bus-plan');
   });
 
   it('fall back to the straight distance when the day has no timetable file', async () => {
