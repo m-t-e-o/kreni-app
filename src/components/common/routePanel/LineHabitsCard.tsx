@@ -3,8 +3,10 @@
  *
  * Folded, it is one line: an amber note when the line is usually late right
  * now, otherwise a plain heading. Unfolded, it charts the kind of day it is
- * today: per part of the day, the usual delay and how far a bad day goes.
- * The figures come from the delay history, never from the vehicles on the map.
+ * today, one bar per hour: the usual delay, and on top of it how far a bad day
+ * goes. One hour is picked, this hour to begin with, and read out above the
+ * bars; tapping a bar picks its hour. This hour stays marked on the axis. The figures come from the delay history,
+ * never from the vehicles on the map.
  */
 
 import { ChevronDown, TriangleAlert } from 'lucide-react';
@@ -19,8 +21,14 @@ const HEADING = {
   work: 'lineHabits.headingWork',
 } as const;
 
-/** The longest bar stands for at least this many minutes, so small delays stay small. */
+/** The tallest bar stands for at least this many minutes, so small delays stay small. */
 const FULL_BAR_MIN_MINUTES = 10;
+
+/** Each bar starts rising this long after the one before it. */
+const BAR_STAGGER_MS = 14;
+
+/** The hour axis names every third hour. */
+const AXIS_EVERY_HOURS = 3;
 
 interface LineHabitsCardProps {
   /** The line's colour: the usual delay. */
@@ -30,20 +38,42 @@ interface LineHabitsCardProps {
   view: LineHabitsView;
 }
 
+type Row = LineHabitsView['rows'][number];
+
 export function LineHabitsCard({ color, softColor, view }: LineHabitsCardProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [pickedHour, setPickedHour] = useState<null | number>(null);
   const chartId = useId();
   const lateNow = usualLateMinutes(view.now);
   const heading = t(HEADING[view.kind]);
-  const fullBar = Math.max(FULL_BAR_MIN_MINUTES, ...view.rows.map((row) => row.bad));
 
-  const label = ({ from, to }: { from: number; to: number }) =>
-    to > 24
-      ? t('lineHabits.bandFrom', { from })
-      : from === view.rows[0].from && from < 6
-        ? t('lineHabits.bandUntil', { to })
-        : t('lineHabits.bandBetween', { from, to });
+  const { rows } = view;
+  // This hour to begin with; without a figure for it, the worst hour of the day.
+  const picked =
+    rows.find((row) => row.hour === pickedHour) ??
+    rows.find((row) => row.now) ??
+    rows.reduce((worst, row) =>
+      row.usual > worst.usual || (row.usual === worst.usual && row.bad > worst.bad) ? row : worst
+    );
+  const fullBar = Math.max(FULL_BAR_MIN_MINUTES, ...rows.map((row) => row.bad));
+  const firstHour = rows[0].hour;
+  const hours = Array.from({ length: rows[rows.length - 1].hour - firstHour + 1 }, (_, i) => ({
+    hour: firstHour + i,
+    row: rows.find((row) => row.hour === firstHour + i),
+  }));
+
+  const span = ({ hour }: Row) =>
+    t('lineHabits.hourSpan', { from: hour % 24, to: (hour + 1) % 24 });
+  const usually = (row: Row) => {
+    const late = usualLateMinutes(row);
+    return late === null
+      ? t('lineHabits.readOnTime')
+      : t('timetableCard.usuallyLate', { count: late });
+  };
+  const isMarked = (row?: Row) => !!row && (row === picked || row.now);
+  const onBadDay = (row: Row) =>
+    row.bad > shownUsual(row) ? t('lineHabits.readBad', { count: row.bad }) : '';
 
   return (
     <div>
@@ -80,68 +110,129 @@ export function LineHabitsCard({ color, softColor, view }: LineHabitsCardProps) 
       </button>
 
       {open && (
-        <div className="px-1 pt-3" id={chartId}>
-          {lateNow !== null && <h4 className="text-sm font-semibold">{heading}</h4>}
-          <div className="mb-1 mt-1.5 flex gap-4">
-            <Swatch fill={color}>{t('lineHabits.legendUsual')}</Swatch>
-            <Swatch fill={softColor}>{t('lineHabits.legendBad')}</Swatch>
-          </div>
-          <table className="w-full">
-            <tbody>
-              {view.rows.map((row) => {
-                const usual = usualLateMinutes({ ...row, band: 0 }) ?? 0;
-                const beyond = row.bad - usual;
+        <div className="line-habits-unfold" id={chartId}>
+          <div className="min-h-0 overflow-hidden px-1">
+            {lateNow !== null && <h4 className="pt-3 text-sm font-semibold">{heading}</h4>}
+
+            <p aria-live="polite" className="pt-2.5 text-sm leading-snug">
+              <strong className="mr-2 font-bold tabular-nums">{span(picked)}</strong>
+              {usually(picked)}
+              <span className="text-quiet">{onBadDay(picked)}</span>
+            </p>
+
+            <div aria-label={heading} className="mt-3 flex h-24 items-end gap-0.5" role="group">
+              {hours.map(({ hour, row }, i) =>
+                row ? (
+                  <button
+                    aria-current={row.now ? 'time' : undefined}
+                    aria-label={`${span(row)}: ${usually(row)}${onBadDay(row)}`}
+                    aria-pressed={row === picked}
+                    className="group flex h-full min-w-0 flex-1 items-end rounded-t-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-base-content"
+                    key={hour}
+                    onClick={() => setPickedHour(hour)}
+                    type="button"
+                  >
+                    <Bar
+                      color={color}
+                      delayMs={i * BAR_STAGGER_MS}
+                      fullBar={fullBar}
+                      picked={row === picked}
+                      row={row}
+                      softColor={softColor}
+                    />
+                  </button>
+                ) : (
+                  <span className="min-w-0 flex-1" key={hour} />
+                )
+              )}
+            </div>
+            <div aria-hidden className="flex gap-0.5 border-t border-base-300 pt-1" data-axis>
+              {hours.map(({ hour, row }) => {
+                const marked = row === picked || row?.now;
+                const named =
+                  marked ||
+                  (hour % AXIS_EVERY_HOURS === 0 &&
+                    !hours.some(
+                      (other) => isMarked(other.row) && Math.abs(other.hour - hour) === 1
+                    ));
                 return (
-                  <tr className="h-8" key={row.from}>
-                    <th
-                      aria-current={row.now ? 'time' : undefined}
-                      className={`whitespace-nowrap pr-2.5 text-left text-[13px] tabular-nums ${
-                        row.now ? 'font-bold' : 'font-normal text-quiet'
-                      }`}
-                      scope="row"
-                    >
-                      {label(row)}
-                    </th>
-                    <td aria-hidden className="w-28">
-                      <span className="flex gap-0.5">
-                        <span
-                          className="h-2.5"
-                          style={{
-                            background: color,
-                            borderRadius: beyond > 0 ? 0 : '0 4px 4px 0',
-                            width: usual > 0 ? `${(usual / fullBar) * 100}%` : 2,
-                          }}
-                        />
-                        {beyond > 0 && (
-                          <span
-                            className="h-2.5 rounded-r"
-                            style={{ background: softColor, width: `${(beyond / fullBar) * 100}%` }}
-                          />
-                        )}
+                  <span
+                    className="min-w-0 flex-1 whitespace-nowrap text-center text-[11px] tabular-nums leading-4 text-quiet"
+                    key={hour}
+                  >
+                    {named && (
+                      <span className={row === picked ? 'font-bold text-base-content' : ''}>
+                        {hour % 24}
                       </span>
-                    </td>
-                    <td className="whitespace-nowrap pl-2.5 text-right text-[13px] tabular-nums">
-                      <strong className="font-bold">
-                        {usual > 0
-                          ? t('lineHabits.rowUsual', { count: usual })
-                          : t('lineHabits.rowOnTime')}
-                      </strong>
-                      {beyond > 0 && (
-                        <span className="text-quiet">
-                          {t('lineHabits.rowBad', { count: row.bad })}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
+                    )}
+                    {row?.now && (
+                      <span className="-mx-2 block text-[10px] leading-3">
+                        {t('lineHabits.now')}
+                      </span>
+                    )}
+                  </span>
                 );
               })}
-            </tbody>
-          </table>
-          <p className="mt-2 text-[13px] leading-snug text-quiet">{t('lineHabits.footnote')}</p>
+            </div>
+
+            <div className="mt-2.5 flex gap-4">
+              <Swatch fill={color}>{t('lineHabits.legendUsual')}</Swatch>
+              <Swatch fill={softColor}>{t('lineHabits.legendBad')}</Swatch>
+            </div>
+            <p className="mt-2 text-[13px] leading-snug text-quiet">{t('lineHabits.footnote')}</p>
+          </div>
         </div>
       )}
     </div>
   );
+}
+
+/** One hour: the usual delay in the line's colour, a bad day's excess in its tint above. */
+function Bar({
+  color,
+  delayMs,
+  fullBar,
+  picked,
+  row,
+  softColor,
+}: {
+  color: string;
+  delayMs: number;
+  fullBar: number;
+  picked: boolean;
+  row: Row;
+  softColor: string;
+}) {
+  const usual = shownUsual(row);
+  const beyond = Math.max(0, row.bad - usual);
+  return (
+    <span
+      className={`line-habits-bar flex w-full flex-col gap-0.5 transition-opacity ${
+        picked ? '' : 'opacity-45 group-hover:opacity-80'
+      }`}
+      style={{
+        animationDelay: `${delayMs}ms`,
+        height: `${((usual + beyond) / fullBar) * 100}%`,
+        minHeight: 3,
+      }}
+    >
+      {beyond > 0 && (
+        <span
+          className="min-h-0 rounded-t-[4px]"
+          style={{ background: softColor, flexGrow: beyond }}
+        />
+      )}
+      <span
+        className={`min-h-[3px] ${beyond > 0 ? '' : 'rounded-t-[4px]'}`}
+        style={{ background: color, flexGrow: usual }}
+      />
+    </span>
+  );
+}
+
+/** The usual delay as the notes count it: under two minutes is on time. */
+function shownUsual(row: Row): number {
+  return usualLateMinutes(row) ?? 0;
 }
 
 function Swatch({ children, fill }: { children: string; fill: string }) {

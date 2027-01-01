@@ -4,7 +4,8 @@
  * `scripts/bake-line-habits.mjs`).
  *
  * Whole minutes per line, kind of day and part of the day: the usual (median)
- * delay, and the delay nine runs in ten stay under. The app uses them where it
+ * delay, and the delay nine runs in ten stay under. Lines that are late often
+ * enough to be worth a chart carry the same two figures hour by hour as well. The app uses them where it
  * has nothing better: for a departure with no vehicle position, on a line's own
  * panel, and for a change in a planned trip. A vehicle with a position is never
  * corrected by them.
@@ -15,8 +16,6 @@ export type DayKind = 'sat' | 'sun' | 'work';
 export interface LineHabit {
   /** Nine runs in ten are no later than this, minutes. */
   bad: number;
-  /** Index of the part of the day in the file's `bands`. */
-  band: number;
   /** The usual delay, minutes; negative is early. */
   usual: number;
 }
@@ -26,19 +25,21 @@ export interface LineHabitsFile {
   bands: [number, number][];
   built: string;
   /** Kind of day -> route id -> [usual, bad] per band, null where history is thin. */
-  days: Record<DayKind, Record<string, ([number, number] | null)[]>>;
+  days: Record<DayKind, Record<string, Cell[]>>;
+  /** The same per hour, 24 cells from hour `from` on, only for lines worth a chart. */
+  hours?: { days: Record<DayKind, Record<string, Cell[]>>; from: number };
 }
 
-/** What a line's panel shows: one row per part of the day that has a figure. */
+/** What a line's panel shows: one row per hour of the service day that has a figure. */
 export interface LineHabitsView {
   kind: DayKind;
-  /** The habit right now; null when this part of the day has no figure. */
+  /** The habit right now; null when there is no figure for it. */
   now: LineHabit | null;
-  rows: { bad: number; from: number; now: boolean; to: number; usual: number }[];
+  /** `hour` counts from the service day's midnight, so 25 is 1 h the next morning. */
+  rows: { bad: number; hour: number; now: boolean; usual: number }[];
 }
 
-/** A bad-day delay shorter than this does not make a line worth a chart. */
-const CHART_FROM_BAD_MINUTES = 5;
+type Cell = [number, number] | null;
 
 /** A usual delay shorter than this is not worth a note. */
 const NOTE_FROM_MINUTES = 2;
@@ -73,7 +74,10 @@ export function dayKindOf(calendar: Record<string, string>, date: Date): DayKind
   return kinds.get(serviceId) ?? kindOfWeekday(date.getDay());
 }
 
-/** The line's habit at a time given in minutes from the service day's midnight. */
+/**
+ * The line's habit at a time given in minutes from the service day's midnight:
+ * the figure for that hour where the line has one, else for the part of the day.
+ */
 export function habitAt(
   file: LineHabitsFile | null,
   routeId: string,
@@ -81,15 +85,16 @@ export function habitAt(
   serviceMinutes: number
 ): LineHabit | null {
   if (!file) return null;
-  const hour = Math.floor(serviceMinutes / 60);
-  const band = bandOf(file, hour < DAY_STARTS_AT_HOUR ? hour + 24 : hour);
-  const cell = file.days[kind]?.[routeId]?.[band];
-  return cell ? { bad: cell[1], band, usual: cell[0] } : null;
+  const hour = serviceHour(serviceMinutes);
+  const cell =
+    (file.hours && file.hours.days[kind]?.[routeId]?.[hour - file.hours.from]) ??
+    file.days[kind]?.[routeId]?.[bandOf(file, hour)];
+  return cell ? { bad: cell[1], usual: cell[0] } : null;
 }
 
 /**
- * The line's delays through the kind of day it is now, or null when there is
- * nothing to tell: no history, or a line that keeps to its timetable all day.
+ * The line's delays hour by hour through the kind of day it is now, or null
+ * when the line has no chart: it keeps to its timetable, or history is thin.
  */
 export function lineHabitsView(
   file: LineHabitsFile | null,
@@ -97,21 +102,17 @@ export function lineHabitsView(
   routeId: string,
   nowMs: number
 ): LineHabitsView | null {
-  if (!file) return null;
+  if (!file?.hours) return null;
   const { date, minutes } = serviceMoment(nowMs);
   const kind = dayKindOf(calendar, date);
-  const cells = file.days[kind]?.[routeId];
+  const cells = file.hours.days[kind]?.[routeId];
   if (!cells) return null;
-  const now = habitAt(file, routeId, kind, minutes);
-  const nowBand = bandOf(file, Math.floor(minutes / 60));
-  const rows = file.bands.flatMap(([from, to], band) => {
-    const cell = cells[band];
-    return cell ? [{ bad: cell[1], from, now: band === nowBand, to, usual: cell[0] }] : [];
-  });
-  const worthIt = rows.some(
-    (row) => row.usual >= NOTE_FROM_MINUTES || row.bad >= CHART_FROM_BAD_MINUTES
+  const { from } = file.hours;
+  const nowHour = serviceHour(minutes);
+  const rows = cells.flatMap((cell, i) =>
+    cell ? [{ bad: cell[1], hour: from + i, now: from + i === nowHour, usual: cell[0] }] : []
   );
-  return worthIt ? { kind, now, rows } : null;
+  return rows.length > 0 ? { kind, now: habitAt(file, routeId, kind, minutes), rows } : null;
 }
 
 /** The service day a wall-clock moment belongs to, and the minutes into it. */
@@ -159,4 +160,10 @@ function kindOfWeekday(day: number): DayKind {
 
 function pad(n: number): string {
   return String(n).padStart(2, '0');
+}
+
+/** The hour of the service day: the small hours count on from 24. */
+function serviceHour(serviceMinutes: number): number {
+  const hour = Math.floor(serviceMinutes / 60);
+  return hour < DAY_STARTS_AT_HOUR ? hour + 24 : hour;
 }

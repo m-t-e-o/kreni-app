@@ -662,6 +662,37 @@ body {
   min-height: 44px;
 }
 
+/* A line's delay chart: the panel makes room, then the bars rise one after
+   another from the hour axis. Without motion it is simply there. */
+.line-habits-unfold {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+@keyframes lineHabitsUnfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes lineHabitsBarRise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line-habits-unfold {
+    animation: lineHabitsUnfold 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .line-habits-bar {
+    transform-origin: bottom;
+    animation: lineHabitsBarRise 460ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+  }
+}
+
 /* Modal animations */
 @keyframes modal-fade-in {
   from {
