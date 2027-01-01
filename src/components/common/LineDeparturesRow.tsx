@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { StopDeparture } from '../../hooks/useStopDepartures';
 import type { LineDepartures } from '../../utils/nearbyStops';
 
+import { shownMinutes } from '../../utils/arrivalEstimate';
 import { formatTime24h } from '../../utils/gtfs';
 import { RouteBadge } from './RouteBadge';
 
@@ -25,9 +26,7 @@ export function LineDeparturesRow({
 
   const time = (departure: StopDeparture) => {
     if (isLive(departure)) {
-      // Rounded up, as on the board: promising too early makes people miss trust in it.
-      const mins = Math.max(1, Math.ceil(departure.etaSeconds / 60));
-      return t('vehicleCard.minutesTilde', { mins });
+      return t('vehicleCard.minutesTilde', { mins: shownMinutes(departure.etaSeconds) });
     }
     return formatTime24h(
       departure.realtimeSource !== null && departure.delaySeconds !== null

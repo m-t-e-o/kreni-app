@@ -6,10 +6,19 @@
  * makes vehicles look too close. Here the distance only counts up to the
  * vehicle's next stop; from there on the timetable says how long the run takes.
  *
+ * The position is the only thing the feed says that is taken as true. From the
+ * timetable only the order of the stops and the minutes between them are used,
+ * never the time of day, and only while the position agrees with them: a vehicle
+ * off the line of its run, or past our stop, gets no estimate here and the caller
+ * falls back on the straight distance. The one time of day that counts is the
+ * start of the run, for a vehicle that still stands at its first stop.
+ *
  * Measured on the afternoon of Friday 1 January 2027, a holiday, against where
  * the vehicles really were: for a vehicle 5 to 12 minutes away the median error
  * was about 60 s for trams and 70 s for buses, where the straight distance was
- * off by about 160 s for both.
+ * off by about 160 s for both. A quarter of all readings were vehicles waiting
+ * at their first stop; counting on the timetabled start cut their median error
+ * from about 4 minutes (trams) and 7 minutes (buses) to under 2.
  */
 
 import type { TripPlanFile } from './gtfs';
@@ -37,8 +46,18 @@ interface Run {
 
 /** The speed to assume for a vehicle that reports none, in m/s. */
 const FALLBACK_SPEED = 5;
+/** No run averages more than this between stops, in m/s, whatever its timetable says. */
+const FASTEST_RUN = 20;
 /** Within this distance of a stop the vehicle is at it, not past it. */
 const NEAR_STOP_METRES = 75;
+/**
+ * Further than this from the straight lines between its stops, the vehicle is not
+ * on the run the timetable describes: a detour, or a trip id that is not its own.
+ * Streets bend, so a vehicle on its run can be a few hundred metres off them.
+ */
+const OFF_LINE_METRES = 500;
+/** No run averages less than this between stops, in m/s, whatever its timetable says. */
+const SLOWEST_RUN = 2;
 /**
  * The share of the timetable's minutes a run really takes. The timetable is in
  * whole minutes and leaves slack: five months of delays show trams at 0.92 of it
@@ -89,19 +108,64 @@ export function indexRuns(plan: TripPlanFile): RunIndex {
 /**
  * Seconds until the vehicle is at stop `at` of its run: the distance to its next
  * stop at its own speed, then the timetable's minutes at the pace vehicles really
- * keep. Null once it is past our stop.
+ * keep. A vehicle still at its first stop is not expected to leave before the run
+ * starts, in `startsInSeconds`. Null once it is past our stop or off the line.
  */
 export function secondsAlongRun(
   vehicle: { lat: number; lon: number; speed?: number },
   stops: { lat: number; lon: number }[],
   offsets: number[],
-  at: number
+  at: number,
+  startsInSeconds = 0
 ): null | number {
   const metres = (i: number) =>
     haversineMeters(vehicle.lat, vehicle.lon, stops[i].lat, stops[i].lon);
   const progress = computeVehicleStopProgress(vehicle.lat, vehicle.lon, stops);
   const next = stops.findIndex((_, i) => progress <= i || metres(i) <= NEAR_STOP_METRES);
   if (next < 0 || next > at) return null;
-  const toNext = metres(next) / Math.max(vehicle.speed ?? FALLBACK_SPEED, 1);
-  return toNext + (offsets[at] - offsets[next]) * 60 * TIMETABLE_PACE;
+  if (metresOffLine(vehicle, stops) > OFF_LINE_METRES) return null;
+
+  let way = 0;
+  for (let i = next; i < at; i++) {
+    way += haversineMeters(stops[i].lat, stops[i].lon, stops[i + 1].lat, stops[i + 1].lon);
+  }
+  const ride = (minutes: number) => minutes * 60 * TIMETABLE_PACE;
+  const fromNext = Math.min(
+    Math.max(ride(offsets[at] - offsets[next]), way / FASTEST_RUN),
+    way / SLOWEST_RUN
+  );
+  const seconds = metres(next) / Math.max(vehicle.speed ?? FALLBACK_SPEED, 1) + fromNext;
+  return next === 0 ? Math.max(seconds, startsInSeconds + ride(offsets[at])) : seconds;
+}
+
+/**
+ * The minutes to show for an estimate: the nearest whole minute, never less than 1.
+ * Rounding up suited the straight distance, which made vehicles look too close.
+ * With the timetable rule it showed a tram 1 to 5 minutes away a minute or more
+ * later than it came in 34% of readings; to the nearest minute that is 18%.
+ */
+export function shownMinutes(seconds: number): number {
+  return Math.max(1, Math.round(seconds / 60));
+}
+
+/** How far the vehicle is from the straight lines that join the stops of its run. */
+function metresOffLine(
+  vehicle: { lat: number; lon: number },
+  stops: { lat: number; lon: number }[]
+): number {
+  const perDegree = 111_320;
+  const east = Math.cos((vehicle.lat * Math.PI) / 180) * perDegree;
+  const x = (stop: { lon: number }) => (stop.lon - vehicle.lon) * east;
+  const y = (stop: { lat: number }) => (stop.lat - vehicle.lat) * perDegree;
+  let nearest = Math.hypot(x(stops[0]), y(stops[0]));
+  for (let i = 0; i < stops.length - 1; i++) {
+    const dx = x(stops[i + 1]) - x(stops[i]);
+    const dy = y(stops[i + 1]) - y(stops[i]);
+    const length = dx * dx + dy * dy;
+    const along = length
+      ? Math.max(0, Math.min(1, -(x(stops[i]) * dx + y(stops[i]) * dy) / length))
+      : 0;
+    nearest = Math.min(nearest, Math.hypot(x(stops[i]) + along * dx, y(stops[i]) + along * dy));
+  }
+  return nearest;
 }

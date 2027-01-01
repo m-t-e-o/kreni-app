@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { StopDeparture } from '../../hooks/useStopDepartures';
 
+import { shownMinutes } from '../../utils/arrivalEstimate';
 import { formatRoughDistance } from '../../utils/format';
 import { formatTime24h } from '../../utils/gtfs';
 import { isNightRoute } from '../../utils/nightLines';
@@ -101,9 +102,7 @@ export function DepartureCard({
     primaryColor = 'text-base-content/70';
     secondary = t('vehicleCard.departureUnconfirmed');
   } else if (isLive) {
-    // Ceil, not round: the straight-line ETA already errs early and red lights push
-    // reality later — under-promising trains users to distrust the green numbers.
-    const mins = Math.max(1, Math.ceil(etaSeconds / 60));
+    const mins = shownMinutes(etaSeconds);
     primaryText = isAtStop ? t('vehicleCard.atStop') : t('vehicleCard.minutesTilde', { mins });
     primaryColor = 'text-success';
     // Live countdown and clock must describe the same GPS estimate. The scheduled
