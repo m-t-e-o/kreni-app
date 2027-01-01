@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+
+import type { TripPlanFile } from './gtfs';
+
+import { findRun, indexRuns, secondsAlongRun } from './arrivalEstimate';
+
+// Line 6 calls at a, b, c and d. Most runs take 2, 3 and 4 minutes between them
+// and start at 300, 310 and 320; one slower run starts at 400.
+const plan: TripPlanFile = {
+  lines: [
+    [
+      '6',
+      0,
+      [0, 1, 2, 3],
+      [
+        [
+          [2, 3, 4],
+          [300, 10, 10],
+        ],
+        [[3, 5, 6], [400]],
+      ],
+    ],
+    ['6', 1, [3, 2, 1, 0], [[[4, 3, 2], [305]]]],
+    ['7', 0, [0, 2], [[[9], [300]]]],
+  ],
+  stops: ['a', 'b', 'c', 'd'],
+};
+const runs = indexRuns(plan);
+
+describe('findRun', () => {
+  it('finds the run of a line that is at a stop at a given minute', () => {
+    expect(findRun(runs, '6', 'c', 315)).toEqual({
+      at: 2,
+      offsets: [0, 2, 5, 9],
+      stopIds: ['a', 'b', 'c', 'd'],
+    });
+  });
+
+  it('tells runs of different pace apart', () => {
+    expect(findRun(runs, '6', 'c', 408)?.offsets).toEqual([0, 3, 8, 14]);
+  });
+
+  it('tells the two directions apart', () => {
+    expect(findRun(runs, '6', 'c', 309)?.stopIds).toEqual(['d', 'c', 'b', 'a']);
+  });
+
+  it('finds nothing when no run of the line is there at that minute', () => {
+    expect(findRun(runs, '6', 'c', 316)).toBeNull();
+    expect(findRun(runs, '7', 'b', 302)).toBeNull();
+    expect(findRun(runs, '8', 'a', 300)).toBeNull();
+  });
+});
+
+describe('secondsAlongRun', () => {
+  // The line goes 775 m east, turns back and returns along a street 110 m to the
+  // north, so its last stop is close to its first one as the crow flies.
+  const stops = [
+    { lat: 45.8, lon: 16 },
+    { lat: 45.8, lon: 16.01 },
+    { lat: 45.801, lon: 16.01 },
+    { lat: 45.801, lon: 16 },
+  ];
+  const offsets = [0, 3, 4, 7];
+
+  it('rides the timetable past the next stop instead of cutting across', () => {
+    // 155 m before the second stop, at 5 m/s: 31 s to it. The timetable gives 4 minutes
+    // from there, and vehicles take about 0.85 of what it gives.
+    const seconds = secondsAlongRun({ lat: 45.8, lon: 16.008, speed: 5 }, stops, offsets, 3);
+    expect(seconds).toBeGreaterThan(31 + 204 - 2);
+    expect(seconds).toBeLessThan(31 + 204 + 2);
+  });
+
+  it('uses the distance alone when our stop is the next one', () => {
+    const seconds = secondsAlongRun({ lat: 45.801, lon: 16.002, speed: 5 }, stops, offsets, 3);
+    expect(seconds).toBeGreaterThan(29);
+    expect(seconds).toBeLessThan(33);
+  });
+
+  it('assumes 5 m/s when the speed is unknown and at least 1 m/s when it crawls', () => {
+    const at = { lat: 45.8, lon: 16.008 };
+    expect(secondsAlongRun(at, stops, offsets, 1)).toBeCloseTo(31, 0);
+    expect(secondsAlongRun({ ...at, speed: 0.2 }, stops, offsets, 1)).toBeCloseTo(155, 0);
+  });
+
+  it('counts a vehicle standing at a stop as not past it', () => {
+    expect(secondsAlongRun({ lat: 45.8, lon: 16.0102, speed: 0 }, stops, offsets, 1)).toBeLessThan(
+      20
+    );
+  });
+
+  it('says nothing once the vehicle is past our stop', () => {
+    expect(secondsAlongRun({ lat: 45.8005, lon: 16.0101, speed: 5 }, stops, offsets, 0)).toBeNull();
+  });
+});

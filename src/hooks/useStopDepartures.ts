@@ -37,6 +37,7 @@ import type {
 } from '../utils/gtfs';
 
 import { useRealtimeStore } from '../stores/realtimeStore';
+import { findRun, secondsAlongRun } from '../utils/arrivalEstimate';
 import {
   fetchRouteActiveTrips,
   fetchRouteStops,
@@ -47,6 +48,7 @@ import { indexByTripKey, matchRealtime } from '../utils/tripIdMatch';
 import { computeVehicleStopProgress } from '../utils/vehicles';
 import { vehicleServiceState, type VehicleServiceState } from '../utils/vehicleServiceState';
 import { useInitialData } from './useInitialData';
+import { useRunIndexes } from './useRunIndexes';
 
 export interface StopDeparture {
   /** Adjusted clock time (minutes from midnight): scheduledMinutes + delaySeconds/60 */
@@ -196,6 +198,16 @@ export function useStopDepartures(
   const vehiclePositionsByKey = useMemo(() => indexByTripKey(vehiclePositions), [vehiclePositions]);
   const tripUpdatesByKey = useMemo(() => indexByTripKey(tripUpdates), [tripUpdates]);
 
+  // Today's timetable, and yesterday's for the runs still out after midnight: they
+  // say how long a vehicle takes from its next stop to this one. Only a board with
+  // a vehicle on it asks for them.
+  const todayServiceId = calendar[localDateKey(nowMs)] ?? null;
+  const yesterdayServiceId = calendar[localDateKey(nowMs - 86_400_000)] ?? null;
+  const runServiceIds = liveRouteKey
+    ? [todayServiceId, yesterdayServiceId].filter((id): id is string => id !== null)
+    : [];
+  const runIndexes = useRunIndexes(runServiceIds, dataDir);
+
   // Track the stopId for which data is currently being fetched (stale-check guard)
   const fetchingForStopId = useRef<null | string>(null);
 
@@ -284,17 +296,10 @@ export function useStopDepartures(
     const windowEnd = nowSeconds + lookaheadMinutes * 60;
 
     // Today's active service ID — used to filter scheduled-only rows to today's calendar
-    // slice. Derived from the *local* date: toISOString() is UTC and, this being UTC+1/+2,
-    // would keep serving yesterday's calendar entry until 01:00/02:00 local.
-    const localDateStr = (ms: number) => {
-      const d = new Date(ms);
-      return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(
-        d.getDate()
-      ).padStart(2, '0')}`;
-    };
-    const activeServiceId = calendar[localDateStr(nowMs)] ?? null;
+    // slice.
+    const activeServiceId = todayServiceId;
     // Yesterday's service still owns its after-midnight (≥ 24:00) trips in the early hours
-    const previousServiceId = calendar[localDateStr(nowMs - 86_400_000)] ?? null;
+    const previousServiceId = yesterdayServiceId;
 
     const targetStop = stopsById.get(stopId);
 
@@ -547,13 +552,34 @@ export function useStopDepartures(
           if (scheduledAbsoluteSeconds > windowEnd) continue;
         }
 
-        // GPS-derived ETA: distance / smoothed speed (fallback 5 m/s city transit
-        // estimate). Straight-line distance ≤ route distance, so this systematically
-        // errs on the early side — the safe direction for a rider.
+        // GPS-derived ETA: the distance to the vehicle's next stop at its smoothed
+        // speed, then the timetable from there to this stop. Without the day's
+        // timetable, or for a run it does not know, the straight distance to this
+        // stop stands in, which makes a vehicle several stops away look too close.
         let etaFromGpsSeconds: null | number = null;
         if (vehiclePos && distanceMeters !== null && !passedStop) {
           const speed = vehiclePos.speed ?? 5; // m/s
           etaFromGpsSeconds = Math.round(distanceMeters / Math.max(speed, 1));
+          // After midnight the same minute can be in both days' timetables.
+          const days =
+            scheduledMinutes >= 1440
+              ? [previousServiceId, activeServiceId]
+              : [activeServiceId, previousServiceId];
+          for (const serviceId of days) {
+            const runs = serviceId && runIndexes.get(`${dataDir}|${serviceId}`);
+            const run = runs ? findRun(runs, routeId, stopId, scheduledMinutes) : null;
+            if (!run) continue;
+            const runStops = run.stopIds.map((id) => stopsById.get(id));
+            if (runStops.some((stop) => !stop)) break;
+            const alongRun = secondsAlongRun(
+              { lat: vehiclePos.latitude, lon: vehiclePos.longitude, speed: vehiclePos.speed },
+              runStops as Stop[],
+              run.offsets,
+              run.at
+            );
+            if (alongRun !== null) etaFromGpsSeconds = Math.round(alongRun);
+            break;
+          }
         }
 
         // Fused ETA: for live rows the GPS position is the trusted signal — the schedule
@@ -645,7 +671,10 @@ export function useStopDepartures(
     nowMs,
     stopsById,
     routesById,
-    calendar,
+    todayServiceId,
+    yesterdayServiceId,
+    runIndexes,
+    dataDir,
     lookaheadMinutes,
   ]);
 
@@ -678,4 +707,15 @@ function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number)
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/**
+ * The key of a day in the calendar, from the *local* date: toISOString() is UTC and,
+ * this being UTC+1/+2, would keep serving yesterday's entry until 01:00/02:00 local.
+ */
+function localDateKey(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
 }
