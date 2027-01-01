@@ -26,7 +26,8 @@ export function LineDeparturesRow({
 
   const time = (departure: StopDeparture) => {
     if (isLive(departure)) {
-      return t('vehicleCard.minutesTilde', { mins: shownMinutes(departure.etaSeconds) });
+      const mins = shownMinutes(departure.etaSeconds, departure.etaAlongRun);
+      return t('vehicleCard.minutesTilde', { mins });
     }
     return formatTime24h(
       departure.realtimeSource !== null && departure.delaySeconds !== null

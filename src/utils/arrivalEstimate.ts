@@ -19,6 +19,11 @@
  * off by about 160 s for both. A quarter of all readings were vehicles waiting
  * at their first stop; counting on the timetabled start cut their median error
  * from about 5 minutes (trams) and 7 minutes (buses) to under 2.
+ *
+ * The board uses this for trams only. Five months of delays show trams at
+ * 0.92 to 0.95 of the timetable in every part of a working day, so one pace fits
+ * them. Buses take about 1.1 of it by day and 1.2 in the afternoon peak, which
+ * this pace would show minutes too early, and no working day has been measured.
  */
 
 import type { TripPlanFile } from './gtfs';
@@ -139,13 +144,14 @@ export function secondsAlongRun(
 }
 
 /**
- * The minutes to show for an estimate: the nearest whole minute, never less than 1.
- * Rounding up suited the straight distance, which made vehicles look too close.
- * With the timetable rule it showed a tram 1 to 5 minutes away a minute or more
- * later than it came in 34% of readings; to the nearest minute that is 18%.
+ * The minutes to show for an estimate, never less than 1. An estimate along the
+ * run is rounded to the nearest minute. The straight distance makes vehicles look
+ * too close and is rounded up, as it always was. Rounded up, the estimate along
+ * the run showed a tram 1 to 5 minutes away a minute or more later than it came
+ * in 34% of readings; to the nearest minute that is 18%.
  */
-export function shownMinutes(seconds: number): number {
-  return Math.max(1, Math.round(seconds / 60));
+export function shownMinutes(seconds: number, alongRun: boolean): number {
+  return Math.max(1, alongRun ? Math.round(seconds / 60) : Math.ceil(seconds / 60));
 }
 
 /** How far the vehicle is from the straight lines that join the stops of its run. */

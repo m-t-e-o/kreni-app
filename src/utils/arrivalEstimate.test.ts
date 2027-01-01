@@ -125,14 +125,21 @@ describe('secondsAlongRun', () => {
 });
 
 describe('shownMinutes', () => {
-  it('rounds to the nearest minute', () => {
-    expect(shownMinutes(130)).toBe(2);
-    expect(shownMinutes(150)).toBe(3);
-    expect(shownMinutes(719)).toBe(12);
+  it('rounds an estimate along the run to the nearest minute', () => {
+    expect(shownMinutes(130, true)).toBe(2);
+    expect(shownMinutes(150, true)).toBe(3);
+    expect(shownMinutes(719, true)).toBe(12);
+  });
+
+  it('rounds the straight distance up, which makes vehicles look too close', () => {
+    expect(shownMinutes(130, false)).toBe(3);
+    expect(shownMinutes(121, false)).toBe(3);
+    expect(shownMinutes(120, false)).toBe(2);
   });
 
   it('never shows less than a minute', () => {
-    expect(shownMinutes(20)).toBe(1);
-    expect(shownMinutes(0)).toBe(1);
+    expect(shownMinutes(20, true)).toBe(1);
+    expect(shownMinutes(0, true)).toBe(1);
+    expect(shownMinutes(0, false)).toBe(1);
   });
 });
