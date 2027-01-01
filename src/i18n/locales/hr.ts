@@ -98,6 +98,23 @@ const hr = {
       loadingTransit: 'Učitavanje podataka...',
       zoomForStops: 'Zumiraj za prikaz stanica',
     },
+    lineHabits: {
+      bandBetween: '{{from}}–{{to}} h',
+      bandFrom: 'od {{from}} h',
+      bandUntil: 'do {{to}} h',
+      footnote:
+        'Iz ZET-ovih podataka o kašnjenju od srpnja 2026. U lošem danu: devet od deset vožnji prođe bolje.',
+      headingSat: 'Kašnjenje subotom',
+      headingSun: 'Kašnjenje nedjeljom i blagdanom',
+      headingWork: 'Kašnjenje radnim danom',
+      legendBad: 'u lošem danu',
+      legendUsual: 'obično',
+      nowLate: 'Sada obično kasni {{count}} min',
+      nowLateBad: ', a u lošem danu do {{count}}.',
+      rowBad: ', do {{count}}',
+      rowOnTime: 'na vrijeme',
+      rowUsual: '{{count}} min',
+    },
     mapSavedPlaces: {
       atCap: 'Možeš spremiti najviše {{max}} mjesta. Ukloni jedno da dodaš novo.',
     },
@@ -489,6 +506,7 @@ const hr = {
       inOneMin: '1 min',
       perSchedule: 'prema redu vožnje',
       scheduleOnly: 'red vožnje',
+      usuallyLate: 'obično kasni {{count}} min',
     },
     trip: {
       alreadyPassed: 'Ovo vozilo je već prošlo stanicu {{stop}}.',
@@ -516,6 +534,9 @@ const hr = {
       stops_one: '{{count}} stanica',
       stops_other: '{{count}} stanica',
       then: 'Zatim',
+      tightChange: 'Presjedanje je tijesno.',
+      tightChangeWhy:
+        'Linija {{line}} u ovo doba obično kasni {{usual}} min, a za presjedanje imaš {{wait}} min.',
       towards: 'Prema: {{place}}',
       vehicleAway_few: '{{vehicle}} je {{count}} stanice od tebe',
       vehicleAway_one: '{{vehicle}} je {{count}} stanicu od tebe',

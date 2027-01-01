@@ -1,4 +1,11 @@
-import { BusFront, ChevronDown, ChevronRight, Footprints, TramFront } from 'lucide-react';
+import {
+  BusFront,
+  ChevronDown,
+  ChevronRight,
+  Footprints,
+  TramFront,
+  TriangleAlert,
+} from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,7 +13,10 @@ import type { Stop } from '../../../utils/gtfs';
 import type { OpenTrip } from '../../../utils/openTrip';
 import type { PlannedTrip, TripEnd, TripLeg } from '../../../utils/tripPlan';
 
+import { loadedCalendar } from '../../../hooks/useInitialData';
+import { useLineHabits } from '../../../hooks/useLineHabits';
 import { useTripApproach } from '../../../hooks/useTripApproach';
+import { tightChange } from '../../../utils/lineHabits';
 import { routeBadgeColor } from '../../../utils/routeStyle';
 import { RouteBadge } from '../RouteBadge';
 
@@ -98,6 +108,22 @@ function TripSteps({
   const tram = first.route.type === 0;
   const Vehicle = tram ? TramFront : BusFront;
 
+  // Changes the arriving line usually eats up: its usual delay against the wait.
+  const habits = useLineHabits();
+  const tight = legs.flatMap((leg, i) => {
+    if (i === 0) return [];
+    const { arrivalMs } = time.legs[i - 1];
+    const risk = tightChange(habits, loadedCalendar(), {
+      arrivalMs,
+      routeId: legs[i - 1].route.id,
+      waitMinutes: Math.max(
+        0,
+        Math.round((time.legs[i].departureMs - arrivalMs) / 60_000) - leg.walkBefore
+      ),
+    });
+    return risk ? [{ ...risk, line: legs[i - 1].route.shortName }] : [];
+  });
+
   const nameAt = (leg: TripLeg, i: number) => stopsById.get(leg.parentStopIds[i])?.name ?? '';
   const walk = (minutes: number) => t('nearbyStops.walk', { minutes });
 
@@ -107,6 +133,16 @@ function TripSteps({
       onClick={() => onOpenTrip({ boardStopIds: legs.map((leg) => leg.boardStopId), option })}
       type="button"
     >
+      {tight.map(({ line, usual, wait }) => (
+        <span className="mb-2 flex gap-2.5 rounded-lg bg-late/15 px-3 py-2.5" key={line}>
+          <TriangleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-late" />
+          <span className="text-sm leading-snug">
+            <strong className="font-semibold">{t('trip.tightChange')}</strong>{' '}
+            {t('trip.tightChangeWhy', { line, usual, wait })}
+          </span>
+        </span>
+      ))}
+
       {stopsAway !== null && (
         <Step
           below={DASHED}

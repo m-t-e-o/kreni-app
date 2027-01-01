@@ -91,6 +91,23 @@ const de = {
       loadingTransit: 'Daten werden geladen…',
       zoomForStops: 'Hineinzoomen, um Haltestellen anzuzeigen',
     },
+    lineHabits: {
+      bandBetween: '{{from}}–{{to}} Uhr',
+      bandFrom: 'ab {{from}} Uhr',
+      bandUntil: 'bis {{to}} Uhr',
+      footnote:
+        'Aus den Verspätungsmeldungen von ZET seit Juli 2026. An einem schlechten Tag: Neun von zehn Fahrten sind pünktlicher.',
+      headingSat: 'Verspätung an Samstagen',
+      headingSun: 'Verspätung an Sonn- und Feiertagen',
+      headingWork: 'Verspätung an Werktagen',
+      legendBad: 'an einem schlechten Tag',
+      legendUsual: 'meist',
+      nowLate: 'Jetzt meist {{count}} Min. verspätet',
+      nowLateBad: ', an einem schlechten Tag bis zu {{count}}.',
+      rowBad: ', bis {{count}}',
+      rowOnTime: 'pünktlich',
+      rowUsual: '{{count}} Min.',
+    },
     mapSavedPlaces: {
       atCap:
         'Du kannst höchstens {{max}} Orte speichern. Entferne einen, um einen neuen hinzuzufügen.',
@@ -473,6 +490,7 @@ const de = {
       inOneMin: '1 Min.',
       perSchedule: 'laut Fahrplan',
       scheduleOnly: 'Fahrplan',
+      usuallyLate: 'meist {{count}} Min. verspätet',
     },
     trip: {
       alreadyPassed: 'Dieses Fahrzeug ist schon an {{stop}} vorbei.',
@@ -497,6 +515,9 @@ const de = {
       stops_one: '{{count}} Haltestelle',
       stops_other: '{{count}} Haltestellen',
       then: 'Dann',
+      tightChange: 'Der Umstieg ist knapp.',
+      tightChangeWhy:
+        'Linie {{line}} ist um diese Zeit meist {{usual}} Min. verspätet, zum Umsteigen hast du {{wait}} Min.',
       towards: 'Richtung {{place}}',
       vehicleAway_one: '{{vehicle}} ist {{count}} Haltestelle entfernt',
       vehicleAway_other: '{{vehicle}} ist {{count}} Haltestellen entfernt',

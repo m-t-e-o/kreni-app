@@ -28,19 +28,23 @@ import type { VehiclePosition } from '../../../utils/vehicles';
 import type { TripStripProps } from '../TripStrip';
 
 import { useGTFSMode } from '../../../contexts/GTFSModeContext';
+import { loadedCalendar } from '../../../hooks/useInitialData';
+import { useLineHabits } from '../../../hooks/useLineHabits';
 import { useMapTopOverlay } from '../../../hooks/useMapTopOverlay';
 import { useStaticTripResolver } from '../../../hooks/useStaticTripResolver';
 import { useSettingsStore } from '../../../stores/settingsStore';
 import { exceptionalJourneyEnd } from '../../../utils/journeyDestination';
+import { lineHabitsView, usualLateMinutes } from '../../../utils/lineHabits';
 import { isNightRoute } from '../../../utils/nightLines';
 import { getRouteSuspension, parseFeedDate } from '../../../utils/routeService';
-import { MARK_AMBER, routeBadgeColor } from '../../../utils/routeStyle';
+import { MARK_AMBER, routeBadgeColor, routeSoftColor } from '../../../utils/routeStyle';
 import { NightMoon } from '../NightMoon';
 import { RouteDirectionHeader } from '../RouteDirectionHeader';
 import { RouteStopList } from '../RouteStopList';
 import { ServiceAlertBanner } from '../ServiceAlertBanner';
 import { TripStrip } from '../TripStrip';
 import { FocusedVehicleCard } from './FocusedVehicleCard';
+import { LineHabitsCard } from './LineHabitsCard';
 
 const DATE_FMT = new Intl.DateTimeFormat('hr-HR', { day: 'numeric', month: 'short' });
 
@@ -115,6 +119,19 @@ export function RouteVehiclePanel({
   const isFav = favouriteRouteIds.includes(route.id);
   // Why the line looks dead: it is out of service for a stretch, not just idle.
   const suspension = getRouteSuspension(route, new Date());
+
+  // What the line usually does on a day like today. With the banners while it
+  // is usually late right now, below the stops otherwise.
+  const lineHabits = useLineHabits(dataDir);
+  const [openedAtMs] = useState(Date.now);
+  const habitsView = useMemo(
+    () => lineHabitsView(lineHabits, loadedCalendar(dataDir), route.id, openedAtMs),
+    [lineHabits, dataDir, route.id, openedAtMs]
+  );
+  const usuallyLateNow = usualLateMinutes(habitsView?.now ?? null) !== null;
+  const habitsCard = habitsView && !activeTripId && (
+    <LineHabitsCard color={color} softColor={routeSoftColor(route)} view={habitsView} />
+  );
 
   const [compactListDirectionKey, setCompactListDirectionKey] = useState('');
 
@@ -276,6 +293,8 @@ export function RouteVehiclePanel({
           />
         )}
 
+        {usuallyLateNow && habitsCard && <div className="mb-3">{habitsCard}</div>}
+
         {/* Body */}
         {hasDirections ? (
           <div className="space-y-2">
@@ -355,6 +374,8 @@ export function RouteVehiclePanel({
                     {t('routeBar.tapVehiclesHint')}
                   </p>
                 )}
+
+                {!usuallyLateNow && habitsCard}
               </>
             )}
           </div>

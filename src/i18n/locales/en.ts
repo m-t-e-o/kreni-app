@@ -90,6 +90,23 @@ const en = {
       loadingTransit: 'Loading data…',
       zoomForStops: 'Zoom in to show stops',
     },
+    lineHabits: {
+      bandBetween: '{{from}}:00–{{to}}:00',
+      bandFrom: 'from {{from}}:00',
+      bandUntil: 'until {{to}}:00',
+      footnote:
+        "From ZET's delay reports since July 2026. On a bad day: nine runs in ten do better.",
+      headingSat: 'Delays on Saturdays',
+      headingSun: 'Delays on Sundays and holidays',
+      headingWork: 'Delays on working days',
+      legendBad: 'on a bad day',
+      legendUsual: 'usually',
+      nowLate: 'Usually {{count}} min late now',
+      nowLateBad: ', and up to {{count}} on a bad day.',
+      rowBad: ', up to {{count}}',
+      rowOnTime: 'on time',
+      rowUsual: '{{count}} min',
+    },
     mapSavedPlaces: {
       atCap: 'You can save at most {{max}} places. Remove one to add another.',
     },
@@ -473,6 +490,7 @@ const en = {
       inOneMin: '1 min',
       perSchedule: 'per timetable',
       scheduleOnly: 'timetable',
+      usuallyLate: 'usually {{count}} min late',
     },
     trip: {
       alreadyPassed: 'This vehicle has already passed {{stop}}.',
@@ -497,6 +515,9 @@ const en = {
       stops_one: '{{count}} stop',
       stops_other: '{{count}} stops',
       then: 'Then',
+      tightChange: 'This change is tight.',
+      tightChangeWhy:
+        'Line {{line}} is usually {{usual}} min late at this time, and you have {{wait}} min to change.',
       towards: 'Towards {{place}}',
       vehicleAway_one: '{{vehicle}} is {{count}} stop away',
       vehicleAway_other: '{{vehicle}} is {{count}} stops away',
