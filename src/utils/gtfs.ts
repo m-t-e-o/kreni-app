@@ -5,9 +5,12 @@
 import type { LineHabitsFile } from './lineHabits';
 
 import { GTFS_DATA_ORIGIN } from '../config';
-import { cachedFetch, dataFetch } from '../stores/dataCache';
+import { cachedFetch, cachedFetchWithTTL, dataFetch } from '../stores/dataCache';
 
 const BASE_URL = import.meta.env.BASE_URL;
+
+/** How long a browser keeps its copy of the delay history file. */
+const LINE_HABITS_REFRESH_MS = 24 * 60 * 60 * 1000;
 
 // Types
 export interface Stop {
@@ -46,9 +49,15 @@ export interface Stop {
  * @param onMissing produces a value for a 404 instead of throwing — some
  *   datasets legitimately omit files (HZPP ships no shapes.txt).
  */
-async function fetchDataFile<T>(relPath: string, label: string, onMissing?: () => T): Promise<T> {
+async function fetchDataFile<T>(
+  relPath: string,
+  label: string,
+  onMissing?: () => T,
+  /** For a file that changes without the timetable's version changing. */
+  refreshAfterMs?: number
+): Promise<T> {
   const localUrl = `${BASE_URL}${relPath}`;
-  return cachedFetch(localUrl, async () => {
+  const load = async () => {
     const candidates = GTFS_DATA_ORIGIN ? [`${GTFS_DATA_ORIGIN}${localUrl}`, localUrl] : [localUrl];
     let lastError: unknown;
 
@@ -63,7 +72,10 @@ async function fetchDataFile<T>(relPath: string, label: string, onMissing?: () =
       }
     }
     throw new Error(`Failed to fetch ${label}: ${String(lastError)}`);
-  });
+  };
+  return refreshAfterMs === undefined
+    ? cachedFetch(localUrl, load)
+    : cachedFetchWithTTL(localUrl, load, refreshAfterMs);
 }
 
 /** Eight compass sectors — stable keys for grouping (locale-independent). */
@@ -220,9 +232,18 @@ export async function fetchInitialData(dataDir = 'data'): Promise<InitialData> {
   return fetchDataFile(`${dataDir}/initial.json`, 'initial data');
 }
 
-/** What each line usually does; baked from the delay history, so it can be missing. */
+/**
+ * What each line usually does; baked from the delay history, so it can be
+ * missing. Every deploy bakes a new one under the same name and the same
+ * timetable version, so the cached copy is renewed after a day.
+ */
 export async function fetchLineHabits(dataDir = 'data'): Promise<LineHabitsFile> {
-  return fetchDataFile(`${dataDir}/line_habits.json`, 'line habits');
+  return fetchDataFile(
+    `${dataDir}/line_habits.json`,
+    'line habits',
+    undefined,
+    LINE_HABITS_REFRESH_MS
+  );
 }
 
 export async function fetchPlaces(dataDir = 'data'): Promise<PlacesIndex> {

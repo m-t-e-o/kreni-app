@@ -85,6 +85,27 @@ describe('dataCache', () => {
     now.mockRestore();
   });
 
+  it('keeps an expired entry when its refresh fails', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    await cachedFetchWithTTL('/data/stale.json', () => Promise.resolve({ v: 1 }), 60_000);
+
+    now.mockReturnValue(1_000_000 + 61_000);
+    const offline = vi.fn(() => Promise.reject(new Error('offline')));
+    await expect(cachedFetchWithTTL('/data/stale.json', offline, 60_000)).resolves.toEqual({
+      v: 1,
+    });
+    expect(offline).toHaveBeenCalledTimes(1);
+
+    now.mockRestore();
+  });
+
+  it('still fails when there is no earlier copy to fall back on', async () => {
+    const offline = () => Promise.reject(new Error('offline'));
+    await expect(cachedFetchWithTTL('/data/never.json', offline, 60_000)).rejects.toThrow(
+      'offline'
+    );
+  });
+
   it('evicts the least recently used entries once over the byte budget', async () => {
     // MAX_BYTES is 40 MB; six 8 MB payloads cannot all be kept.
     const eightMB = 8 * 1024 * 1024;

@@ -138,7 +138,8 @@ export function cachedFetch<T>(url: string, fetcher: () => Promise<T>): Promise<
 
 /**
  * Like {@link cachedFetch}, but entries written more than `ttlMs` ago are
- * treated as misses and refetched.
+ * treated as misses and refetched. When that refetch fails, the old entry is
+ * served after all: an outdated copy beats none while offline.
  */
 export function cachedFetchWithTTL<T>(
   url: string,
@@ -350,7 +351,14 @@ function resolve<T>(url: string, fetcher: () => Promise<T>, ttlMs: number | unde
     const cached = await readPayload<T>(url, ttlMs);
     if (cached !== undefined) return cached;
 
-    const data = await fetcher();
+    let data: T;
+    try {
+      data = await fetcher();
+    } catch (error) {
+      const expired = ttlMs === undefined ? undefined : await readPayload<T>(url, undefined);
+      if (expired === undefined) throw error;
+      return expired;
+    }
     await writePayload(url, data);
     return data;
   })().finally(() => {
