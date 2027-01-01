@@ -18,7 +18,7 @@
  * was about 60 s for trams and 70 s for buses, where the straight distance was
  * off by about 160 s for both. A quarter of all readings were vehicles waiting
  * at their first stop; counting on the timetabled start cut their median error
- * from about 4 minutes (trams) and 7 minutes (buses) to under 2.
+ * from about 5 minutes (trams) and 7 minutes (buses) to under 2.
  */
 
 import type { TripPlanFile } from './gtfs';
