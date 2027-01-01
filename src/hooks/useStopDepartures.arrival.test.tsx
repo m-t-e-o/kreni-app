@@ -1,0 +1,111 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { Route, Stop, TripPlanFile } from '../utils/gtfs';
+
+import { useStopDepartures } from './useStopDepartures';
+
+const fixtures = vi.hoisted(() => ({
+  fetchRouteActiveTrips: vi.fn(),
+  fetchRouteStops: vi.fn(),
+  fetchStopTimetable: vi.fn(),
+  fetchTripPlan: vi.fn(),
+  positions: new Map(),
+}));
+vi.mock('../utils/gtfs', async (original) => ({
+  ...(await original<object>()),
+  fetchRouteActiveTrips: fixtures.fetchRouteActiveTrips,
+  fetchRouteStops: fixtures.fetchRouteStops,
+  fetchStopTimetable: fixtures.fetchStopTimetable,
+  fetchTripPlan: fixtures.fetchTripPlan,
+}));
+vi.mock('../stores/realtimeStore', () => ({
+  useRealtimeStore: (select: (state: object) => unknown) =>
+    select({ lastUpdate: null, tripUpdates: new Map(), vehiclePositions: fixtures.positions }),
+}));
+vi.mock('./useInitialData', () => ({
+  useInitialData: () => ({ calendar: { '20261110': 'day' } }),
+}));
+
+const now = new Date(2026, 10, 10, 0, 36).getTime();
+const routes = new Map<string, Route>([
+  ['5', { id: '5', longName: 'Route 5', shortName: '5', type: 0 }],
+]);
+const container = document.createElement('div');
+let root: ReturnType<typeof createRoot>;
+let result: ReturnType<typeof useStopDepartures>;
+let testId = 0;
+
+afterEach(async () => {
+  if (root) await act(async () => root.unmount());
+});
+
+/**
+ * A tram 630 m before stop `b`, at 5 m/s. Our stop is the one after `b`, 1,418 m
+ * away in a straight line, and the timetable gives 6 minutes from `b` to it.
+ */
+async function etaSeconds(plan: (target: string) => Promise<TripPlanFile>, dataDir: string) {
+  const target = `arrival-${testId++}`;
+  const trip = `day_trip-${testId}`;
+  const ids = ['a', 'b', target, 'end'];
+  const stops = new Map<string, Stop>(
+    ids.map((id, i) => [
+      id,
+      { code: id, id, lat: 45, locationType: 0, lon: 15 + i * 0.01, name: id, parentStation: null },
+    ])
+  );
+  fixtures.positions = new Map([
+    [trip, { latitude: 45, longitude: 15.002, routeId: '5', speed: 5 }],
+  ]);
+  fixtures.fetchRouteActiveTrips.mockResolvedValue({
+    trips: [{ direction: 0, headsign: 'End', id: trip, start: 20 }],
+  });
+  fixtures.fetchStopTimetable.mockResolvedValue({ '5': { [trip]: { sequence: 3, time: 51 } } });
+  fixtures.fetchRouteStops.mockResolvedValue({ orderedStops: { '0': ids }, stops: ids });
+  fixtures.fetchTripPlan.mockImplementation(() => plan(target));
+  function Probe() {
+    result = useStopDepartures(target, routes, stops, now, { dataDir });
+    return null;
+  }
+  root = createRoot(container);
+  await act(async () => {
+    root.render(<Probe />);
+  });
+  expect(result.departures).toHaveLength(1);
+  return result.departures[0].etaSeconds;
+}
+
+describe('arrival minutes of a vehicle several stops away', () => {
+  it('ride the timetable from its next stop on', async () => {
+    const seconds = await etaSeconds(
+      async (target) => ({
+        lines: [['5', 0, [0, 1, 2, 3], [[[4, 6, 2], [41]]]]],
+        stops: ['a', 'b', target, 'end'],
+      }),
+      'with-plan'
+    );
+    // 630 m at 5 m/s, then 0.85 of the timetable's 6 minutes.
+    expect(seconds).toBeGreaterThan(126 + 306 - 4);
+    expect(seconds).toBeLessThan(126 + 306 + 4);
+    expect(fixtures.fetchTripPlan).toHaveBeenCalledWith('day', 'with-plan');
+  });
+
+  it('fall back to the straight distance when the day has no timetable file', async () => {
+    const seconds = await etaSeconds(() => Promise.reject(new Error('offline')), 'no-plan');
+    expect(seconds).toBeGreaterThan(280);
+    expect(seconds).toBeLessThan(288);
+  });
+
+  it('fall back to the straight distance when the file does not know the run', async () => {
+    const seconds = await etaSeconds(
+      async (target) => ({
+        lines: [['5', 0, [0, 1, 2, 3], [[[4, 6, 2], [99]]]]],
+        stops: ['a', 'b', target, 'end'],
+      }),
+      'other-plan'
+    );
+    expect(seconds).toBeGreaterThan(280);
+    expect(seconds).toBeLessThan(288);
+  });
+});
