@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.10.1](https://github.com/m-t-e-o/kreni-app/compare/v3.10.0...v3.10.1) (2027-01-01)
+
+### Bug Fixes
+
+- **stops:** a tram several stops away no longer looks closer than it is: its minutes follow the timetable from its next stop on
+- **stops:** a tram waiting at its first stop is not expected before its departure time
+
 ## [3.10.0](https://github.com/m-t-e-o/kreni-app/compare/v3.9.0...v3.10.0) (2027-01-01)
 
 ### Features

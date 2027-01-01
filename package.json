@@ -1,7 +1,7 @@
 {
   "name": "kreni-app",
   "private": true,
-  "version": "3.10.0",
+  "version": "3.10.1",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "packageManager": "yarn@1.22.22",
