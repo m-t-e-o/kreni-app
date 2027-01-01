@@ -6,7 +6,8 @@
  *     number, expected clock time below. Minutes are the precision floor — the feed pings
  *     every 10–20 s, so a seconds countdown would claim accuracy we don't have.
  *   - Scheduled rows: a plain muted clock time is the hero ("a promise from paper"),
- *     with an "in N min" helper only when imminent. No dot, no subtitle.
+ *     with an "in N min" helper only when imminent. No dot, no subtitle. When the
+ *     line is usually late at that hour, the helper says by how much instead.
  *   - Passed rows: dimmed "Prošao" — informative "you just missed it".
  */
 
@@ -85,7 +86,7 @@ export function DepartureCard({
   let primaryText: string;
   let primaryColor: string;
   let secondary: null | string = null;
-  const secondaryColor = 'text-base-content/40';
+  let secondaryColor = 'text-base-content/40';
 
   if (passedStop) {
     primaryText = t('vehicleCard.passed');
@@ -112,7 +113,11 @@ export function DepartureCard({
     // Scheduled-only: the clock time is the hero
     primaryText = clockTime;
     primaryColor = isLate ? 'text-error' : isEarly ? 'text-success' : 'text-base-content/80';
-    if (etaSeconds < SCHEDULED_IMMINENT_SECONDS) {
+    if (departure.usualLateMinutes !== null) {
+      // The timetable time stays as printed; the line's habit goes under it.
+      secondary = t('timetableCard.usuallyLate', { count: departure.usualLateMinutes });
+      secondaryColor = 'text-late';
+    } else if (etaSeconds < SCHEDULED_IMMINENT_SECONDS) {
       secondary =
         etaSeconds < 60
           ? t('timetableCard.departsNow')

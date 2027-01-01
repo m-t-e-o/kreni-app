@@ -92,11 +92,14 @@
   --color-mark-amber: var(--mark-amber);
   /* Second lines and values; holds 4.5:1 on page, panel and pressed. */
   --color-quiet: var(--quiet);
+  /* Words that say a line is usually late; holds 4.5:1 on panel and pressed. */
+  --color-late: var(--late);
 }
 
 :root {
   --page: #f5f4f1;
   --quiet: #5f5e5a;
+  --late: #92560a;
   --control-edge: #8a8883;
   --scrim: rgb(0 0 0 / 0.32);
   --float-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
@@ -105,6 +108,7 @@
 [data-theme='dark'] {
   --page: #131312;
   --quiet: #a8a69f;
+  --late: #f5b041;
   --control-edge: #77756f;
   --scrim: rgb(0 0 0 / 0.5);
 }

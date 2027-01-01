@@ -2,6 +2,8 @@
  * Utility functions for working with processed GTFS data
  */
 
+import type { LineHabitsFile } from './lineHabits';
+
 import { GTFS_DATA_ORIGIN } from '../config';
 import { cachedFetch, dataFetch } from '../stores/dataCache';
 
@@ -216,6 +218,11 @@ export function calculateDistance(lat1: number, lon1: number, lat2: number, lon2
 
 export async function fetchInitialData(dataDir = 'data'): Promise<InitialData> {
   return fetchDataFile(`${dataDir}/initial.json`, 'initial data');
+}
+
+/** What each line usually does; baked from the delay history, so it can be missing. */
+export async function fetchLineHabits(dataDir = 'data'): Promise<LineHabitsFile> {
+  return fetchDataFile(`${dataDir}/line_habits.json`, 'line habits');
 }
 
 export async function fetchPlaces(dataDir = 'data'): Promise<PlacesIndex> {

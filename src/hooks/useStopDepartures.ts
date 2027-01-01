@@ -44,10 +44,12 @@ import {
   fetchRouteTimetable,
   fetchStopTimetable,
 } from '../utils/gtfs';
+import { dayKindOf, habitAt, usualLateMinutes } from '../utils/lineHabits';
 import { indexByTripKey, matchRealtime } from '../utils/tripIdMatch';
 import { computeVehicleStopProgress } from '../utils/vehicles';
 import { vehicleServiceState, type VehicleServiceState } from '../utils/vehicleServiceState';
 import { useInitialData } from './useInitialData';
+import { useLineHabits } from './useLineHabits';
 import { useRunIndexes } from './useRunIndexes';
 
 export interface StopDeparture {
@@ -92,6 +94,12 @@ export interface StopDeparture {
   /** Trip terminus for this direction (last stop name), shown instead of route long name */
   tripDestinationName: string;
   tripId: string;
+  /**
+   * Minutes this line is usually late at this time of day, for a row with no
+   * vehicle position and no delay report; null when there is nothing to say.
+   * A note only: the row keeps its timetable time and its place on the board.
+   */
+  usualLateMinutes: null | number;
   /** Vehicle ID from GTFS-RT; null when no live position */
   vehicleId: null | string;
 }
@@ -147,6 +155,7 @@ export function useStopDepartures(
   const tripUpdates = useRealtimeStore((s) => s.tripUpdates);
   const lastFeedUpdate = useRealtimeStore((s) => s.lastUpdate);
   const { calendar, loading: initialDataLoading } = useInitialData({ dataDir });
+  const lineHabits = useLineHabits(dataDir);
 
   // Reuse the compressed per-route index only for routes with GPS vehicles on
   // this board. A changing position must not refetch the same route's metadata.
@@ -632,6 +641,17 @@ export function useStopDepartures(
             ? tripMetadata.get(routeId)?.get(tripId)?.headsign.trim() || tripDestinationName
             : tripDestinationName,
           tripId,
+          usualLateMinutes:
+            hasGps || realtimeSource !== null
+              ? null
+              : usualLateMinutes(
+                  habitAt(
+                    lineHabits,
+                    routeId,
+                    dayKindOf(calendar, new Date(serviceMidnightSeconds * 1000)),
+                    scheduledMinutes
+                  )
+                ),
           vehicleId: vehiclePos?.vehicleId ?? null,
         });
       }
@@ -686,6 +706,8 @@ export function useStopDepartures(
     todayServiceId,
     yesterdayServiceId,
     runIndexes,
+    lineHabits,
+    calendar,
     dataDir,
     lookaheadMinutes,
   ]);

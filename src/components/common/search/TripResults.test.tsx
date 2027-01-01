@@ -3,12 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Route, Stop } from '../../../utils/gtfs';
+import type { LineHabitsFile } from '../../../utils/lineHabits';
 import type { PlannedTrip, TripEnd } from '../../../utils/tripPlan';
 
 import { TripResults } from './TripResults';
 
 const approach = vi.hoisted(() => ({ stopsAway: null as null | number }));
 vi.mock('../../../hooks/useTripApproach', () => ({ useTripApproach: () => approach.stopsAway }));
+const habits = vi.hoisted(() => ({ file: null as LineHabitsFile | null }));
+vi.mock('../../../hooks/useLineHabits', () => ({ useLineHabits: () => habits.file }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     i18n: { language: 'hr' },
@@ -90,9 +93,27 @@ const render = () =>
 const headers = () => [...host.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')];
 const open = () => headers().map((h) => h.getAttribute('aria-expanded') === 'true');
 
+/** Around midday every line here is usually three minutes late, whatever the day. */
+const threeLate = Object.fromEntries(
+  ['12', '113', '7', '5'].map((id) => [id, [null, null, [3, 8], null, null, null]])
+) as LineHabitsFile['days']['work'];
+const lateAtMidday: LineHabitsFile = {
+  bands: [
+    [4, 7],
+    [7, 9],
+    [9, 15],
+    [15, 18],
+    [18, 23],
+    [23, 28],
+  ],
+  built: '2027-01-01',
+  days: { sat: threeLate, sun: threeLate, work: threeLate },
+};
+
 describe('trip results', () => {
   beforeEach(() => {
     approach.stopsAway = null;
+    habits.file = null;
     host = document.body.appendChild(document.createElement('div'));
     root = createRoot(host);
   });
@@ -108,6 +129,22 @@ describe('trip results', () => {
     expect(open()).toEqual([false, true]);
     act(() => headers()[1].click());
     expect(open()).toEqual([false, false]);
+  });
+
+  it('warns about a change that the arriving line usually misses', () => {
+    // Tram 12 arrives 12:55, a 3 minute walk, bus 113 leaves 13:00: 2 minutes to spare.
+    // Bus 113 arrives 13:06 and tram 7 leaves 13:10: 4 minutes, more than the usual 3.
+    habits.file = lateAtMidday;
+    render();
+    const text = host.textContent ?? '';
+    expect(text).toContain('trip.tightChangeWhy 12 3 2');
+    expect(text.match(/trip\.tightChange(?!Why)/g)).toHaveLength(1);
+    expect(text).not.toContain('trip.tightChangeWhy 113');
+  });
+
+  it('says nothing about changes without the delay history', () => {
+    render();
+    expect(host.textContent).not.toContain('trip.tightChange');
   });
 
   it('lists every step of two changes, with a walk only where there is one', () => {

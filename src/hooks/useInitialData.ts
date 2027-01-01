@@ -25,6 +25,15 @@ const EMPTY_CALENDAR: Record<string, string> = {};
  */
 const loadedCalendars = new Map<string, Record<string, string>>();
 
+/**
+ * The calendar already loaded for a data directory, without asking the network
+ * again: for readers that only refine what is on screen and can do with the day
+ * of the week until it arrives.
+ */
+export function loadedCalendar(dataDir = 'data'): Record<string, string> {
+  return loadedCalendars.get(dataDir) ?? EMPTY_CALENDAR;
+}
+
 const EMPTY_ROUTES: Route[] = [];
 const EMPTY_STOPS: Stop[] = [];
 
