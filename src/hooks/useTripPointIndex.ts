@@ -35,9 +35,8 @@ export function useTripPointIndex(
     };
   }, [dataDir, isOpen]);
 
-  const index = useMemo(
+  return useMemo(
     () => buildTripPointIndex(parentStops, lines, routesById, places),
     [parentStops, lines, routesById, places]
   );
-  return { index, lines };
 }

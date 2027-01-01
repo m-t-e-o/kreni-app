@@ -98,7 +98,7 @@ export function useDirectionsModal({
     return stops.filter((s) => s.locationType === 1 && canonicalParentIds.has(s.id));
   }, [stops]);
 
-  const { index, lines } = useTripPointIndex(isOpen, parentStops, routesById, dataDir);
+  const index = useTripPointIndex(isOpen, parentStops, routesById, dataDir);
 
   // Favourites are saved as platforms; a trip runs between whole stations.
   const favStops = useMemo(() => {
@@ -157,7 +157,7 @@ export function useDirectionsModal({
     () => (picked.to ? tripEnd(picked.to, stopsById, null) : null),
     [picked.to, stopsById]
   );
-  const { loading, trips } = useTripPlan(from, to, lines, routesById, stopsById, dataDir);
+  const { failed, loading, trips } = useTripPlan(isOpen, from, to, routesById, stopsById, dataDir);
 
   return {
     clear: (field: TripField) => {
@@ -167,6 +167,7 @@ export function useDirectionsModal({
     districts: index.districts,
     ends: from && to ? { from, to } : null,
     examples,
+    failed,
     favStops,
     fromInputRef,
     handleDirSwap: () => {
