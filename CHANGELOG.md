@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.10.0](https://github.com/m-t-e-o/kreni-app/compare/v3.9.0...v3.10.0) (2027-01-01)
+
+### Features
+
+- **journey:** trips are planned over every tram and bus line, with up to two changes
+- **journey:** the day's whole timetable loads as one small file, so results come quickly on a weak connection too
+- **journey:** earlier rides are moved later where they can be, so a trip has no long wait between rides
+- **journey:** a clear message when no trip is found or the timetable does not load
+
 ## [3.7.0](https://github.com/m-t-e-o/kreni-app/compare/v3.6.1...v3.7.0) (2026-12-29)
 
 ### Features
