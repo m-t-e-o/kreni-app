@@ -92,21 +92,19 @@ const de = {
       zoomForStops: 'Hineinzoomen, um Haltestellen anzuzeigen',
     },
     lineHabits: {
-      bandBetween: '{{from}}–{{to}} Uhr',
-      bandFrom: 'ab {{from}} Uhr',
-      bandUntil: 'bis {{to}} Uhr',
       footnote:
         'Aus den Verspätungsmeldungen von ZET seit Juli 2026. An einem schlechten Tag: Neun von zehn Fahrten sind pünktlicher.',
       headingSat: 'Verspätung an Samstagen',
       headingSun: 'Verspätung an Sonn- und Feiertagen',
       headingWork: 'Verspätung an Werktagen',
+      hourSpan: '{{from}}–{{to}} Uhr',
       legendBad: 'an einem schlechten Tag',
       legendUsual: 'meist',
+      now: 'jetzt',
       nowLate: 'Jetzt meist {{count}} Min. verspätet',
       nowLateBad: ', an einem schlechten Tag bis zu {{count}}.',
-      rowBad: ', bis {{count}}',
-      rowOnTime: 'pünktlich',
-      rowUsual: '{{count}} Min.',
+      readBad: ', an einem schlechten Tag bis zu {{count}} Min.',
+      readOnTime: 'meist pünktlich',
     },
     mapSavedPlaces: {
       atCap:
