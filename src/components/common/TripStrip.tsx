@@ -125,10 +125,10 @@ export function TripStrip({
             <span className="block truncate">
               {t('trip.towards', { place: nameAt(next, next.parentStopIds.length - 1) })}
             </span>
-            {option.transferWalk > 0 && (
+            {next.walkBefore > 0 && (
               <span className="block truncate text-xs text-base-content/60">
                 {nameAt(next, next.fromIndex)} ·{' '}
-                {t('nearbyStops.walk', { minutes: option.transferWalk })}
+                {t('nearbyStops.walk', { minutes: next.walkBefore })}
               </span>
             )}
           </span>

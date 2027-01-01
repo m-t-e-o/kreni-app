@@ -6,6 +6,7 @@ import type { TripLeg, TripTime } from '../utils/tripPlan';
 import { useGTFSMode } from '../contexts/GTFSModeContext';
 import { useRealtimeStore } from '../stores/realtimeStore';
 import { rideView } from '../utils/openTrip';
+import { tripIdOf } from '../utils/tripSearch';
 import { useRouteTimetable } from './useRouteTimetable';
 import { useStaticTripResolver } from './useStaticTripResolver';
 import { useVehicleStopPreview } from './useVehicleStopPreview';
@@ -20,7 +21,7 @@ const MAX_AHEAD_MS = 2 * 60 * 60_000;
  */
 export function useTripApproach(
   leg: TripLeg,
-  time: null | TripTime,
+  time: TripTime,
   stopsById: Map<string, Stop>
 ): null | number {
   const { dataDir } = useGTFSMode();
@@ -30,7 +31,11 @@ export function useTripApproach(
   const positions = useRealtimeStore((s) => s.vehiclePositions);
   const updates = useRealtimeStore((s) => s.tripUpdates);
 
-  const wanted = time?.legs[0].tripId;
+  const ride = time.legs[0];
+  const wanted = useMemo(
+    () => routeTimetable && tripIdOf(routeTimetable, leg, ride),
+    [leg, ride, routeTimetable]
+  );
   const position = useMemo(() => {
     if (!wanted) return null;
     for (const vehicle of positions.values()) {
@@ -48,7 +53,7 @@ export function useTripApproach(
     routeTimetable,
     stopsById,
   });
-  if (!time || !position || !preview?.ride) return null;
+  if (!position || !preview?.ride) return null;
   if (time.departureMs - position.timestamp * 1000 > MAX_AHEAD_MS) return null;
   const view = rideView(leg, preview.ride, stopsById);
   return view.kind === 'ride' ? (view.board.stopsAway ?? null) : null;

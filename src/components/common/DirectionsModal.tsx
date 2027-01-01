@@ -167,6 +167,7 @@ export const DirectionsModal = memo(function DirectionsModal(props: DirectionsMo
               <div className="flex-1 overflow-y-auto overscroll-contain">
                 <TripResults
                   ends={trip.ends}
+                  failed={trip.failed}
                   key={`${tripPointKey(picked.from)}>${tripPointKey(picked.to)}`}
                   loading={trip.loading}
                   onOpenTrip={(opened) => {

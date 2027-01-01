@@ -1,124 +1,89 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import type { Route, RouteParentStopsIndex, RouteTimetable, Stop } from '../utils/gtfs';
-import type { TripEnd, TripOption, TripTime } from '../utils/tripPlan';
+import type { Route, Stop } from '../utils/gtfs';
+import type { PlannedTrip, TripEnd } from '../utils/tripPlan';
+import type { TripDay } from '../utils/tripSearch';
 
-import { fetchRouteTimetable } from '../utils/gtfs';
-import { isNightTime } from '../utils/nightLines';
-import {
-  directOptions,
-  isNightOption,
-  nextTripTime,
-  transferOptions,
-  tripRank,
-  tripWays,
-} from '../utils/tripPlan';
+import { fetchTripPlan } from '../utils/gtfs';
+import { buildTripNetwork, findTrips } from '../utils/tripSearch';
 import { useInitialData } from './useInitialData';
 
-export interface PlannedTrip {
-  option: TripOption;
-  time: null | TripTime;
-}
+/** Until this hour the last trips of the day before may still be on the road. */
+const NIGHT_ENDS_HOUR = 7;
 
-/** Each option needs whole timetables, so only the likeliest are timed. */
-const MAX_DIRECT = 6;
-const MAX_TRANSFERS = 4;
-/** With a direct ride this soon, changes are not worth looking up. */
-const SOON_MS = 45 * 60_000;
+const NO_TRIPS: PlannedTrip[] = [];
 
-const MAX_LATER_MINUTES = 90;
-
-const NO_OPTIONS: TripOption[] = [];
-
+/**
+ * Plans the trip on the phone, from one file per kind of day. They are loaded
+ * when the planner opens, so they are usually there before both ends are picked.
+ */
 export function useTripPlan(
+  active: boolean,
   from: null | TripEnd,
   to: null | TripEnd,
-  lines: RouteParentStopsIndex,
   routesById: Map<string, Route>,
   stopsById: Map<string, Stop>,
   dataDir: string
-): { loading: boolean; trips: PlannedTrip[] } {
+): { failed: boolean; loading: boolean; trips: PlannedTrip[] } {
   const [nowMs, setNowMs] = useState(Date.now);
-  const active = !!from && !!to;
   useEffect(() => {
     if (!active) return;
     setNowMs(Date.now());
     const timer = setInterval(() => setNowMs(Date.now()), 30_000);
     return () => clearInterval(timer);
   }, [active]);
-  const now = new Date(nowMs);
-  const night = isNightTime(now.getHours() * 60 + now.getMinutes());
 
-  const ways = useMemo(() => tripWays(lines, routesById), [lines, routesById]);
-  const direct = useMemo(
-    () => (from && to ? directOptions(ways, from, to, stopsById).slice(0, MAX_DIRECT) : NO_OPTIONS),
-    [from, stopsById, to, ways]
-  );
   const { calendar, loading: calendarLoading } = useInitialData({ dataDir });
-  const directTables = useTimetables(direct, dataDir);
-  const timed = (options: TripOption[], tables: Map<string, RouteTimetable>): PlannedTrip[] =>
-    options.map((option) => ({
-      option,
-      time: from ? nextTripTime(option, tables, from, stopsById, calendar, nowMs) : null,
-    }));
-
-  const directTrips = timed(direct, directTables.tables);
-  const directLoading = !ways.length || calendarLoading || directTables.loading;
-  const needsTransfers =
-    active &&
-    !directLoading &&
-    !directTrips.some(({ time }) => time && time.departureMs - nowMs <= SOON_MS);
-
-  const transfers = useMemo(() => {
-    if (!needsTransfers || !from || !to) return NO_OPTIONS;
-    const all = transferOptions(ways, from, to, stopsById);
-    const daytime = all.filter((o) => !isNightOption(o)).slice(0, MAX_TRANSFERS);
-    // Around midnight either kind may be the one that still runs.
-    return night ? [...daytime, ...all.filter(isNightOption).slice(0, MAX_TRANSFERS)] : daytime;
-  }, [from, needsTransfers, night, stopsById, to, ways]);
-  const transferTables = useTimetables(transfers, dataDir);
-
-  const changes = timed(transfers, transferTables.tables);
-  // A pair of lines that never meet is no trip, unless nothing else is known.
-  const usable = [...directTrips, ...changes.filter(({ time }) => time)];
-  const trips = (usable.length ? usable : changes).sort((a, b) => {
-    const rankA = tripRank(a.option, a.time);
-    const rankB = tripRank(b.option, b.time);
-    return rankA === rankB ? a.option.cost - b.option.cost : rankA - rankB;
-  });
-  // Next to a trip you can make now, one that gets there hours later is noise.
-  const best = trips.length ? tripRank(trips[0].option, trips[0].time) : Infinity;
-  return {
-    loading: active && (directLoading || transferTables.loading),
-    trips:
-      best === Infinity
-        ? trips
-        : trips.filter(({ option, time }) => tripRank(option, time) <= best + MAX_LATER_MINUTES),
-  };
-}
-
-function useTimetables(options: TripOption[], dataDir: string) {
-  const [loaded, setLoaded] = useState({ key: '', tables: new Map<string, RouteTimetable>() });
-  const key = [...new Set(options.flatMap((o) => o.legs.map((leg) => leg.route.id)))]
-    .sort()
-    .join(',');
+  const dates = datesAround(nowMs).join();
+  const [loaded, setLoaded] = useState<{ dates: string; days: TripDay[] }>();
   useEffect(() => {
-    if (!key) return;
+    if (!active || calendarLoading) return;
     let cancelled = false;
     void Promise.all(
-      key.split(',').map(async (id) => {
+      dates.split(',').map(async (date): Promise<TripDay[]> => {
+        const midnightMs = Number(date);
+        // Never guess across weekday and weekend timetables.
+        const serviceId = calendar[dateKey(midnightMs)];
+        if (!serviceId) return [];
         try {
-          return [[id, await fetchRouteTimetable(id, dataDir)] as const];
+          return [{ midnightMs, plan: await fetchTripPlan(serviceId, dataDir), serviceId }];
         } catch {
           return [];
         }
       })
-    ).then((entries) => {
-      if (!cancelled) setLoaded({ key, tables: new Map(entries.flat()) });
+    ).then((days) => {
+      if (!cancelled) setLoaded({ dates, days: days.flat() });
     });
     return () => {
       cancelled = true;
     };
-  }, [dataDir, key]);
-  return { loading: loaded.key !== key && key !== '', tables: loaded.tables };
+  }, [active, calendar, calendarLoading, dataDir, dates]);
+
+  const days = loaded?.dates === dates ? loaded.days : null;
+  const network = useMemo(
+    () => (days?.length ? buildTripNetwork(days, routesById, stopsById) : null),
+    [days, routesById, stopsById]
+  );
+  const trips = useMemo(
+    () => (active && network && from && to ? findTrips(network, from, to, nowMs) : NO_TRIPS),
+    [active, from, network, nowMs, to]
+  );
+  return { failed: !!days && !network, loading: !days, trips };
+}
+
+function dateKey(ms: number): string {
+  const date = new Date(ms);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('');
+}
+
+/** The midnights of today and tomorrow, and of yesterday while its night lasts. */
+function datesAround(nowMs: number): number[] {
+  const offsets = new Date(nowMs).getHours() < NIGHT_ENDS_HOUR ? [-1, 0, 1] : [0, 1];
+  return offsets.map((offset) => {
+    const day = new Date(nowMs);
+    day.setDate(day.getDate() + offset);
+    return day.setHours(0, 0, 0, 0);
+  });
 }

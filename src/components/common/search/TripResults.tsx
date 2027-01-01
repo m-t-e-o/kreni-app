@@ -2,16 +2,17 @@ import { Footprints, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { PlannedTrip } from '../../../hooks/useTripPlan';
 import type { Stop } from '../../../utils/gtfs';
 import type { OpenTrip } from '../../../utils/openTrip';
-import type { TripEnd } from '../../../utils/tripPlan';
+import type { PlannedTrip, TripEnd } from '../../../utils/tripPlan';
 
 import { walkBetween } from '../../../utils/tripPlan';
 import { TripRow } from './TripRow';
 
 interface TripResultsProps {
   ends: { from: TripEnd; to: TripEnd };
+  /** The timetable could not be loaded. */
+  failed: boolean;
   loading: boolean;
   /** Tapping a trip opens the platform it leaves from. */
   onOpenTrip: (trip: Omit<OpenTrip, 'ends'>) => void;
@@ -23,7 +24,14 @@ const FIRST_SHOWN = 3;
 /** Up to here walking the whole way is worth a mention. */
 const WALKABLE_MINUTES = 15;
 
-export function TripResults({ ends, loading, onOpenTrip, stopsById, trips }: TripResultsProps) {
+export function TripResults({
+  ends,
+  failed,
+  loading,
+  onOpenTrip,
+  stopsById,
+  trips,
+}: TripResultsProps) {
   const { t } = useTranslation();
   const [showAll, setShowAll] = useState(false);
   /** The best trip is open until another is tapped; null = all closed. */
@@ -45,7 +53,9 @@ export function TripResults({ ends, loading, onOpenTrip, stopsById, trips }: Tri
           {t('trip.searching')}
         </p>
       ) : trips.length === 0 ? (
-        <p className="py-4 text-center text-sm text-base-content/70">{t('trip.none')}</p>
+        <p className="py-4 text-center text-sm text-base-content/70">
+          {t(failed ? 'trip.failed' : 'trip.none')}
+        </p>
       ) : (
         <>
           <div className="divide-y divide-base-300 overflow-hidden rounded-xl border border-base-300">

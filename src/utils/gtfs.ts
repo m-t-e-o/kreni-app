@@ -182,6 +182,14 @@ export interface Trip {
   shapeId: null | string;
 }
 
+/** `trip_plan/{serviceId}.json`, written by `pack_trip_plans` in process_gtfs.py. */
+export interface TripPlanFile {
+  /** Stops as positions in `stops`; then for each pace the minutes between stops and the starts. */
+  lines: [route: string, direction: number, stops: number[], paces: [number[], number[]][]][];
+  /** Platform ids. */
+  stops: string[];
+}
+
 /**
  * Map bearing to a stable key (e.g. for deduplicating platforms). Use i18n
  * `search.compass.*` via `compassLabelForBearing` for display text.
@@ -269,6 +277,10 @@ export async function fetchStopDepartures(
 
 export async function fetchStopTimetable(stopId: string, dataDir = 'data'): Promise<StopTimetable> {
   return fetchDataFile(`${dataDir}/stop_timetables/${stopId}.json`, `stop timetable for ${stopId}`);
+}
+
+export async function fetchTripPlan(serviceId: string, dataDir = 'data'): Promise<TripPlanFile> {
+  return fetchDataFile(`${dataDir}/trip_plan/${serviceId}.json`, `trip plan for ${serviceId}`);
 }
 
 export function findNearestStops(
