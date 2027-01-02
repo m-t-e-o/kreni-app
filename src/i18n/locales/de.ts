@@ -319,8 +319,8 @@ const de = {
       noStops: 'Keine Haltestellen verfügbar',
     },
     search: {
-      arrivalPlatforms_one: 'Ankünfte: {{count}} Steig, an dem Linien enden',
-      arrivalPlatforms_other: 'Ankünfte: {{count}} Steige, an denen Linien enden',
+      arrivalPlatforms_one: 'Nur Ankünfte: {{count}} Steig',
+      arrivalPlatforms_other: 'Nur Ankünfte: {{count}} Steige',
       backFromBikes: 'Linien und Haltestellen',
       barPlaceholderLines: 'Linien suchen…',
       clearQuery: 'Eingabe löschen',

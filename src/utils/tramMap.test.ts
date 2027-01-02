@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { measurePath, pointOnPath, tramOnPath } from './tramMap';
+import { fitsAcross, measurePath, pointOnPath, tramOnPath } from './tramMap';
 
 // East for four steps, then north for three: seven steps long.
 const path = measurePath([
@@ -41,5 +41,20 @@ describe('a tram on the map diagram', () => {
 
   it('starts part of the way along when given a head start', () => {
     expect(tramOnPath(path, 0, 1, 0.25)).toMatchObject({ x: 3.5, y: 0 });
+  });
+});
+
+describe('fitsAcross', () => {
+  it('keeps a station name that lies wholly inside the picture', () => {
+    expect(fitsAcross(100, 80, 'left', 384, 24)).toBe(true);
+    expect(fitsAcross(200, 80, 'center', 384, 24)).toBe(true);
+    expect(fitsAcross(300, 80, 'right', 384, 24)).toBe(true);
+  });
+
+  it('drops a name that would run into a faded edge', () => {
+    // "Zapadni kol." to the left of a station near the left edge: only its tail would show.
+    expect(fitsAcross(60, 80, 'right', 384, 24)).toBe(false);
+    expect(fitsAcross(320, 80, 'left', 384, 24)).toBe(false);
+    expect(fitsAcross(50, 80, 'center', 384, 24)).toBe(false);
   });
 });

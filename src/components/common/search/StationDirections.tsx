@@ -21,7 +21,9 @@ interface StationDirectionsProps {
   stopsById: Map<string, Stop>;
 }
 
-const ROW = 'flex w-full items-center gap-3 border-t border-base-300 py-2.5 pl-3.5 pr-3 text-left';
+/** One platform: a card of its own, so a long list of destinations stays in one piece. */
+const CARD =
+  'mx-2 mb-2 flex w-[calc(100%-1rem)] items-center gap-3 rounded-xl bg-base-100 px-3 py-2.5 text-left';
 
 /**
  * A station with several platforms: which way do you want to go? Every
@@ -52,10 +54,10 @@ export function StationDirections({
   return (
     <div
       aria-label={t('search.pickDirection')}
-      className="mx-3 mb-3 overflow-hidden rounded-b-2xl bg-base-200"
+      className="mx-3 mb-3 overflow-hidden rounded-b-2xl bg-base-200 pb-1"
       role="group"
     >
-      <div className="flex items-baseline gap-2 px-3.5 pb-1.5 pt-3">
+      <div className="flex items-baseline gap-2 px-3.5 pb-2.5 pt-3">
         <h3 className="flex-1 text-[15px] font-bold">{t('search.pickDirection')}</h3>
         {!loading && count > 0 && (
           <span className="text-[13px] text-base-content/60">
@@ -66,7 +68,7 @@ export function StationDirections({
 
       {loading &&
         [0, 1].map((k) => (
-          <div className={ROW} key={k}>
+          <div className={CARD} key={k}>
             <div className="h-7 w-7 animate-pulse rounded-lg bg-base-300 motion-reduce:animate-none" />
             <div className="h-5 w-40 animate-pulse rounded bg-base-300 motion-reduce:animate-none" />
           </div>
@@ -75,22 +77,25 @@ export function StationDirections({
       {departing.map((choice, k) => (
         <div key={choice.stop.id}>
           {bothKinds && choice.tram !== departing[k - 1]?.tram && (
-            <h4 className="px-3.5 pb-0.5 pt-2.5 text-[13px] font-semibold text-base-content/60">
+            <h4 className="px-3.5 pb-1.5 pt-1 text-[13px] font-semibold text-base-content/60">
               {t(choice.tram ? 'search.modeTram' : 'search.modeBus')}
             </h4>
           )}
           <PlatformButton onSelect={onSelect} stop={choice.stop} tram={choice.tram}>
-            <span className="flex flex-wrap gap-x-3.5 gap-y-1.5">
+            {/* A destination to a line, its lines at the end: the names form one column to read down. */}
+            <span className="flex flex-col gap-1.5">
               {choice.directions.map((direction) => (
                 <span
-                  className="inline-flex max-w-full items-center gap-1"
+                  className="flex items-center gap-2"
                   key={`${direction.place}|${direction.loopVia ?? ''}`}
                 >
-                  <LineBadges routes={direction.routes} />
-                  <span className="ml-0.5 text-[15px] leading-tight">
+                  <span className="min-w-0 flex-1 text-[15px] leading-tight">
                     {direction.loopVia
                       ? t('search.loopVia', { stop: direction.loopVia })
                       : direction.place}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    <LineBadges routes={direction.routes} />
                   </span>
                 </span>
               ))}
@@ -101,26 +106,26 @@ export function StationDirections({
 
       {others.map(({ routes: served, stop }) => (
         <PlatformButton key={stop.id} onSelect={onSelect} stop={stop} tram={stop.routeType !== 3}>
-          <span className="inline-flex flex-wrap items-center gap-1">
-            <LineBadges routes={served} />
-            <span className="ml-0.5 text-[15px] leading-tight text-base-content/70">
+          <span className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 text-[15px] leading-tight text-base-content/70">
               {t('search.platformCode', { code: stop.code })}
+            </span>
+            <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+              <LineBadges routes={served} />
             </span>
           </span>
         </PlatformButton>
       ))}
 
       {!loading && count === 0 && arriving.length === 0 && (
-        <p className="border-t border-base-300 px-3.5 py-3 text-sm text-base-content/60">
-          {t('search.noLinesForStop')}
-        </p>
+        <p className="px-3.5 pb-3 text-sm text-base-content/60">{t('search.noLinesForStop')}</p>
       )}
 
       {arriving.length > 0 && (
         <>
           <button
             aria-expanded={arrivalsOpen}
-            className={`${ROW} min-h-12 text-sm leading-snug text-base-content/60 hover:bg-base-300 active:bg-base-300`}
+            className="flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left text-sm leading-snug text-base-content/60 hover:bg-base-300 active:bg-base-300"
             onClick={() => setArrivalsOpen(!arrivalsOpen)}
             type="button"
           >
@@ -140,7 +145,7 @@ export function StationDirections({
                 stop={stop}
                 tram={stop.routeType !== 3}
               >
-                <span className="inline-flex flex-wrap items-center gap-1">
+                <span className="flex flex-wrap items-center gap-1">
                   <LineBadges routes={ending} />
                 </span>
               </PlatformButton>
@@ -178,11 +183,11 @@ function PlatformButton({
   const { color, Icon } = getStopTypeIcons(tram ? 0 : 3);
   return (
     <button
-      className={`${ROW} min-h-14 hover:bg-base-300 active:bg-base-300`}
+      className={`${CARD} min-h-12 hover:bg-base-300 active:bg-base-300`}
       onClick={() => onSelect(stop)}
       type="button"
     >
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-base-100">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-base-200">
         <Icon aria-hidden className="h-4 w-4" style={{ color }} />
       </span>
       <span className="min-w-0 flex-1">{children}</span>

@@ -150,7 +150,7 @@ export function SearchResults({
                   <MapPin aria-hidden className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">
+                  <span className={isOpen ? 'block' : 'block truncate'}>
                     <Highlighted query={query} text={stop.name} />
                   </span>
                   {note && (
@@ -158,7 +158,8 @@ export function SearchResults({
                   )}
                 </span>
                 <span className="flex shrink-0 items-center gap-1">
-                  {routes.slice(0, LINES_SHOWN).map((route) => (
+                  {/* An open station lists its lines below: the row keeps the room for its name. */}
+                  {(isOpen ? [] : routes.slice(0, LINES_SHOWN)).map((route) => (
                     <span
                       className="badge badge-sm font-bold text-mode-ink"
                       key={route.id}
@@ -168,7 +169,7 @@ export function SearchResults({
                       {isNightRoute(route) && <NightMoon className="h-2.5 w-2.5" />}
                     </span>
                   ))}
-                  {routes.length > LINES_SHOWN && (
+                  {!isOpen && routes.length > LINES_SHOWN && (
                     <span className="text-xs text-base-content/60">
                       +{routes.length - LINES_SHOWN}
                     </span>

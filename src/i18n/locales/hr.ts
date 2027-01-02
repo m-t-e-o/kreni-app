@@ -327,9 +327,9 @@ const hr = {
       noStops: 'Nema dostupnih stajališta',
     },
     search: {
-      arrivalPlatforms_few: 'Dolasci: {{count}} perona na kojima linije završavaju vožnju',
-      arrivalPlatforms_one: 'Dolasci: {{count}} peron na kojem linije završavaju vožnju',
-      arrivalPlatforms_other: 'Dolasci: {{count}} perona na kojima linije završavaju vožnju',
+      arrivalPlatforms_few: 'Samo dolasci: {{count}} perona',
+      arrivalPlatforms_one: 'Samo dolasci: {{count}} peron',
+      arrivalPlatforms_other: 'Samo dolasci: {{count}} perona',
       backFromBikes: 'Linije i stanice',
       barPlaceholderLines: 'Pretraži linije…',
       browseStops: 'Pretraži stanice',

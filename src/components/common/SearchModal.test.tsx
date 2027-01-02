@@ -179,8 +179,8 @@ describe('SearchModal', () => {
     expect(choice.getAttribute('aria-label')).toBe('search.pickDirection');
     // Each platform says which lines leave from it and where their run ends.
     expect([...choice.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
-      '11205Mašićeva',
-      '11Črnomerec',
+      'Mašićeva11205',
+      'Črnomerec11',
     ]);
 
     await click('Črnomerec');

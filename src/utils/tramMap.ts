@@ -1,7 +1,8 @@
 /**
  * The search screen's picture: Zagreb's day tram network as a diagram, lines at
  * 45° steps like a metro map, with one tram on every line running its real
- * route there and back. Only the middle of the network is in view.
+ * route there and back. Only the middle of the network is in view, fading out
+ * towards every edge.
  *
  * Plain 2D canvas. The network itself is in tramMapData.ts, one unit a grid
  * square, y growing north, Trg bana Jelačića the origin.
@@ -27,7 +28,11 @@ const SQUARES_ACROSS = 9.6;
 const MAX_SQUARE_PX = 44;
 /** The grid column shown in the middle, and the row at the top edge: just north of Trg bana Jelačića. */
 const MIDDLE_COLUMN = 0.7;
-const TOP_ROW = 1.05;
+const TOP_ROW = 1.5;
+/** Rows the picture needs to show both named stations: it shrinks a little when it has less. */
+const ROWS_NEEDED = 5.9;
+/** The picture thins out towards every edge, over this many pixels at the top and the sides. */
+const EDGE_FADE_PX = 34;
 /** Grid squares a second. */
 const TRAM_SPEED = 0.62;
 const INTRO_SECONDS = 1.5;
@@ -37,6 +42,22 @@ const PIN_HALF_ANGLE = (48 * Math.PI) / 180;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 /** The network is quieter than the trams on it, which take the mode colour. */
 const LINE_COLOR = { dark: '#5f7dff', light: '#2337ff' };
+
+/**
+ * Whether a station name drawn at `anchor` with this alignment stays clear of
+ * the faded edges: a name cut in half reads worse than no name.
+ */
+export function fitsAcross(
+  anchor: number,
+  textWidth: number,
+  align: 'center' | 'left' | 'right',
+  width: number,
+  margin: number
+): boolean {
+  const left =
+    align === 'left' ? anchor : align === 'right' ? anchor - textWidth : anchor - textWidth / 2;
+  return left >= margin && left + textWidth <= width - margin;
+}
 
 export function measurePath(points: number[][]): MeasuredPath {
   const lengths = [0];
@@ -104,7 +125,7 @@ export function startTramMap(
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     free = height - bottomSpace;
-    square = Math.min(width / SQUARES_ACROSS, MAX_SQUARE_PX);
+    square = Math.min(width / SQUARES_ACROSS, MAX_SQUARE_PX, Math.max(24, free / ROWS_NEEDED));
     originX = width / 2 - MIDDLE_COLUMN * square;
     originY = TOP_ROW * square;
     for (const c of [canvas, network]) {
@@ -162,16 +183,18 @@ export function startTramMap(
     const gap = stroke * 1.5 + 5;
     for (const { side, text, x: lx, y: ly } of data.labels) {
       let [tx, ty] = [x(lx), y(ly)];
-      c.textAlign = 'left';
+      let align: 'center' | 'left' | 'right' = 'left';
       if (side === 'r') tx += gap;
       else if (side === 'l') {
         tx -= gap;
-        c.textAlign = 'right';
+        align = 'right';
       } else {
         ty += side[0] === 'a' ? -gap * 1.15 : gap * 1.25;
-        c.textAlign = side[1] === 'l' ? 'right' : side[1] === 'c' ? 'center' : 'left';
+        align = side[1] === 'l' ? 'right' : side[1] === 'c' ? 'center' : 'left';
         tx += side[1] === 'l' ? gap * 0.5 : side[1] === 'r' ? -gap * 0.5 : 0;
       }
+      if (!fitsAcross(tx, c.measureText(text).width, align, width, EDGE_FADE_PX * 0.7)) continue;
+      c.textAlign = align;
       c.fillText(text, tx, ty);
     }
   };
@@ -236,13 +259,23 @@ export function startTramMap(
       }
     }
 
-    // Only the lower edge fades, towards what lies over the picture there.
+    // The picture thins out towards every edge: at the bottom towards what lies
+    // over it there, elsewhere so that no line ends at a hard cut.
     ctx.globalCompositeOperation = 'destination-in';
-    const fade = ctx.createLinearGradient(0, 0, 0, free + 10);
-    fade.addColorStop(0, '#000');
-    fade.addColorStop(0.84, '#000');
-    fade.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = fade;
+    const down = ctx.createLinearGradient(0, 0, 0, free + 10);
+    down.addColorStop(0, 'rgba(0,0,0,0)');
+    down.addColorStop(Math.min(0.3, EDGE_FADE_PX / (free + 10)), '#000');
+    down.addColorStop(0.84, '#000');
+    down.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = down;
+    ctx.fillRect(0, 0, width, height);
+    const across = ctx.createLinearGradient(0, 0, width, 0);
+    const side = Math.min(0.2, EDGE_FADE_PX / width);
+    across.addColorStop(0, 'rgba(0,0,0,0)');
+    across.addColorStop(side, '#000');
+    across.addColorStop(1 - side, '#000');
+    across.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = across;
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'source-over';
   };
