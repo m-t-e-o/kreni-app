@@ -364,7 +364,7 @@ const en = {
         toWhere: 'To where?',
       },
       planJourney: 'Plan journey',
-      planJourneyAsk: 'Where to?',
+      planJourneyShort: 'Route',
       platformCode: 'platform {{code}}',
       platformCount_one: '{{count}} platform',
       platformCount_other: '{{count}} platforms',

@@ -366,7 +366,7 @@ const de = {
         toWhere: 'Wohin?',
       },
       planJourney: 'Route planen',
-      planJourneyAsk: 'Wohin?',
+      planJourneyShort: 'Route',
       platformCode: 'Steig {{code}}',
       platformCount_one: '{{count}} Steig',
       platformCount_other: '{{count}} Steige',
