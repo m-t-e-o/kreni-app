@@ -11,7 +11,7 @@ import { routeBadgeColor } from '../../../utils/routeStyle';
 import { normalize } from '../../../utils/searchUtils';
 import { NightMoon } from '../NightMoon';
 import { RouteBadge } from '../RouteBadge';
-import { TerminalStopRow } from './TerminalStopRow';
+import { StationDirections } from './StationDirections';
 
 interface SearchResultsProps {
   dataDir: string;
@@ -138,7 +138,7 @@ export function SearchResults({
             <ResultRow delay={delay} key={key}>
               <button
                 aria-expanded={platforms.length > 1 ? isOpen : undefined}
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-1.5 text-left hover:bg-base-200 active:bg-base-300"
+                className={`flex min-h-14 w-full items-center gap-3 px-4 py-1.5 text-left hover:bg-base-200 active:bg-base-300 ${isOpen ? 'bg-base-200 font-bold' : ''}`}
                 onClick={() =>
                   platforms.length === 1
                     ? onSelectStop(platforms[0])
@@ -182,18 +182,15 @@ export function SearchResults({
                 </span>
               </button>
               {isOpen && (
-                <div className="mb-2 ml-12 mr-4 border-l border-base-300">
-                  {platforms.map((platform) => (
-                    <TerminalStopRow
-                      dataDir={dataDir}
-                      key={platform.id}
-                      onSelect={onSelectStop}
-                      routesById={routesById}
-                      stop={platform}
-                      stopsById={stopsById}
-                    />
-                  ))}
-                </div>
+                <StationDirections
+                  dataDir={dataDir}
+                  onSelect={onSelectStop}
+                  platforms={platforms}
+                  routes={routes}
+                  routesById={routesById}
+                  stationId={stop.id}
+                  stopsById={stopsById}
+                />
               )}
             </ResultRow>
           );
