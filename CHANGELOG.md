@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.12.0](https://github.com/m-t-e-o/kreni-app/compare/v3.11.1...v3.12.0) (2027-01-02)
+
+### Features
+
+- **map:** search and the trip planner are one control in the top-left corner: the search icon, and beside it Ruta for planning a trip
+
 ## [3.11.1](https://github.com/m-t-e-o/kreni-app/compare/v3.11.0...v3.11.1) (2027-01-02)
 
 ### Bug Fixes
