@@ -48,6 +48,24 @@ test.describe('search modal', () => {
     await expect(search.getByRole('listitem').first()).toContainText('Kvaternikov trg');
   });
 
+  test('a station with several platforms asks which direction', async ({ page }) => {
+    const search = await openSearch(page);
+    await search.getByRole('textbox').fill('kvaternikov');
+    await search
+      .getByRole('button', { name: /Kvaternikov trg/ })
+      .first()
+      .click();
+
+    const directions = search.getByRole('group', { name: 'Odaberi smjer' });
+    // Every platform says which lines leave from it and where they go; no compass points.
+    await expect(directions.getByRole('button', { name: /11.*Dubec/ })).toBeVisible();
+    await expect(directions.getByRole('button', { name: /11.*Črnomerec/ })).toBeVisible();
+    await expect(directions).not.toContainText('jugozapadu');
+
+    await directions.getByRole('button', { name: /11.*Dubec/ }).click();
+    await expect(page).toHaveURL(/stop=236_1/);
+  });
+
   test('selecting a route from search shows route info bar', async ({ page }) => {
     const search = await openSearch(page);
     await search.getByRole('textbox').fill('1');

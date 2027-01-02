@@ -27,6 +27,14 @@ vi.mock('../../utils/gtfs', async (original) => ({
   ...(await original<typeof import('../../utils/gtfs')>()),
   fetchPlaces: () => Promise.resolve(places),
   fetchRouteParentStops: () => Promise.resolve(lines),
+  // Line 11 runs Kvaternikov trg → Mašićeva one way and on to Črnomerec the other.
+  fetchRouteStops: (routeId: string) =>
+    Promise.resolve(
+      routeId === '11'
+        ? { orderedStops: { '0': ['kv_1', 'ma_1'], '1': ['ma_1', 'kv_2', 'cr_1'] }, stops: [] }
+        : { orderedStops: { '0': ['kv_1', 'ma_1'] }, stops: [] }
+    ),
+  fetchStopTimetable: () => Promise.resolve({}),
 }));
 // The picture is a canvas, which the test browser does not draw.
 vi.mock('./search/TramMap', () => ({ TramMap: () => <div data-testid="tram-map" /> }));
@@ -64,6 +72,7 @@ const stops = [
   stop('kv_2', 'Kvaternikov trg', 'kv', '2'),
   stop('ma', 'Mašićeva', null),
   stop('ma_1', 'Mašićeva', 'ma', '1'),
+  stop('cr_1', 'Črnomerec', 'cr', '1'),
 ];
 const stopsById = new Map(stops.map((s) => [s.id, s]));
 
@@ -166,7 +175,15 @@ describe('SearchModal', () => {
     await click('Kvaternikov trg');
 
     expect(onSelectStop).not.toHaveBeenCalled();
-    await click('kraj kv_2');
+    const choice = container.querySelector('[role="group"]')!;
+    expect(choice.getAttribute('aria-label')).toBe('search.pickDirection');
+    // Each platform says which lines leave from it and where their run ends.
+    expect([...choice.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      '11205Mašićeva',
+      '11Črnomerec',
+    ]);
+
+    await click('Črnomerec');
     expect(onSelectStop).toHaveBeenCalledWith('kv_2');
   });
 
