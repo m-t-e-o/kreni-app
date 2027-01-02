@@ -58,11 +58,11 @@ test.describe('search modal', () => {
 
     const directions = search.getByRole('group', { name: 'Odaberi smjer' });
     // Every platform says which lines leave from it and where they go; no compass points.
-    await expect(directions.getByRole('button', { name: /11.*Dubec/ })).toBeVisible();
-    await expect(directions.getByRole('button', { name: /11.*Črnomerec/ })).toBeVisible();
+    await expect(directions.getByRole('button', { name: /Dubec.*11/ })).toBeVisible();
+    await expect(directions.getByRole('button', { name: /Črnomerec.*11/ })).toBeVisible();
     await expect(directions).not.toContainText('jugozapadu');
 
-    await directions.getByRole('button', { name: /11.*Dubec/ }).click();
+    await directions.getByRole('button', { name: /Dubec.*11/ }).click();
     await expect(page).toHaveURL(/stop=236_1/);
   });
 

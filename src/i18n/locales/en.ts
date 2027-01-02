@@ -315,8 +315,8 @@ const en = {
       noStops: 'No stops available',
     },
     search: {
-      arrivalPlatforms_one: 'Arrivals: {{count}} platform where lines end their run',
-      arrivalPlatforms_other: 'Arrivals: {{count}} platforms where lines end their run',
+      arrivalPlatforms_one: 'Arrivals only: {{count}} platform',
+      arrivalPlatforms_other: 'Arrivals only: {{count}} platforms',
       backFromBikes: 'Lines and stations',
       barPlaceholderLines: 'Search lines…',
       browseStops: 'Browse stops',
