@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.11.0](https://github.com/m-t-e-o/kreni-app/compare/v3.10.1...v3.11.0) (2027-01-02)
+
+### Features
+
+- **search:** one search field finds lines and stations together, best match first
+- **search:** a station is also found by the name of a place or neighbourhood beside it, such as Kvatrić, Rebro or Špansko
+- **search:** the search screen opens on a moving diagram of the tram network, with what you saved or opened last
+- **search:** a station with several platforms shows where the lines of each platform go, so the right direction is easy to pick
+- **stops:** a departure without a live position says how late the line usually runs at that hour
+- **route-panel:** a line shows its usual delays through the day, hour by hour, and says so while it usually runs late
+- **journey:** a change is marked as tight when the line you arrive on is usually late by as much as the wait
+
 ## [3.10.1](https://github.com/m-t-e-o/kreni-app/compare/v3.10.0...v3.10.1) (2027-01-01)
 
 ### Bug Fixes
