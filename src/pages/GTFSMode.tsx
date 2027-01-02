@@ -23,11 +23,11 @@ import { FavouritesModal } from '../components/common/FavouritesModal';
 import { NearbyStopsModal } from '../components/common/NearbyStopsModal';
 import { NightMoon } from '../components/common/NightMoon';
 import { OnboardingWizard } from '../components/common/OnboardingWizard';
-import { PlanTripButton } from '../components/common/PlanTripButton';
 import { RealtimeStatusPanel } from '../components/common/RealtimeStatusPanel';
 import { RouteVehiclePanel } from '../components/common/routePanel/RouteVehiclePanel';
 import { RouteViewLarge } from '../components/common/RouteViewLarge';
 import { SearchModal } from '../components/common/SearchModal';
+import { SearchPlanControl } from '../components/common/SearchPlanControl';
 import { StopInfoBar } from '../components/common/StopInfoBar';
 import { StopModal } from '../components/common/StopModal';
 import { MapView } from '../components/Map/MapView';
@@ -878,44 +878,34 @@ export function GTFSMode({ config }: GTFSModeProps) {
               </button>
             </div>
           ) : (
-            <button
-              aria-label={t('search.barPlaceholderLines')}
-              className="map-button"
-              onClick={() => {
-                trackEvent('search_opened');
-                setSearchModalOpen(true);
-              }}
-              type="button"
-            >
-              <Search aria-hidden className="h-[22px] w-[22px]" strokeWidth={1.75} />
-            </button>
+            // Search and the trip planner as one control, then favourites once
+            // something is starred.
+            <div className="flex gap-2">
+              <SearchPlanControl
+                onPlan={() => {
+                  trackEvent('directions_opened');
+                  openPlanJourney();
+                }}
+                onSearch={() => {
+                  trackEvent('search_opened');
+                  setSearchModalOpen(true);
+                }}
+              />
+              {favourites.count > 0 && (
+                <button
+                  aria-label={t('favouritesModal.title')}
+                  className="map-button"
+                  onClick={() => {
+                    trackEvent('favourites_opened');
+                    setFavouritesOpen(true);
+                  }}
+                  type="button"
+                >
+                  <Star aria-hidden className="h-[22px] w-[22px]" strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
           )}
-        </div>
-
-        {/* Favourites, once something is starred, and beside it on a wide screen the
-            trip planner; on a phone the planner sits at the bottom, by the thumb. */}
-        <div className="absolute flex gap-2 top-[max(0.5rem,env(safe-area-inset-top))] left-[calc(4rem+env(safe-area-inset-left))] sm:top-[max(1rem,env(safe-area-inset-top))] sm:left-[calc(4.5rem+env(safe-area-inset-left))] z-[1000]">
-          {favourites.count > 0 && (
-            <button
-              aria-label={t('favouritesModal.title')}
-              className="map-button"
-              onClick={() => {
-                trackEvent('favourites_opened');
-                setFavouritesOpen(true);
-              }}
-              type="button"
-            >
-              <Star aria-hidden className="h-[22px] w-[22px]" strokeWidth={1.75} />
-            </button>
-          )}
-          <div className="fixed bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+1rem))] left-[max(0.5rem,env(safe-area-inset-left))] sm:static">
-            <PlanTripButton
-              onClick={() => {
-                trackEvent('directions_opened');
-                openPlanJourney();
-              }}
-            />
-          </div>
         </div>
 
         {/* Beside the menu's button, which AppMenu keeps in the corner. */}

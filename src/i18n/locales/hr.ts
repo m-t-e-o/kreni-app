@@ -377,7 +377,7 @@ const hr = {
         toWhere: 'Kamo?',
       },
       planJourney: 'Planiraj put',
-      planJourneyAsk: 'Kamo ideš?',
+      planJourneyShort: 'Ruta',
       platformCode: 'peron {{code}}',
       platformCount_few: '{{count}} perona',
       platformCount_one: '{{count}} peron',
