@@ -6,13 +6,10 @@ import { useGTFSMode } from '../contexts/GTFSModeContext';
 import { useSettingsStore } from '../stores/settingsStore';
 import { trackEvent } from '../utils/analytics';
 import { isRouteTypeBus, isRouteTypeTram } from '../utils/gtfs';
-import {
-  filterRoutes,
-  type FilterType,
-  getBadgeColor,
-  groupPlatformStops,
-  mergeAndFilterRecents,
-} from '../utils/searchUtils';
+import { searchLinesAndStops, type SearchRow } from '../utils/lineStopSearch';
+import { savedAndRecent } from '../utils/searchUtils';
+import { sharedNames } from '../utils/tripPoints';
+import { useLineStopIndex } from './useLineStopIndex';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -24,6 +21,8 @@ interface SearchModalProps {
   stopsById: Map<string, Stop>;
 }
 
+const NO_PLATFORMS: Stop[] = [];
+
 export function useSearchModal({
   isOpen,
   onClose,
@@ -34,82 +33,62 @@ export function useSearchModal({
   stopsById,
 }: SearchModalProps) {
   const config = useGTFSMode();
-  const [filter, setFilter] = useState<FilterType>('stanice');
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedStopKeys, setExpandedStopKeys] = useState<Set<string>>(new Set());
+  const [bikesOpen, setBikesOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const {
-    favouriteRouteIds,
-    favouriteStopIds,
-    recentRoutes,
-    recentStops,
-    removeRecentRoutes,
-    removeRecentStops,
-    toggleFavouriteRoute,
-    toggleFavouriteStop,
-  } = useSettingsStore();
-
-  const [recentsExpanded, setRecentsExpanded] = useState(false);
+  const favouriteRouteIds = useSettingsStore((s) => s.favouriteRouteIds);
+  const favouriteStopIds = useSettingsStore((s) => s.favouriteStopIds);
+  const recentRoutes = useSettingsStore((s) => s.recentRoutes);
+  const recentStops = useSettingsStore((s) => s.recentStops);
 
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => searchInputRef.current?.focus(), 100);
     } else {
       setSearchQuery('');
+      setBikesOpen(false);
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    setExpandedStopKeys(new Set());
-  }, [filter, searchQuery]);
-
-  const { buses, trams } = useMemo(
-    () =>
-      routes.reduce(
-        (acc, route) => {
-          if (isRouteTypeTram(route.type)) acc.trams.push(route);
-          else if (isRouteTypeBus(route.type)) acc.buses.push(route);
-          return acc;
-        },
-        { buses: [] as Route[], trams: [] as Route[] }
-      ),
-    [routes]
-  );
-
   const routesById = useMemo(() => new Map(routes.map((r) => [r.id, r])), [routes]);
+  const parentStops = useMemo(() => stops.filter((s) => s.locationType === 1), [stops]);
 
-  const platformStops = useMemo(() => stops.filter((s) => s.locationType === 0), [stops]);
-
-  const favRoutes = useMemo(() => {
-    const source = filter === 'tram' ? trams : buses;
-    return favouriteRouteIds
-      .map((id) => source.find((r) => r.id === id))
-      .filter((r): r is Route => r !== undefined);
-  }, [filter, trams, buses, favouriteRouteIds]);
-
-  const favStops = useMemo(
-    () => favouriteStopIds.map((id) => stopsById.get(id)).filter((s): s is Stop => s !== undefined),
-    [favouriteStopIds, stopsById]
-  );
-
-  const recentItemsMerged = useMemo(
-    () => mergeAndFilterRecents(recentRoutes, recentStops, routesById, stopsById, filter),
-    [recentRoutes, recentStops, routesById, stopsById, filter]
-  );
-
-  const sourceRoutes = filter === 'tram' ? trams : buses;
-  const filteredRoutes = useMemo(
-    () => filterRoutes(sourceRoutes, searchQuery),
-    [sourceRoutes, searchQuery]
-  );
-
-  const filteredStopGroups = useMemo(() => {
-    if (filter !== 'stanice') {
-      return { groups: [], hasMore: false } as ReturnType<typeof groupPlatformStops>;
+  const platformsByStation = useMemo(() => {
+    const byStation = new Map<string, Stop[]>();
+    for (const stop of stops) {
+      if (stop.locationType !== 0 || !stop.parentStation) continue;
+      const platforms = byStation.get(stop.parentStation);
+      if (platforms) platforms.push(stop);
+      else byStation.set(stop.parentStation, [stop]);
     }
-    return groupPlatformStops(platformStops, searchQuery);
-  }, [filter, searchQuery, platformStops]);
+    for (const platforms of byStation.values()) {
+      platforms.sort((a, b) => (a.code || '').localeCompare(b.code || ''));
+    }
+    return byStation;
+  }, [stops]);
+  const platformsOf = (stationId: string) => platformsByStation.get(stationId) ?? NO_PLATFORMS;
+
+  const index = useLineStopIndex(isOpen, parentStops, routes, routesById, config.dataDir);
+  const results = useMemo(() => searchLinesAndStops(index, searchQuery), [index, searchQuery]);
+
+  /** Stations that share their name with another one in the list. */
+  const sharedNameRows = useMemo(() => {
+    const stopRows = results.rows.filter((row) => row.kind === 'stop');
+    const alike = sharedNames(stopRows.map((row) => row.stop));
+    return new Set<SearchRow>(stopRows.filter((row) => alike.has(row.stop)));
+  }, [results]);
+
+  const shortcuts = useMemo(
+    () =>
+      savedAndRecent(
+        { routeIds: favouriteRouteIds, stopIds: favouriteStopIds },
+        { routes: recentRoutes, stops: recentStops },
+        routesById,
+        stopsById
+      ),
+    [favouriteRouteIds, favouriteStopIds, recentRoutes, recentStops, routesById, stopsById]
+  );
 
   const handleSelectRoute = (route: Route) => {
     const routeType = isRouteTypeTram(route.type)
@@ -132,44 +111,19 @@ export function useSearchModal({
     onClose();
   };
 
-  const handleClearRecentsForTab = () => {
-    const routeIds = recentItemsMerged.filter((x) => x.type === 'route').map((x) => x.data.id);
-    const stopIds = recentItemsMerged.filter((x) => x.type === 'stop').map((x) => x.data.id);
-    if (routeIds.length > 0) removeRecentRoutes(routeIds);
-    if (stopIds.length > 0) removeRecentStops(stopIds);
-  };
-
-  const isRouteFilter = filter === 'tram' || filter === 'bus';
-  const badgeColor = getBadgeColor(filter);
-  const hasRecents = recentItemsMerged.length > 0;
-
   return {
-    badgeColor,
+    bikesOpen,
     config,
-    expandedStopKeys,
-    favouriteRouteIds,
-    favouriteStopIds,
-    favRoutes,
-    favStops,
-    filter,
-    filteredRoutes,
-    filteredStopGroups,
-    handleClearRecentsForTab,
     handleSelectRoute,
     handleSelectStop,
-    hasRecents,
-    isRouteFilter,
-    recentItemsMerged,
-    recentsExpanded,
+    platformsOf,
+    results,
     routesById,
     searchInputRef,
     searchQuery,
-    setExpandedStopKeys,
-    setFilter,
-    setRecentsExpanded,
+    setBikesOpen,
     setSearchQuery,
-    stopsById,
-    toggleFavouriteRoute,
-    toggleFavouriteStop,
+    sharedNameRows,
+    shortcuts,
   };
 }

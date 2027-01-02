@@ -1,7 +1,9 @@
+import { Bus, TramFront } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import type { Route } from '../../utils/gtfs';
 
+import { isRouteTypeTram } from '../../utils/gtfs';
 import { isNightRoute } from '../../utils/nightLines';
 import { routeBadgeColor } from '../../utils/routeStyle';
 import { NightMoon } from './NightMoon';
@@ -21,6 +23,8 @@ interface RouteBadgeProps {
    * selectable; this just stops it competing with lines you can board right now.
    */
   dimmed?: boolean;
+  /** Lead with a tram or a bus, where the colour alone has to be learnt first. */
+  icon?: boolean;
   /** Overrides the displayed text (train numbers stand in for the short name). */
   label?: string;
   route: Route;
@@ -40,20 +44,23 @@ export function RouteBadge({
   className = '',
   color,
   dimmed = false,
+  icon = false,
   label,
   route,
 }: RouteBadgeProps) {
   const { t } = useTranslation();
   const night = isNightRoute(route);
+  const ModeIcon = isRouteTypeTram(route.type) ? TramFront : Bus;
 
   return (
     <span
-      className={`badge font-bold text-mode-ink ${dimmed ? 'opacity-50' : ''} ${className}`}
+      className={`badge font-bold text-mode-ink ${icon ? 'gap-1' : ''} ${dimmed ? 'opacity-50' : ''} ${className}`}
       style={{
         backgroundColor: night ? routeBadgeColor(route) : (color ?? routeBadgeColor(route)),
       }}
       title={night ? t('search.nightLine') : undefined}
     >
+      {icon && <ModeIcon aria-hidden className="h-[1.05em] w-[1.05em] shrink-0" />}
       {label ?? route.shortName}
       {night && <NightMoon />}
     </span>

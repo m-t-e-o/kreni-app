@@ -24,6 +24,7 @@
     "pw:server": "docker compose -f docker-compose.playwright.yml up playwright-server",
     "pw:server:down": "docker compose -f docker-compose.playwright.yml down playwright-server",
     "knip": "knip",
+    "build:tram-map": "node scripts/build-tram-map.mjs",
     "screenshots": "node scripts/play-screenshots.mjs",
     "verify:live": "vitest run --project live",
     "verify:trip-drift": "node scripts/verify-trip-drift.mjs",
