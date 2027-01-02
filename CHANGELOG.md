@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.11.1](https://github.com/m-t-e-o/kreni-app/compare/v3.11.0...v3.11.1) (2027-01-02)
+
+### Bug Fixes
+
+- **search:** a station with many lines shows each platform as its own card, one destination to a row with its lines beside it
+- **search:** the tram diagram on the search screen fades out at every edge and fits a small phone screen
+
 ## [3.11.0](https://github.com/m-t-e-o/kreni-app/compare/v3.10.1...v3.11.0) (2027-01-02)
 
 ### Features
