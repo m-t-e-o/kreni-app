@@ -12,6 +12,12 @@ import { normalize } from './searchUtils';
 /** Everything a search can find; the user's location has no name to search by. */
 export type NamedTripPoint = Exclude<TripPoint, { kind: 'location' }>;
 
+export interface Searchable<T> {
+  aliases: { key: string; label: string }[];
+  key: string;
+  point: T;
+}
+
 /** A name that covers several stops. */
 export type TripArea =
   | { district: string; homeCount: number; kind: 'neighbourhood'; name: string; stopIds: string[] }
@@ -48,12 +54,6 @@ export interface TripStop {
 
 type NamedArea = Exclude<TripArea, { kind: 'location' }>;
 
-interface Searchable<T> {
-  aliases: { key: string; label: string }[];
-  key: string;
-  point: T;
-}
-
 /** "Moja lokacija" offers the stops this far around, or the nearest ones beyond. */
 const LOCATION_RADIUS_METERS = 700;
 const LOCATION_FALLBACK_STOPS = 5;
@@ -62,7 +62,7 @@ const LOCATION_MAX_STOPS = 12;
 const collator = new Intl.Collator('hr', { numeric: true });
 
 /** Lower case, no diacritics or punctuation, single spaces. */
-const searchKey = (text: string) =>
+export const searchKey = (text: string) =>
   normalize(text)
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
@@ -160,6 +160,17 @@ export function locationArea(position: Position, index: TripPointIndex): null | 
   return stopIds.length ? { kind: 'location', near: position, stopIds } : null;
 }
 
+/** Lower is better; Infinity is no match. */
+export function matchScore(key: string, q: string): number {
+  if (key === q) return 0;
+  if (key.startsWith(`${q} `)) return 1;
+  if (key.startsWith(q)) return 2;
+  const words = key.split(' ');
+  // "trg jelac" finds "Trg bana J. Jelačića".
+  if (q.split(' ').every((part) => words.some((word) => word.startsWith(part)))) return 3;
+  return q.length >= 3 && key.includes(q) ? 4 : Infinity;
+}
+
 /**
  * Search over every kind of name at once. An exact name comes first, then names
  * that start with the text, then ones that contain it; busier stops before
@@ -230,15 +241,4 @@ export function sharedNames(points: NamedTripPoint[]): Set<NamedTripPoint> {
 
 export function tripPointName(point: NamedTripPoint): string {
   return point.kind === 'stop' ? point.stop.name : point.name;
-}
-
-/** Lower is better; Infinity is no match. */
-function matchScore(key: string, q: string): number {
-  if (key === q) return 0;
-  if (key.startsWith(`${q} `)) return 1;
-  if (key.startsWith(q)) return 2;
-  const words = key.split(' ');
-  // "trg jelac" finds "Trg bana J. Jelačića".
-  if (q.split(' ').every((part) => words.some((word) => word.startsWith(part)))) return 3;
-  return q.length >= 3 && key.includes(q) ? 4 : Infinity;
 }

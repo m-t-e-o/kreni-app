@@ -1,49 +1,47 @@
 /**
  * Mobile search modal tests — Pixel 5 (393×851, touch)
  *
- * Verifies that the search modal opens correctly on mobile, filter buttons
- * are tappable, the route list renders, text input filters results, and
- * selecting a route sets the URL parameter.
- *
- * Note: on mobile the filter buttons include route counts in their accessible
- * names (e.g. "Tram (19)", "Bus (136)"), so partial regex matching is used.
+ * Verifies that the search modal opens correctly on mobile, lists nothing
+ * before typing, finds lines and stations from one field, and that selecting
+ * a route sets the URL parameter.
  */
 
 import { expect, test } from '../fixtures';
 
+const openSearch = async (page: import('@playwright/test').Page) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Pretraži linije/ }).click();
+  return page.getByRole('dialog', { name: 'Pretraži' });
+};
+
 test.describe('mobile search modal', () => {
   test('tapping "Pretraži linije..." opens the search modal', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: /Pretraži linije/ }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'Pretraži' })).toBeVisible();
+    const search = await openSearch(page);
+    await expect(search).toBeVisible();
+    await expect(search.getByPlaceholder('Npr. 14, Kvatrić ili Rebro')).toBeVisible();
   });
 
-  test('search modal shows tram and bus filter buttons', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: /Pretraži linije/ }).click();
-    // Button names include counts on mobile: "Tram (19)", "Bus (136)".
-    await expect(page.getByRole('button', { name: /Tram/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Bus/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Stanice' })).toBeVisible();
+  test('search modal lists nothing until something is typed', async ({ page }) => {
+    const search = await openSearch(page);
+    await expect(search.getByRole('listitem')).toHaveCount(0);
   });
 
-  test('search modal shows the route list', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: /Pretraži linije/ }).click();
-    await expect(page.getByRole('button', { name: /1 Zap\.kol\./ })).toBeVisible();
+  test('typing a number lists the lines that start with it', async ({ page }) => {
+    const search = await openSearch(page);
+    await search.getByRole('textbox').fill('17');
+    await expect(search.getByRole('button', { name: /17 Prečko/ })).toBeVisible();
   });
 
-  test('typing in the search box filters the route list', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: /Pretraži linije/ }).click();
-    await page.getByRole('textbox').fill('17');
-    await expect(page.getByRole('button', { name: /17 Prečko/ })).toBeVisible();
+  test('typing a name lists stations', async ({ page }) => {
+    const search = await openSearch(page);
+    await search.getByRole('textbox').fill('kvatric');
+    await expect(search.getByRole('listitem').first()).toContainText('Kvaternikov trg');
   });
 
   test('tapping a route closes the modal and sets the route URL param', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: /Pretraži linije/ }).click();
-    await page.getByRole('button', { name: /1 Zap\.kol\./ }).click();
+    const search = await openSearch(page);
+    await search.getByRole('textbox').fill('1');
+    await search.getByRole('button', { name: /1 Zap\.kol\./ }).click();
     await expect(page.getByRole('heading', { level: 3, name: /Zap\.kol\./ })).toBeVisible();
     await expect(page).toHaveURL(/[?&]route=1/);
   });
